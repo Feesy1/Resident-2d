@@ -392,6 +392,45 @@
       const t = this.ctx.currentTime;
       this._tone(160, 62, 0.18, 'sawtooth', 0.34, t, this.sfxGain, 420);
       this._noise(0.14, 150, 900, 0.28, t);
+    },
+
+    playBodyThud() {
+      if (!this._canPlay() || !this._throttle('bthud', 120)) return;
+      const t = this.ctx.currentTime;
+      // Heavy wet body collapsing onto asphalt
+      this._tone(86, 32, 0.22, 'triangle', 0.42, t, this.sfxGain, 220);
+      this._noise(0.18, 60, 420, 0.34, t);
+    },
+
+    playRadioStatic() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Authentic VHF police radio squelch burst + crackling static tail
+      this._tone(1280, 1140, 0.045, 'square', 0.12, t, this.sfxGain, 2400);
+      this._noise(0.32, 900, 3200, 0.18, t + 0.04);
+      this._tone(960, 880, 0.04, 'square', 0.09, t + 0.38, this.sfxGain, 2200);
+    },
+
+    playBatterySpark() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Metallic wrench snap + crisp electrical arc zzzap
+      this._tone(1420, 680, 0.055, 'sawtooth', 0.18, t, this.sfxGain, 3200);
+      this._noise(0.16, 1800, 6400, 0.30, t + 0.03);
+      this._tone(210, 110, 0.09, 'square', 0.14, t + 0.05, this.sfxGain, 900);
+    },
+
+    playCarAlarmPulse() {
+      if (!this._canPlay() || !this._throttle('calarm', 680)) return;
+      const t = this.ctx.currentTime;
+      this._tone(440, 435, 0.24, 'sawtooth', 0.16, t, this.sfxGain, 1150);
+      this._tone(554, 548, 0.24, 'sawtooth', 0.14, t, this.sfxGain, 1250);
+    },
+
+    playDistantWoodGroan() {
+      if (!this._canPlay()) return;
+      // Muffled ominous zombie groan from deep behind the pine fence
+      this._playBuf('z_groan_1', 0.34, 0.78);
     }
   };
 

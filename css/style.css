@@ -427,48 +427,146 @@ canvas.stage-layer {
   color: #f8fafc;
 }
 
+/* Illustrated Resident-Evil Style Backpack & Inspector */
+.modal-card.modal-bag {
+  width: min(820px, 94vw);
+}
+
+.bag-layout {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
 .inv-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 16px;
 }
 
-.inv-slot {
-  background: rgba(15, 23, 42, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 4px;
-  padding: 11px;
+.inv-tile {
+  position: relative;
+  background: #0b101b;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 5px;
+  padding: 8px 6px 26px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: 82px;
-}
-
-.inv-slot.is-actionable {
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1.06;
   cursor: pointer;
-  border-color: rgba(148, 163, 184, 0.42);
+  overflow: hidden;
+  transition: border-color 0.14s, transform 0.12s, background 0.14s;
 }
 
-.inv-slot.is-actionable:hover {
-  border-color: #f8fafc;
-  background: rgba(30, 41, 59, 0.9);
+.inv-tile:hover {
+  border-color: rgba(248, 250, 252, 0.58);
+  background: #101829;
 }
 
-.inv-slot.is-active {
-  border-color: #4ade80;
+.inv-tile.is-selected {
+  border-color: #dc2626;
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.45);
+  background: #121a2b;
 }
 
-.inv-title {
-  font-size: 12px;
+.inv-icon {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  display: block;
+}
+
+.inv-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #e2e8f0;
+  background: rgba(6, 9, 16, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.inv-name {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  right: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inv-inspector {
+  background: #080c15;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 5px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 318px;
+}
+
+.insp-art-wrap {
+  width: 100%;
+  height: 138px;
+  background: #0b101b;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.insp-art {
+  max-width: 126px;
+  max-height: 126px;
+  object-fit: contain;
+}
+
+.insp-kind {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ef4444;
+  margin-top: 2px;
+}
+
+.insp-title {
+  font-size: 16px;
   font-weight: 700;
   color: #f8fafc;
 }
 
-.inv-sub {
-  font-size: 11px;
+.insp-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: #94a3b8;
-  line-height: 1.3;
+  flex: 1;
+}
+
+.insp-btn {
+  margin-top: 6px;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+.insp-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .breaker-volts {

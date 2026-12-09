@@ -49,11 +49,25 @@
     return new Promise(function (resolve, reject) {
       const img = new Image();
       img.onload = function () {
-        const tex = new T.Texture(img);
+        // Resample NPOT 896x1200 layers onto clean 1024x1024 POT canvas so WebGL
+        // generates full trilinear mipmaps + anisotropy (zero aliasing / noise shimmer!).
+        const pot = document.createElement('canvas');
+        pot.width = 1024;
+        pot.height = 1024;
+        const g = pot.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.clearRect(0, 0, 1024, 1024);
+        g.drawImage(img, 0, 0, 1024, 1024);
+
+        const tex = new T.CanvasTexture(pot);
         tex.encoding = T.sRGBEncoding;
-        tex.minFilter = T.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
-        tex.generateMipmaps = false;
+        if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
+          tex.anisotropy = Math.min(8, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
+        }
         tex.needsUpdate = true;
         resolve(tex);
       };
@@ -512,7 +526,7 @@
           for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
           return {
             id: 'walker', isZombie: true, nativeFacing: -1,
-            footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 174.0,
+            footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 162.0,
             bones: bones, renderOrder: renderOrder,
             layerTemplates: layerTemplates, layerTextures: layerTextures, headTextures: headTextures,
             animations: animations
@@ -1094,36 +1108,65 @@
 
       let faceName = st.faceName || 'neutral';
       if (st.state === 'dead') {
-        const u = 1.0 - Math.pow(1.0 - Math.min(1.0, (z.deadT || 0) * 3.8), 3);
-        for (let i = 0; i < asset.bones.length; i++) _tgtAngA[asset.bones[i].name] = 0;
+        // True 4-stage articulated skeletal collapse onto wet asphalt (zero cardboard spin,
+        // eyes close ONLY after body hits the road, zero neck/head tearing!).
+        const dtDead = Math.max(0, z.deadT || 0);
+        const fallBack = ((z.deadDir || 1) * (z.facing || -1)) <= 0;
+        const keys = fallBack ? [
+          { t: 0.00, p: [8, 22],   a: { pelvis: -6,  spine_lower: -8,  chest: -10, neck: -4, head: -14, upper_arm_R: -34, forearm_R: -18, upper_arm_L: -26, forearm_L: -14, thigh_R: -12, shin_R: 22, thigh_L: -8,  shin_L: 20 } },
+          { t: 0.18, p: [34, 148], a: { pelvis: -26, spine_lower: -10, chest: -8,  neck: -4, head: -10, upper_arm_R: -58, forearm_R: -24, upper_arm_L: -42, forearm_L: -20, thigh_R: -44, shin_R: 72, thigh_L: -32, shin_L: 64 } },
+          { t: 0.48, p: [80, 314], a: { pelvis: -78, spine_lower: 6,   chest: 8,   neck: 5,  head: 10,  upper_arm_R: -76, forearm_R: -22, upper_arm_L: 16,  forearm_L: -32, thigh_R: 12,  shin_R: 28, thigh_L: -6,  shin_L: 38 } },
+          { t: 0.72, p: [92, 336], a: { pelvis: -84, spine_lower: 8,   chest: 10,  neck: 7,  head: 14,  upper_arm_R: -82, forearm_R: -18, upper_arm_L: 22,  forearm_L: -28, thigh_R: 16,  shin_R: 20, thigh_L: -4,  shin_L: 32 } },
+          { t: 0.94, p: [94, 338], a: { pelvis: -82, spine_lower: 7,   chest: 9,   neck: 6,  head: 12,  upper_arm_R: -80, forearm_R: -20, upper_arm_L: 20,  forearm_L: -30, thigh_R: 15,  shin_R: 22, thigh_L: -5,  shin_L: 34 } }
+        ] : [
+          { t: 0.00, p: [-8, 28],  a: { pelvis: 8,   spine_lower: 12,  chest: 14,  neck: 5,  head: -8,  upper_arm_R: 22,  forearm_R: -26, upper_arm_L: 18,  forearm_L: -22, thigh_R: -16, shin_R: 32, thigh_L: -10, shin_L: 28 } },
+          { t: 0.20, p: [-32, 162],a: { pelvis: 34,  spine_lower: 12,  chest: 10,  neck: 5,  head: -6,  upper_arm_R: 48,  forearm_R: -18, upper_arm_L: 38,  forearm_L: -14, thigh_R: -48, shin_R: 82, thigh_L: -36, shin_L: 74 } },
+          { t: 0.50, p: [-76, 320],a: { pelvis: 78,  spine_lower: -6,  chest: -8,  neck: -4, head: -12, upper_arm_R: 62,  forearm_R: -26, upper_arm_L: 32,  forearm_L: -24, thigh_R: -14, shin_R: 38, thigh_L: 8,   shin_L: 26 } },
+          { t: 0.74, p: [-86, 338],a: { pelvis: 84,  spine_lower: -8,  chest: -10, neck: -5, head: -15, upper_arm_R: 68,  forearm_R: -22, upper_arm_L: 36,  forearm_L: -20, thigh_R: -10, shin_R: 30, thigh_L: 12,  shin_L: 22 } },
+          { t: 0.95, p: [-88, 340],a: { pelvis: 82,  spine_lower: -7,  chest: -9,  neck: -4, head: -13, upper_arm_R: 66,  forearm_R: -24, upper_arm_L: 34,  forearm_L: -22, thigh_R: -11, shin_R: 32, thigh_L: 11,  shin_L: 24 } }
+        ];
+        let kA = keys[0], kB = keys[keys.length - 1];
+        for (let ki = 0; ki < keys.length - 1; ki++) {
+          if (dtDead >= keys[ki].t && dtDead <= keys[ki + 1].t) { kA = keys[ki]; kB = keys[ki + 1]; break; }
+        }
+        if (dtDead >= keys[keys.length - 1].t) { kA = keys[keys.length - 1]; kB = kA; }
+        const span = Math.max(1e-4, kB.t - kA.t);
+        const lin = kA === kB ? 1 : Math.max(0, Math.min(1, (dtDead - kA.t) / span));
+        const sm = lin * lin * (3 - 2 * lin);
+        for (let i = 0; i < asset.bones.length; i++) {
+          const bn = asset.bones[i].name;
+          _tgtAngA[bn] = (kA.a[bn] || 0) * (1 - sm) + (kB.a[bn] || 0) * sm;
+        }
         for (const k in _tgtOffA) delete _tgtOffA[k];
-        _tgtAngA.pelvis = -18 * u;
-        _tgtAngA.chest = 22 * u;
-        _tgtAngA.head = 26 * u;
-        _tgtAngA.upper_arm_R = -52 * u;
-        _tgtAngA.upper_arm_L = -35 * u;
-        _tgtAngA.thigh_R = -14 * u;
-        _tgtAngA.shin_R = 26 * u;
-        _tgtAngA.thigh_L = 10 * u;
-        _tgtAngA.shin_L = 18 * u;
-        faceName = 'dead';
+        _tgtOffA.pelvis = [
+          kA.p[0] * (1 - sm) + kB.p[0] * sm,
+          kA.p[1] * (1 - sm) + kB.p[1] * sm
+        ];
+        faceName = dtDead < 0.30 ? 'pain' : (dtDead < 0.56 ? 'blink' : 'dead');
       } else if (st.state === 'dormant') {
-        // Slumped nearly motionless in shadow until startled!
-        sampleClipInto(asset, 'idle', 0.2, _tgtAngA, _tgtOffA);
-        _tgtAngA.chest = 32 + Math.sin(time * 1.4) * 1.5;
-        _tgtAngA.head = 24;
-        _tgtAngA.thigh_R = -48; _tgtAngA.shin_R = 72;
-        _tgtAngA.thigh_L = -36; _tgtAngA.shin_L = 62;
-        _tgtOffA.pelvis = [0, 210];
-        faceName = 'blink';
+        // Anatomically clean low-crouch shadow stalker / feeder pose (zero neck distortion!)
+        sampleClipInto(asset, 'idle', 0.25, _tgtAngA, _tgtOffA);
+        const breathe = Math.sin(time * 1.6 + (z.phase || 0));
+        _tgtAngA.spine_lower = 11 + breathe * 1.4;
+        _tgtAngA.chest = 12 + breathe * 1.2;
+        _tgtAngA.neck = 4;
+        _tgtAngA.head = -8 + breathe * 1.5;
+        _tgtAngA.upper_arm_R = -14;
+        _tgtAngA.forearm_R = -26;
+        _tgtAngA.upper_arm_L = 12;
+        _tgtAngA.forearm_L = -22;
+        _tgtAngA.thigh_R = -36; _tgtAngA.shin_R = 54;
+        _tgtAngA.thigh_L = -24; _tgtAngA.shin_L = 44;
+        _tgtOffA.pelvis = [0, 92];
+        faceName = 'tense';
       } else if (st.state === 'banger') {
-        // Rhythmic heavy pounding against glass/door!
+        // Heavy rhythmic shoulder/arm pounding (safe neck limits!)
         st.stateT += dt;
         sampleClipInto(asset, 'aggro_idle', st.stateT, _tgtAngA, _tgtOffA);
-        const pound = Math.pow(Math.max(0, Math.sin(time * 4.4 + (z.phase || 0))), 3);
-        _tgtAngA.chest = (_tgtAngA.chest || 0) + pound * 16;
-        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 38 + pound * 36;
-        _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 28 + pound * 32;
+        const pound = Math.pow(Math.max(0, Math.sin(time * 4.2 + (z.phase || 0))), 3);
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + pound * 9;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 28 + pound * 26;
+        _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 20 + pound * 22;
         faceName = pound > 0.45 ? 'roar' : 'aggro_idle';
       } else if (st.state === 'pounce') {
         let pT = 0;
@@ -1145,6 +1188,10 @@
         const aggroRate = Math.max(0.68, Math.min(1.48, moveSpd / 150.6));
         st.stateT += dt * aggroRate * speedMult;
         const res = sampleClipInto(asset, 'aggro_walk', st.stateT, _tgtAngA, _tgtOffA);
+        // Ease over-steep forward lean slightly so zombie looks menacing and grounded
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 4.0;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 4.5;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 5.0;
         faceName = (res && res.refKf && res.refKf.face_a) || ((Math.floor(time * 2.2 + (z.phase || 0)) % 3 === 0) ? 'roar' : 'combat');
         const stepCyc = Math.floor(st.stateT / 0.30);
         if (stepCyc !== st.prevStepCycle) {
@@ -1156,11 +1203,17 @@
       } else if (st.state === 'aggro_idle') {
         st.stateT += dt * speedMult;
         const res = sampleClipInto(asset, 'aggro_idle', st.stateT, _tgtAngA, _tgtOffA);
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 3.5;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 4.0;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 4.5;
         faceName = (res && res.refKf && res.refKf.face_a) || 'aggro_idle';
       } else if (st.state === 'walk') {
         const calmRate = Math.max(0.75, Math.min(1.80, moveSpd / 22.0));
         st.stateT += dt * calmRate * speedMult;
         const res = sampleClipInto(asset, 'walk', st.stateT, _tgtAngA, _tgtOffA);
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 4.5;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 5.0;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 5.5;
         faceName = (res && res.refKf && res.refKf.face_a) || ((res && res.refKf && res.refKf.blink) ? 'blink' : 'neutral');
         const stepCyc = Math.floor(st.stateT / 1.50);
         if (stepCyc !== st.prevStepCycle) {
@@ -1172,24 +1225,27 @@
       } else {
         st.stateT += dt * speedMult;
         const res = sampleClipInto(asset, 'idle', st.stateT, _tgtAngA, _tgtOffA);
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 4.0;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 4.5;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 5.0;
         faceName = (res && res.refKf && res.refKf.face_a) || 'neutral';
       }
 
-      // Wounded / crippled posture feedback directly on intact walker_v6!
+      // Wounded / crippled posture feedback directly on intact walker_v6 (strict safe angles!)
       if (!z.dead) {
         if (z.crippleTimer > 0) {
-          _tgtAngA.chest = (_tgtAngA.chest || 0) + 12;
-          _tgtAngA.shin_R = (_tgtAngA.shin_R || 0) + 18;
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 6.5;
+          _tgtAngA.shin_R = (_tgtAngA.shin_R || 0) + 14;
         }
         if ((z.woundStage || 0) >= 2 && st.state !== 'pounce') {
-          _tgtAngA.chest = (_tgtAngA.chest || 0) + 7.5;
-          _tgtAngA.head = (_tgtAngA.head || 0) - 5.0;
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 4.0;
+          _tgtAngA.head = (_tgtAngA.head || 0) - 2.5;
         }
         if (z.hitFlash > 0 || flinch > 0.08) {
           faceName = 'pain';
-          const kick = Math.max(flinch, z.hitFlash > 0 ? 0.65 : 0);
-          _tgtAngA.chest = (_tgtAngA.chest || 0) - kick * 15;
-          _tgtAngA.head = (_tgtAngA.head || 0) + kick * 14;
+          const kick = Math.max(flinch, z.hitFlash > 0 ? 0.55 : 0);
+          _tgtAngA.chest = (_tgtAngA.chest || 0) - kick * 8.5;
+          _tgtAngA.head = (_tgtAngA.head || 0) + kick * 5.5;
         }
       }
       st.faceName = faceName;
@@ -1206,11 +1262,9 @@
       const sy = sp.viewH - z.y;
       const baseOrd = (120 + (++sp._drawSeq)) * 30;
 
-      // Collapse rotation on death (keeps dead bodies on the asphalt cleanly!)
-      const deadU = z.dead ? (1.0 - Math.pow(1.0 - Math.min(1.0, (z.deadT || 0) * 3.8), 3)) : 0;
-      const deadFallDir = z.deadDir || 1;
-      rec.root.position.set(sx + deadU * deadFallDir * 18 * scaleMult, sy - deadU * 6, 0);
-      rec.root.rotation.z = z.dead ? (-deadFallDir * 1.48 * deadU) : 0;
+      // ZERO cardboard root rotation on death — articulated bone collapse lies flat on asphalt!
+      rec.root.position.set(sx, sy, 0);
+      rec.root.rotation.z = 0;
       rec.root.scale.set(1, 1, 1);
 
       const footX = asset.footPivot[0];
@@ -1226,16 +1280,16 @@
         const hbHead = fk.head ? rigToWorld(
           (fk.head.worldHead[0] + fk.head.worldTail[0]) * 0.5,
           (fk.head.worldHead[1] + fk.head.worldTail[1]) * 0.5
-        ) : { x: z.x, y: z.y - 122 * scaleMult };
+        ) : { x: z.x, y: z.y - 114 * scaleMult };
         const hbChest = fk.chest ? rigToWorld(
           (fk.chest.worldHead[0] + fk.chest.worldTail[0]) * 0.5,
           (fk.chest.worldHead[1] + fk.chest.worldTail[1]) * 0.5
-        ) : { x: z.x, y: z.y - 78 * scaleMult };
-        const hbLegs = fk.pelvis ? rigToWorld(fk.pelvis.worldHead[0], fk.pelvis.worldHead[1] + 220) : { x: z.x, y: z.y - 34 * scaleMult };
+        ) : { x: z.x, y: z.y - 74 * scaleMult };
+        const hbLegs = fk.pelvis ? rigToWorld(fk.pelvis.worldHead[0], fk.pelvis.worldHead[1] + 215) : { x: z.x, y: z.y - 32 * scaleMult };
         z._hitboxes = {
-          head:  { x: hbHead.x,  y: hbHead.y,  r: 23 * scaleMult },
-          torso: { x: hbChest.x, y: hbChest.y, w: 38 * scaleMult, h: 48 * scaleMult },
-          legs:  { x: hbLegs.x,  y: hbLegs.y,  w: 40 * scaleMult, h: 48 * scaleMult }
+          head:  { x: hbHead.x,  y: hbHead.y,  r: 25 * scaleMult },
+          torso: { x: hbChest.x, y: hbChest.y, w: 48 * scaleMult, h: 56 * scaleMult },
+          legs:  { x: hbLegs.x,  y: hbLegs.y,  w: 48 * scaleMult, h: 52 * scaleMult }
         };
       }
 
@@ -1245,7 +1299,7 @@
       const tint = z.tint || null;
       const isFlash = (z.hitFlash || 0) > 0;
       const wStage = z.woundStage || 0;
-      const fadeAlpha = z.dead ? Math.max(0, 1 - Math.max(0, (z.deadT || 0) - 9.0) / 3.0) : 1.0;
+      const fadeAlpha = z.dead ? Math.max(0, 1 - Math.max(0, (z.deadT || 0) - 55.0) / 4.0) : 1.0;
 
       const order = asset.renderOrder;
       for (let oi = 0; oi < order.length; oi++) {

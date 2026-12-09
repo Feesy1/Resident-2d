@@ -2,21 +2,23 @@
   'use strict';
 
   // ============================================================================
-  // MINIMAL SURVIVAL HUD, DYNAMIC AIM RETICLE & REAL BACKPACK INVENTORY
+  // MINIMAL SURVIVAL HUD, CLEAN CROSSHAIR & ILLUSTRATED RESIDENT-EVIL BACKPACK
+  // - ZERO yellow reload ring around crosshair!
+  // - Hand-inked comic-novel item illustrations + clickable Evidence Inspector!
   // ============================================================================
 
-  const ZONE_NAMES = [
-    'ШОССЕ 41 • ВЫЗОВ 911',
-    'СОСНОВЫЙ УЧАСТОК',
-    'АЗС 24 • ЗАПРАВКА',
-    'МОТЕЛЬ «ТИХАЯ ГАВАНЬ»',
-    'ТУМАННАЯ ОКРАИНА',
-    'БЛОКПОСТ КПП-7'
-  ];
+  const ICON = {
+    pistol:     './assets/slice/icon_pistol.png?v=s2',
+    ammo:       './assets/slice/icon_ammo.png?v=s2',
+    medkit:     './assets/slice/icon_medkit.png?v=s2',
+    flashlight: './assets/slice/icon_flashlight.png?v=s2',
+    clipboard:  './assets/slice/icon_clipboard.png?v=s2',
+    radio_tape: './assets/slice/icon_radio_tape.png?v=s2'
+  };
 
   const HudSys = {
     backpackOpen: false,
-    breakerOpen: false,
+    selectedItemId: 'pistol',
     _whisperTimer: 0,
 
     init() {
@@ -25,7 +27,6 @@
       bind('btn-retry', () => global.Game && global.Game.startNew());
       bind('btn-open-bag', () => this.toggleBackpack());
       bind('btn-close-bag', () => this.closeModals());
-      bind('btn-close-breaker', () => this.closeModals());
       bind('btn-mute', () => {
         if (!global.AudioSys) return;
         global.AudioSys.setMuted(!global.AudioSys.muted);
@@ -37,12 +38,7 @@
         if (p) { p.flashlightOn = !p.flashlightOn; if (global.AudioSys) global.AudioSys.playFlashlight(); }
       });
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
-      bind('qs-shell', () => global.Game && global.Game.player && global.PlayerSys.throwDecoy(global.Game.player, global.WorldData));
       bind('qs-bag', () => this.toggleBackpack());
-
-      for (let i = 0; i < 3; i++) {
-        bind('breaker-sw-' + i, () => global.Game && global.Game.toggleBreaker(i));
-      }
     },
 
     showWhisper(text, dur) {
@@ -50,13 +46,12 @@
       if (!el) return;
       el.textContent = text;
       el.classList.remove('hidden');
-      this._whisperTimer = dur || 4.0;
+      this._whisperTimer = dur || 4.4;
     },
 
     toggleBackpack() {
       const game = global.Game;
       if (!game || !game.running || game.ended) return;
-      if (this.breakerOpen) this.closeModals();
       this.backpackOpen = !this.backpackOpen;
       const m = document.getElementById('modal-backpack');
       if (m) m.classList.toggle('hidden', !this.backpackOpen);
@@ -64,29 +59,15 @@
       this._syncCursor();
     },
 
-    openBreaker() {
-      this.backpackOpen = false;
-      this.breakerOpen = true;
-      const mb = document.getElementById('modal-backpack');
-      if (mb) mb.classList.add('hidden');
-      const m = document.getElementById('modal-breaker');
-      if (m) m.classList.remove('hidden');
-      this.renderBreaker();
-      this._syncCursor();
-    },
-
     closeModals() {
       this.backpackOpen = false;
-      this.breakerOpen = false;
       const mb = document.getElementById('modal-backpack');
-      const mk = document.getElementById('modal-breaker');
       if (mb) mb.classList.add('hidden');
-      if (mk) mk.classList.add('hidden');
       this._syncCursor();
     },
 
     isModalOpen() {
-      return this.backpackOpen || this.breakerOpen;
+      return this.backpackOpen;
     },
 
     _syncCursor() {
@@ -97,80 +78,137 @@
       root.classList.toggle('playing', showReticle);
     },
 
-    renderBreaker() {
-      const wd = global.WorldData;
-      const v = (wd.breakerSwitches[0] ? 80 : 0) + (wd.breakerSwitches[1] ? 60 : 0) + (wd.breakerSwitches[2] ? 140 : 0);
-      const el = document.getElementById('breaker-volts');
-      if (el) {
-        el.textContent = v + ' V / 220 V';
-        el.classList.toggle('ok', v === 220);
-        el.classList.toggle('over', v > 220);
+    _buildBackpackItems(p) {
+      const list = [
+        {
+          id: 'pistol',
+          title: 'Табельный 9мм',
+          badge: p.mag.pistol + ' / ' + p.magCap.pistol,
+          kind: 'СЛУЖЕБНОЕ ОРУЖИЕ',
+          icon: ICON.pistol,
+          desc: 'Стандартный полицейский пистолет калибра 9×19 мм. В темноте и под дождём стрелять стоит только наверняка — точный выстрел в голову останавливает заражённого сразу, а выстрел по ногам сбивает темп атаки.',
+          actionLabel: (p.mag.pistol < p.magCap.pistol && p.reserve.pistol > 0) ? 'Перезарядить обойму' : null,
+          onAction: () => { global.PlayerSys.startReload(p); this.closeModals(); }
+        },
+        {
+          id: 'ammo',
+          title: 'Патроны 9×19 мм',
+          badge: '×' + p.reserve.pistol,
+          kind: 'БОЕПРИПАСЫ',
+          icon: ICON.ammo,
+          desc: 'Остаток штатных боеприпасов в подсумке. Каждая пуля на счету: выстрел разносится по пустой трассе и привлекает всех тварей в радиусе полусотни метров.'
+        },
+        {
+          id: 'flashlight',
+          title: 'Тактический фонарь',
+          badge: p.flashlightOn ? 'ВКЛ' : 'ВЫКЛ',
+          kind: 'СНАРЯЖЕНИЕ',
+          icon: ICON.flashlight,
+          desc: 'Армейский алюминиевый фонарь. Пробивает провал темноты у разбитого седана, но прямой луч света провоцирует заражённых и выдаёт твою позицию издалека.',
+          actionLabel: p.flashlightOn ? 'Выключить фонарь' : 'Включить фонарь',
+          onAction: () => {
+            p.flashlightOn = !p.flashlightOn;
+            if (global.AudioSys) global.AudioSys.playFlashlight();
+            this.renderBackpack();
+          }
+        }
+      ];
+
+      if (p.medkits > 0) {
+        list.push({
+          id: 'medkit',
+          title: 'Полевая аптечка',
+          badge: '×' + p.medkits,
+          kind: 'МЕДИЦИНА',
+          icon: ICON.medkit,
+          desc: 'Бинты, жгут и антисептик из багажника. Восстанавливает +55 единиц здоровья. Лучше использовать в укрытии, пока никто не дышит в спину.',
+          actionLabel: p.hp < p.maxHp ? 'Использовать (+55 ОЗ)' : 'Здоровье в норме',
+          disabledAction: p.hp >= p.maxHp,
+          onAction: () => {
+            if (global.PlayerSys.useMedkit(p)) this.renderBackpack();
+          }
+        });
       }
-      for (let i = 0; i < 3; i++) {
-        const b = document.getElementById('breaker-sw-' + i);
-        if (b) b.classList.toggle('is-on', !!wd.breakerSwitches[i]);
+
+      if (p.evidence.includes('dispatch_clipboard')) {
+        list.push({
+          id: 'dispatch_clipboard',
+          title: 'Сводка вызова 911',
+          badge: 'УЛИКА',
+          kind: 'ДОКУМЕНТ • 02:04',
+          icon: ICON.clipboard,
+          desc: '«ПАТРУЛЬ 4-12 (Алекс / Орлов). Сектор 4, Шоссе 41. Сработала тревожная кнопка на "АЗС 24", затем — ДТП в 200 метрах южнее. Военный кордон у КПП не отвечает. Приказ: проверить брошенный красный седан, избегать контакта с агрессивными гражданскими.»'
+        });
       }
+
+      if (p.evidence.includes('partner_radio')) {
+        list.push({
+          id: 'partner_radio',
+          title: 'Рация и кассета Орлова',
+          badge: 'УЛИКА',
+          kind: 'АУДИОЗАПИСЬ • 02:14',
+          icon: ICON.radio_tape,
+          desc: '«…если слышишь меня, не подходи к седану с включённым фонарём… оно сидело прямо у бампера… я бросил красную шашку у пролома в сетке и ухожу к заправке… если доберёшься — скинь клемму под капотом, иначе сигналка сгонит сюда всю трассу…»',
+          actionLabel: 'Прослушать эфир',
+          onAction: () => {
+            if (global.AudioSys) global.AudioSys.playRadioStatic();
+            this.showWhisper('КАССЕТА ОРЛОВА: «…скинь клемму под капотом седана, иначе сигналка сгонит сюда всю трассу…»', 5.5);
+          }
+        });
+      }
+
+      if (p.evidence.includes('sedan_pass')) {
+        list.push({
+          id: 'sedan_pass',
+          title: 'Пропуск карантина «АЗС 24»',
+          badge: 'УЛИКА',
+          kind: 'ДОКУМЕНТ ВОДИТЕЛЯ',
+          icon: ICON.clipboard,
+          desc: 'Промокший спецпропуск сотрудника санитарного кордона с пометкой от руки: «Образец вырвался при перевозке на 41-м км. Пробило ограждение со стороны леса. Всем экипажам — перекрыть АЗС 24 и ждать зачистки.»'
+        });
+      }
+
+      return list;
     },
 
     renderBackpack() {
       const p = global.Game && global.Game.player;
       const grid = document.getElementById('inv-grid');
-      if (!p || !grid) return;
+      const insp = document.getElementById('inv-inspector');
+      if (!p || !grid || !insp) return;
 
-      const items = [
-        {
-          title: 'Табельный 9мм',
-          sub: 'В обойме: ' + p.mag.pistol + ' • Запас: ' + p.reserve.pistol,
-          active: p.activeWeapon === 'pistol',
-          onClick: () => { global.PlayerSys.selectWeapon(p, 'pistol'); this.renderBackpack(); }
-        }
-      ];
-      if (p.ownedWeapons.includes('doublebarrel')) {
-        items.push({
-          title: 'Двустволка 12к',
-          sub: 'В стволах: ' + p.mag.doublebarrel + ' • Запас: ' + p.reserve.doublebarrel,
-          active: p.activeWeapon === 'doublebarrel',
-          onClick: () => { global.PlayerSys.selectWeapon(p, 'doublebarrel'); this.renderBackpack(); }
-        });
-      }
-      if (p.hasSilencer) {
-        items.push({
-          title: p.silencerAttached ? 'Глушитель [НАДЕТ]' : 'Глушитель [СНЯТ]',
-          sub: 'Кликни чтобы снять/надеть на 9мм',
-          active: p.silencerAttached,
-          onClick: () => {
-            p.silencerAttached = !p.silencerAttached;
-            if (global.AudioSys) global.AudioSys.playPickup();
-            this.renderBackpack();
-          }
-        });
-      }
-      if (p.hasCrowbar) {
-        items.push({ title: 'Тяжёлый лом', sub: 'Удар [V / ПКМ], взлом дверей и багажников', active: true });
-      }
-      if (p.medkits > 0) {
-        items.push({
-          title: 'Аптечка ×' + p.medkits,
-          sub: 'Кликни или [H]: +55 ОЗ',
-          onClick: () => { global.PlayerSys.useMedkit(p); this.renderBackpack(); }
-        });
-      }
-      items.push({ title: 'Пустые гильзы ×' + p.shells, sub: 'Бросок [G] для отвлечения заражённых' });
-      if (p.hasKeycard) {
-        items.push({ title: 'Ключ-карта КПП-7', sub: 'Доступ к терминалу стальной решётки', active: true });
-      }
-      if (p.trophies.includes('incasso_case')) items.push({ title: 'Кейс инкассатора', sub: 'Редкая улика из разбитого седана', active: true });
-      if (p.trophies.includes('cdc_drive')) items.push({ title: 'Флешка ЦКЗ', sub: 'Секретные данные вспышки из АЗС', active: true });
-      if (p.trophies.includes('volkov_blueprint')) items.push({ title: 'Папка сержанта Волкова', sub: 'Протокол эвакуации КПП-7', active: true });
+      const items = this._buildBackpackItems(p);
+      let sel = items.find((it) => it.id === this.selectedItemId) || items[0];
+      if (sel) this.selectedItemId = sel.id;
 
       grid.innerHTML = '';
       items.forEach((it) => {
-        const div = document.createElement('div');
-        div.className = 'inv-slot' + (it.onClick ? ' is-actionable' : '') + (it.active ? ' is-active' : '');
-        div.innerHTML = '<div class="inv-title">' + it.title + '</div><div class="inv-sub">' + it.sub + '</div>';
-        if (it.onClick) div.addEventListener('click', it.onClick);
-        grid.appendChild(div);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'inv-tile' + (sel && it.id === sel.id ? ' is-selected' : '');
+        btn.innerHTML =
+          '<img class="inv-icon" src="' + it.icon + '" alt="" />' +
+          '<span class="inv-badge">' + it.badge + '</span>' +
+          '<span class="inv-name">' + it.title + '</span>';
+        btn.addEventListener('click', () => {
+          this.selectedItemId = it.id;
+          this.renderBackpack();
+        });
+        grid.appendChild(btn);
       });
+
+      if (sel) {
+        insp.innerHTML =
+          '<div class="insp-art-wrap"><img class="insp-art" src="' + sel.icon + '" alt="" /></div>' +
+          '<div class="insp-kind">' + sel.kind + '</div>' +
+          '<div class="insp-title">' + sel.title + '</div>' +
+          '<p class="insp-desc">' + sel.desc + '</p>' +
+          (sel.actionLabel ? '<button id="insp-act-btn" class="btn-primary insp-btn" type="button"' + (sel.disabledAction ? ' disabled' : '') + '>' + sel.actionLabel + '</button>' : '');
+        const actBtn = document.getElementById('insp-act-btn');
+        if (actBtn && sel.onAction && !sel.disabledAction) {
+          actBtn.addEventListener('click', sel.onAction);
+        }
+      }
     },
 
     update(dt, game) {
@@ -186,68 +224,40 @@
         }
       }
 
-      // Zone name
       const zTag = document.getElementById('zone-tag');
       if (zTag) {
-        if (wd.scene === 'int_gas') zTag.textContent = p.x > wd.ix(0.985) ? 'АЗС 24 • ПОДСОБКА' : 'АЗС 24 • ЗАЛ';
-        else if (wd.scene === 'int_motel') zTag.textContent = 'МОТЕЛЬ • НОМЕР 204';
-        else {
-          const zi = Math.max(0, Math.min(5, Math.floor(p.x / wd.panelW)));
-          zTag.textContent = ZONE_NAMES[zi] + (p.floor === 1 ? ' • 2 ЭТАЖ' : '');
-        }
+        zTag.textContent = p.x < wd.panelW ? 'ШОССЕ 41 • ПАТРУЛЬ 4-12' : 'ШОССЕ 41 • ПРОЛОМ И ПОДХОД К «АЗС 24»';
       }
 
       const stEl = document.getElementById('stealth-pill');
       if (stEl) stEl.classList.toggle('hidden', !wd.isPlayerInCover(p));
 
-      // Vitals
       const hpFill = document.getElementById('bar-hp');
       const hpVal = document.getElementById('val-hp');
       if (hpFill) hpFill.style.width = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)).toFixed(1) + '%';
       if (hpVal) hpVal.textContent = Math.ceil(p.hp);
 
-      const arRow = document.getElementById('row-armor');
-      const arFill = document.getElementById('bar-armor');
-      const arVal = document.getElementById('val-armor');
-      if (arRow) arRow.classList.toggle('hidden', p.armor <= 0);
-      if (arFill) arFill.style.width = Math.max(0, Math.min(100, (p.armor / p.maxArmor) * 100)).toFixed(1) + '%';
-      if (arVal) arVal.textContent = Math.ceil(p.armor);
-
       const smFill = document.getElementById('bar-stamina');
       if (smFill) smFill.style.width = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)).toFixed(1) + '%';
 
-      // Weapon readout
-      const wid = p.activeWeapon;
       const wName = document.getElementById('weapon-name');
       const aMag = document.getElementById('ammo-mag');
       const aRes = document.getElementById('ammo-res');
       const aWrap = document.getElementById('ammo-readout');
-      if (wName) wName.textContent = p.reloading ? 'ПЕРЕЗАРЯДКА...' : (wid === 'doublebarrel' ? 'ДВУСТВОЛКА 12К' : 'ТАБЕЛЬНЫЙ 9ММ');
-      if (aMag) aMag.textContent = String(p.mag[wid] || 0);
-      if (aRes) aRes.textContent = String(p.reserve[wid] || 0);
-      if (aWrap) aWrap.classList.toggle('is-low', (p.mag[wid] || 0) <= 2);
+      if (wName) wName.textContent = p.reloading ? 'ПЕРЕЗАРЯДКА...' : 'ТАБЕЛЬНЫЙ 9ММ';
+      if (aMag) aMag.textContent = String(p.mag.pistol || 0);
+      if (aRes) aRes.textContent = String(p.reserve.pistol || 0);
+      if (aWrap) aWrap.classList.toggle('is-low', (p.mag.pistol || 0) <= 2);
 
-      const tSil = document.getElementById('tag-silencer');
-      const tCrow = document.getElementById('tag-crowbar');
-      const tKey = document.getElementById('tag-keycard');
-      if (tSil) { tSil.classList.toggle('hidden', !p.hasSilencer); tSil.classList.toggle('is-on', p.silencerAttached); }
-      if (tCrow) tCrow.classList.toggle('hidden', !p.hasCrowbar);
-      if (tKey) tKey.classList.toggle('hidden', !p.hasKeycard);
-
-      // Quick slots
       const qFl = document.getElementById('qs-flashlight');
       if (qFl) qFl.classList.toggle('is-on', p.flashlightOn);
       const qMed = document.getElementById('qs-medkit');
       const qMedV = document.getElementById('qs-medkit-val');
       if (qMed) qMed.classList.toggle('is-empty', p.medkits <= 0);
       if (qMedV) qMedV.textContent = '×' + p.medkits;
-      const qSh = document.getElementById('qs-shell');
-      const qShV = document.getElementById('qs-shell-val');
-      if (qSh) qSh.classList.toggle('is-empty', p.shells <= 0);
-      if (qShV) qShV.textContent = '×' + p.shells;
     },
 
-    // Draw crisp custom dynamic aiming crosshair directly on #fx-canvas!
+    // Razor-clean minimal aiming crosshair (ZERO yellow reload circle!)
     renderCrosshair(oc, game) {
       if (!game.running || game.ended || this.isModalOpen()) return;
       const inp = global.InputSys;
@@ -256,23 +266,22 @@
 
       const x = inp.mouseScreenX;
       const y = inp.mouseScreenY;
-      const gap = Math.max(4, Math.min(28, p.reticleSpread || 8));
-      const len = 7;
+      const gap = Math.max(4, Math.min(26, p.reticleSpread || 8));
+      const len = 6.5;
 
-      // Subtle red tint when hovering directly over a zombie's live FK HEAD hitbox!
       let onHead = false;
       const wx = x + game.cameraX;
       const zs = global.ZombieSys ? global.ZombieSys.zombies : [];
       for (let i = 0; i < zs.length; i++) {
         const z = zs[i];
-        if (z.dead || z.scene !== global.WorldData.scene || !z._hitboxes) continue;
+        if (z.dead || !z._hitboxes) continue;
         const h = z._hitboxes.head;
         if (Math.hypot(wx - h.x, y - h.y) <= h.r + 3) { onHead = true; break; }
       }
 
       oc.save();
-      oc.strokeStyle = onHead ? '#ef4444' : 'rgba(241, 245, 249, 0.88)';
-      oc.lineWidth = onHead ? 2.0 : 1.5;
+      oc.strokeStyle = onHead ? '#dc2626' : 'rgba(241, 245, 249, 0.85)';
+      oc.lineWidth = onHead ? 1.8 : 1.35;
       oc.beginPath();
       oc.moveTo(x - gap - len, y); oc.lineTo(x - gap, y);
       oc.moveTo(x + gap, y); oc.lineTo(x + gap + len, y);
@@ -280,32 +289,28 @@
       oc.moveTo(x, y + gap); oc.lineTo(x, y + gap + len);
       oc.stroke();
 
-      oc.fillStyle = onHead ? '#ef4444' : '#f8fafc';
-      oc.beginPath(); oc.arc(x, y, onHead ? 2.4 : 1.6, 0, Math.PI * 2); oc.fill();
-
-      // Reload progress ring around cursor!
-      if (p.reloading) {
-        const prog = 1 - p.reloadTimer / Math.max(0.1, p.reloadTotal);
-        oc.strokeStyle = '#facc15';
-        oc.lineWidth = 2.2;
-        oc.beginPath();
-        oc.arc(x, y, gap + 10, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
-        oc.stroke();
-      }
+      oc.fillStyle = onHead ? '#dc2626' : '#f8fafc';
+      oc.beginPath(); oc.arc(x, y, onHead ? 2.1 : 1.4, 0, Math.PI * 2); oc.fill();
       oc.restore();
     },
 
     showDebrief(victory, game) {
       const m = document.getElementById('modal-debrief');
       if (!m) return;
-      document.getElementById('debrief-title').textContent = victory ? 'ЭВАКУАЦИЯ ЗАВЕРШЕНА' : 'ВЫ ПОГИБЛИ НА СМЕНЕ';
+      const wd = global.WorldData;
+      const p = game.player;
+      document.getElementById('debrief-title').textContent = victory
+        ? 'УЧАСТОК ПРОЙДЕН • ВПЕРЕДИ «АЗС 24»'
+        : 'СВЯЗЬ С ПАТРУЛЁМ 4-12 ПРЕРВАНА';
       document.getElementById('debrief-sub').textContent = victory
-        ? 'Офицер Алекс прорвался через КПП-7. Собранные улики и данные доставлены командованию.'
-        : 'Связь с патрулём 911 прервана. Попробуй действовать тише и беречь патроны для выстрелов в голову.';
+        ? (wd.sedanBatteryCut && !wd.sedanAlarmTriggeredEver
+          ? 'Ты прорвался к кордону у «АЗС 24», тихо обесточив сигнализацию седана и собрав зацепки по следу напарника.'
+          : 'Ты добрался до подхода к «АЗС 24». Ночной лес за ограждением всё ещё шевелится — впереди заправка.')
+        : 'В темноте на Шоссе 41 каждая пуля и каждый луч фонаря имеют цену. Используй укрытия и целься в голову.';
       document.getElementById('stat-kills').textContent = String(game.kills || 0);
       const sec = Math.round(game.elapsed || 0);
       document.getElementById('stat-time').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-      document.getElementById('stat-evidence').textContent = (game.player ? game.player.trophies.length : 0) + ' / 3';
+      document.getElementById('stat-evidence').textContent = (p ? p.evidence.length : 0) + ' / 3';
       m.classList.remove('hidden');
       this._syncCursor();
     }
