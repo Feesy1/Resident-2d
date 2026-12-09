@@ -3,9 +3,8 @@
 
   // ============================================================================
   // GOLD-STANDARD VERTICAL SLICE WORLD DATA — «ШОССЕ 41 • 02:17»
-  // Focused 2-panel (2560px) living atmospheric highway prologue with unified
-  // ground plane (exact 0px tire/boot contact), physical world states,
-  // tactical Resident Evil choices, and inspectable case evidence!
+  // Pixel-exact streetlamp bulb coordinates, pure flat-base cover zones,
+  // dynamic narrative awareness, and sleek compact diegetic interaction markers.
   // ============================================================================
 
   const NUM_ZONES = 2;
@@ -17,7 +16,9 @@
     scene: 'exterior',
     worldWidth: 2560,
 
-    // Live physical world state flags
+    // Live world & story awareness states
+    introRadioPlayed: false,
+    knowsOrlov: false,
     cruiserRadioHeard: false,
     cruiserTrunkOpen: false,
     partnerGearTaken: false,
@@ -29,8 +30,6 @@
     sedanAlarmTriggeredEver: false,
     breachInspected: false,
 
-    // Streetlamp definitions (measured directly from bg_road_a.png & bg_road_b.png!)
-    // mode: 'steady' | 'flicker' | 'dead' | 'halogen'
     streetlamps: [],
     interactables: [],
 
@@ -38,7 +37,6 @@
       const h = viewH || 720;
       this.viewH = h;
       this.panelW = Math.max(820, Math.round(h * (16 / 9)));
-      // Unified walkable asphalt contact plane (exact tire & boot ground line!)
       this.groundY = Math.round(h * 0.875);
       this.worldWidth = this.panelW * NUM_ZONES;
       this._syncLamps();
@@ -46,37 +44,28 @@
 
     _syncLamps() {
       const h = this.viewH;
+      // Pixel-exact glass diffuser centers measured directly from bg_road_a.png & bg_road_b.png!
       this.streetlamps = [
-        // Panel A Left Lamp: steady warm sodium amber over Patrol Cruiser & sign
-        { id: 'lamp_a_left',  x: this.wx(0, 0.112), y: Math.round(h * 0.095), mode: 'steady',  rgb: [255, 178, 86],  rad: 350, coneSpread: 0.44, intensity: 1.0 },
-        // Panel A Right Lamp: nervously flickering dying sodium lamp above roadblock/stalker
-        { id: 'lamp_a_right', x: this.wx(0, 0.798), y: Math.round(h * 0.095), mode: 'flicker', rgb: [255, 166, 74],  rad: 340, coneSpread: 0.42, intensity: 0.92 },
-        // Panel B Left Bent Lamp: DEAD shattered bulb -> ominous dark zone over Red Sedan!
-        { id: 'lamp_b_left',  x: this.wx(1, 0.184), y: Math.round(h * 0.130), mode: 'dead',    rgb: [180, 210, 255], rad: 0,   coneSpread: 0.30, intensity: 0.0 },
-        // Panel B Right Lamp: cold pale halogen over Quarantine AЗС 24 barrier
-        { id: 'lamp_b_right', x: this.wx(1, 0.812), y: Math.round(h * 0.105), mode: 'halogen', rgb: [198, 226, 255], rad: 330, coneSpread: 0.40, intensity: 0.86 }
+        { id: 'lamp_a_left',  x: this.wx(0, 0.1094), y: Math.round(h * 0.0917), mode: 'steady',  rgb: [1.0, 0.66, 0.28], rad: 740, intensity: 1.55 },
+        { id: 'lamp_a_right', x: this.wx(0, 0.8109), y: Math.round(h * 0.0944), mode: 'flicker', rgb: [1.0, 0.62, 0.24], rad: 720, intensity: 1.48 },
+        { id: 'lamp_b_left',  x: this.wx(1, 0.1840), y: Math.round(h * 0.1300), mode: 'dead',    rgb: [0.7, 0.85, 1.0],  rad: 0,   intensity: 0.0  },
+        { id: 'lamp_b_right', x: this.wx(1, 0.8203), y: Math.round(h * 0.1417), mode: 'halogen', rgb: [0.76, 0.89, 1.0], rad: 700, intensity: 1.38 }
       ];
     },
 
     getLampPower(lamp, t) {
       if (!lamp || lamp.mode === 'dead') return 0;
       if (lamp.id === 'lamp_a_right' && this.lamp2BlackoutTimer > 0) {
-        // Momentary total blackout during the horror reveal, then sputters back on!
-        if (this.lamp2BlackoutTimer > 1.2) return 0.02;
-        return Math.sin(t * 48) > 0.3 ? 0.55 : 0.04;
+        if (this.lamp2BlackoutTimer > 1.2) return 0.0;
+        return Math.sin(t * 48) > 0.35 ? 0.55 : 0.02;
       }
       if (lamp.mode === 'flicker') {
-        // Organic irregular dying sodium-vapor stutter (tense, never epileptic)
         const slow = Math.sin(t * 2.1) * Math.sin(t * 5.7);
-        if (slow > 0.68) {
-          return Math.sin(t * 36) > 0.15 ? 0.88 : 0.12;
-        }
-        return 0.78 + Math.sin(t * 3.4) * 0.08;
+        if (slow > 0.68) return Math.sin(t * 34) > 0.15 ? 0.90 : 0.10;
+        return 0.82 + Math.sin(t * 3.4) * 0.06;
       }
-      if (lamp.mode === 'halogen') {
-        return 0.88 + Math.sin(t * 1.9) * 0.04;
-      }
-      return 0.94 + Math.sin(t * 1.3) * 0.03;
+      if (lamp.mode === 'halogen') return 0.90 + Math.sin(t * 1.9) * 0.04;
+      return 0.95 + Math.sin(t * 1.3) * 0.03;
     },
 
     getActiveGroundY() {
@@ -84,7 +73,6 @@
     },
 
     getEntityScaleMult() {
-      // Exact human proportion against 174px Patrol Cruiser (~158px cop = 1.78m vs 1.50m car)
       return Math.max(0.60, Math.min(1.30, (this.viewH * 0.180) / 176.0));
     },
 
@@ -95,6 +83,8 @@
     reset(viewH) {
       this.syncMetrics(viewH || 720);
       this.scene = 'exterior';
+      this.introRadioPlayed = false;
+      this.knowsOrlov = false;
       this.cruiserRadioHeard = false;
       this.cruiserTrunkOpen = false;
       this.partnerGearTaken = false;
@@ -106,14 +96,15 @@
       this.sedanAlarmTriggeredEver = false;
       this.breachInspected = false;
 
+      // Compact diegetic hotspot prompts anchored right on the actual physical part!
       this.interactables = [
-        { id: 'cruiser_trunk',  zone: 0, u: 0.108, radius: 76, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник патрульной' },
-        { id: 'cruiser_radio',  zone: 0, u: 0.215, radius: 74, used: false, reusable: true, kind: 'cruiser_radio', label: 'Послушать рацию патрульной' },
-        { id: 'partner_gear',   zone: 0, u: 0.815, radius: 74, used: false, kind: 'partner_gear',   label: 'Осмотреть снаряжение напарника' },
-        { id: 'sedan_trunk',    zone: 1, u: 0.188, radius: 68, used: false, reusable: true, kind: 'sedan_trunk', label: 'Вскрыть багажник седана' },
-        { id: 'sedan_hood',     zone: 1, u: 0.305, radius: 66, used: false, kind: 'sedan_hood',     label: 'Скинуть клемму АКБ под капотом' },
-        { id: 'breach_flare',   zone: 1, u: 0.505, radius: 80, used: false, kind: 'breach_flare',   label: 'Осмотреть пролом и шашку' },
-        { id: 'checkpoint_end', zone: 1, u: 0.900, radius: 95, used: false, reusable: true, kind: 'checkpoint_end', label: 'Пройти к «АЗС 24»' }
+        { id: 'cruiser_trunk',  zone: 0, u: 0.102, radius: 72, used: false, kind: 'cruiser_trunk',  label: 'Багажник',   pyOff: -96 },
+        { id: 'cruiser_radio',  zone: 0, u: 0.210, radius: 70, used: false, reusable: true, kind: 'cruiser_radio', label: 'Рация', pyOff: -124 },
+        { id: 'partner_gear',   zone: 0, u: 0.815, radius: 74, used: false, kind: 'partner_gear',   label: 'Снаряжение', pyOff: -54 },
+        { id: 'sedan_trunk',    zone: 1, u: 0.185, radius: 66, used: false, reusable: true, kind: 'sedan_trunk', label: 'Багажник', pyOff: -90 },
+        { id: 'sedan_hood',     zone: 1, u: 0.305, radius: 66, used: false, kind: 'sedan_hood',     label: 'Клемма АКБ', pyOff: -96 },
+        { id: 'breach_flare',   zone: 1, u: 0.505, radius: 78, used: false, kind: 'breach_flare',   label: 'Шашка',      pyOff: -42 },
+        { id: 'checkpoint_end', zone: 1, u: 0.900, radius: 95, used: false, reusable: true, kind: 'checkpoint_end', label: 'К «АЗС 24»', pyOff: -112 }
       ];
     },
 
@@ -124,7 +115,7 @@
     getCoverZones() {
       return [
         { id: 'cruiser', x0: this.wx(0, 0.085), x1: this.wx(0, 0.265) },
-        { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.975) },
+        { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.985) },
         { id: 'sedan',   x0: this.wx(1, 0.175), x1: this.wx(1, 0.335) }
       ];
     },

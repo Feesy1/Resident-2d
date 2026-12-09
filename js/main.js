@@ -107,7 +107,7 @@
       this.cameraX = 0;
       this.fadeAlpha = 0.85;
       global.HudSys._syncCursor();
-      global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь рацию и багажник патрульной.', 5.4);
+      global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
     },
 
     isUiBlocked() {
@@ -129,28 +129,30 @@
 
       if (it.kind === 'cruiser_radio') {
         wd.cruiserRadioHeard = true;
+        wd.knowsOrlov = true;
         if (global.AudioSys) global.AudioSys.playRadioStatic();
-        global.HudSys.showWhisper('РАЦИЯ 911: «…Орлов ушёл к красному седану три минуты назад… в лесу за сеткой кто-то есть… [помехи]»', 6.5);
+        global.HudSys.showWhisper('РАЦИЯ 911: «…Орлов пошёл проверить красный седан три минуты назад… в лесу за сеткой кто-то есть… [помехи]»', 6.0);
         return true;
       }
 
       if (it.kind === 'cruiser_trunk' && !it.used) {
         it.used = true;
         wd.cruiserTrunkOpen = true;
+        wd.knowsOrlov = true;
         p.reserve.pistol += 6;
         p.medkits += 1;
         if (!p.evidence.includes('dispatch_clipboard')) p.evidence.push('dispatch_clipboard');
         if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('Багажник открыт: взято +6 патр. 9мм, полевая аптечка и сводка 911 [TAB].', 4.8);
+        global.HudSys.showWhisper('В багажнике: +6 патр. 9мм, аптечка и сводка вызова 911 [TAB].', 4.4);
         return true;
       }
 
       if (it.kind === 'partner_gear' && !it.used) {
         it.used = true;
         wd.partnerGearTaken = true;
+        wd.knowsOrlov = true;
         if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
         if (global.AudioSys) global.AudioSys.playRadioStatic();
-        // Signature horror beat: faulty overhead Lamp 2 drops out + distant groan from behind pine fence!
         if (!wd.horrorBeatTriggered) {
           wd.horrorBeatTriggered = true;
           wd.lamp2BlackoutTimer = 2.6;
@@ -158,7 +160,7 @@
             if (global.AudioSys) global.AudioSys.playDistantWoodGroan();
           }, 550);
         }
-        global.HudSys.showWhisper('Фуражка и разбитая рация Орлова… на кассете осталась запись [TAB]. Из леса тянет стоном.', 6.0);
+        global.HudSys.showWhisper('Фуражка и разбитая рация Орлова… на кассете осталась запись [TAB]. Из леса тянет стоном.', 5.8);
         return true;
       }
 
@@ -200,7 +202,10 @@
         it.used = true;
         wd.breachInspected = true;
         if (global.AudioSys) global.AudioSys.playPickup();
-        global.HudSys.showWhisper('Отбойник выгнут наружу… шашку бросил Орлов, когда отступал к заправке «АЗС 24».', 5.4);
+        const msg = wd.knowsOrlov
+          ? 'Отбойник выгнут наружу… шашку бросил Орлов, когда отступал к «АЗС 24».'
+          : 'Отбойник выгнут наружу… свежая полицейская шашка — кто-то отступал к «АЗС 24».';
+        global.HudSys.showWhisper(msg, 5.0);
         return true;
       }
 
@@ -250,6 +255,15 @@
       this.time += dt;
       if (this.running && !this.ended && !global.HudSys.isModalOpen()) {
         this.elapsed += dt;
+        // Organic automatic intro radio crackle after 4.2s introducing partner Orlov naturally!
+        if (!wd.introRadioPlayed && this.elapsed >= 4.2) {
+          wd.introRadioPlayed = true;
+          wd.knowsOrlov = true;
+          if (!wd.cruiserRadioHeard) {
+            if (global.AudioSys) global.AudioSys.playRadioStatic();
+            global.HudSys.showWhisper('РАЦИЯ 911: «…Патруль 4-12, напарник Орлов ушёл вперёд к красному седану и пропал со связи…»', 5.6);
+          }
+        }
       }
 
       if (this.shakeTime > 0) {
@@ -307,37 +321,44 @@
     _render() {
       const wd = global.WorldData;
       const wr = global.WorldRender;
-      const p = this.player;
+      const p = gamePlayer(this);
 
-      wr.renderBackground(this._bgCtx, this);
+      // 1. Far parallax sky + burning city smoke + NEW detailed pine forest (#bg-canvas)
+      wr.renderFarSkyAndForest(this._bgCtx, this);
 
+      // 2. UNIFIED WEBGL2 2D NORMAL-MAPPED & EMISSIVE STAGE (#puppet-canvas)
       if (global.StageWebGL.ready && global.DQSRig.ready) {
-        global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY);
+        global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY, this.time, wr.lightningAlpha);
         const sc = wd.getEntityScaleMult();
 
-        // Render dead corpses first so living characters walk cleanly in front of them!
+        // Queue Hero FIRST so live muzzle world coords are exact for Flashlight/Muzzle GPU lights!
+        if (p) {
+          global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: false });
+        }
+
+        // Queue dead corpses first, then living infected
         const zs = global.ZombieSys.zombies;
         for (let pass = 0; pass < 2; pass++) {
           for (let i = 0; i < zs.length; i++) {
             const z = zs[i];
             if ((pass === 0 && !z.dead) || (pass === 1 && z.dead)) continue;
             if (z.x < this.cameraX - 240 || z.x > this.cameraX + this.viewW + 240) continue;
-            const L = wr.sampleWorldLight(z.x, z.y, this, true);
-            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: sc, heroX: p ? p.x : 0, isInterior: false, light: L });
+            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: sc, heroX: p ? p.x : 0, isInterior: false });
           }
         }
 
-        if (p) {
-          const Lp = wr.sampleWorldLight(p.x, p.y, this, false);
-          global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: false, light: Lp });
-        }
+        // Sync ALL 8 GPU lights + normal-mapped & emissive world meshes + wet blood pools!
+        wr.syncWebGLWorldAndLights(this);
         global.StageWebGL.endFrame();
       }
 
-      wr.renderForeground(this._fxCtx, this);
+      // 3. Lightweight rain, smoke, tracers, compact [E] badge & crisp crosshair (#fx-canvas)
+      wr.renderOverlayFx(this._fxCtx, this);
       global.HudSys.renderCrosshair(this._fxCtx, this);
     }
   };
+
+  function gamePlayer(g) { return g.player; }
 
   global.Game = Game;
   window.addEventListener('DOMContentLoaded', () => Game.init());

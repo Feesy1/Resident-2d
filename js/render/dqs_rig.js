@@ -14,7 +14,9 @@
 
   const CANVAS_W = 896.0;
   const CANVAS_H = 1200.0;
-  const VER = '?v=s1';
+  const POT_W = 1024.0;
+  const POT_H = 2048.0;
+  const VER = '?v=s4';
 
   const HERO_BASE = './assets/dqs/police/';
   const WALKER_BASE = './assets/dqs/walker/';
@@ -49,24 +51,21 @@
     return new Promise(function (resolve, reject) {
       const img = new Image();
       img.onload = function () {
-        // Resample NPOT 896x1200 layers onto clean 1024x1024 POT canvas so WebGL
-        // generates full trilinear mipmaps + anisotropy (zero aliasing / noise shimmer!).
+        // Blit 896x1200 at 1:1 NATIVE PIXELS (zero aspect squash, zero load-time resampling!)
+        // into 1024x2048 POT canvas so WebGL generates razor-crisp mipmaps + max anisotropy.
         const pot = document.createElement('canvas');
-        pot.width = 1024;
-        pot.height = 1024;
+        pot.width = POT_W;
+        pot.height = POT_H;
         const g = pot.getContext('2d');
-        g.imageSmoothingEnabled = true;
-        g.imageSmoothingQuality = 'high';
-        g.clearRect(0, 0, 1024, 1024);
-        g.drawImage(img, 0, 0, 1024, 1024);
+        g.clearRect(0, 0, POT_W, POT_H);
+        g.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
 
         const tex = new T.CanvasTexture(pot);
-        tex.encoding = T.sRGBEncoding;
         tex.generateMipmaps = true;
         tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
         if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
-          tex.anisotropy = Math.min(8, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
+          tex.anisotropy = Math.min(16, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
         }
         tex.needsUpdate = true;
         resolve(tex);
@@ -77,6 +76,9 @@
   }
 
   function makeDqsMaterial(tex) {
+    if (global.StageWebGL && global.StageWebGL.createDqsMaterial) {
+      return global.StageWebGL.createDqsMaterial(tex);
+    }
     const T = global.THREE;
     return new T.MeshBasicMaterial({
       map: tex || null,
@@ -103,8 +105,8 @@
       const vy = verts[i][1];
       restXY[i * 2] = vx;
       restXY[i * 2 + 1] = vy;
-      uvArr[i * 2] = vx / CANVAS_W;
-      uvArr[i * 2 + 1] = 1.0 - (vy / CANVAS_H);
+      uvArr[i * 2] = vx / POT_W;
+      uvArr[i * 2 + 1] = 1.0 - (vy / POT_H);
     }
 
     const indices = new Uint16Array(tris.length * 3);
@@ -668,7 +670,8 @@
       const vxAbs = Math.abs(p.vx || 0);
       const moving = vxAbs > 14;
       const meleeSwing = p.meleeSwing || 0;
-      const wid = meleeSwing > 0 ? 'crowbar' : (p.activeWeapon || 'pistol');
+      // Keep native service pistol in hand during emergency shove (ZERO phantom crowbar!)
+      const wid = p.activeWeapon || 'pistol';
       const useNativePistol = (wid === 'pistol');
       const ws = WEAPON_SPECS[wid] || WEAPON_SPECS.pistol;
 
@@ -803,16 +806,21 @@
         }
       }
 
-      // Crowbar overhead bash / shove swing!
+      // Native tactical two-handed shove / pistol-whip pushback (uses police_v2 hero_grapple angles — ZERO crowbar!)
       let meleeExtraRot = 0;
       if (meleeSwing > 0) {
         const tn = 1 - meleeSwing;
-        const swingArc = Math.sin(tn * Math.PI);
-        const deg = tn < 0.22 ? (58 * (tn / 0.22)) : (58 - 135 * Math.min(1, (tn - 0.22) / 0.45));
-        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 88) + deg * 0.72;
-        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 14) + deg * 0.28;
-        _tgtAngA.chest = (_tgtAngA.chest || -8) - swingArc * 16;
-        meleeExtraRot = (deg * Math.PI) / 180.0 * 0.65;
+        const thrust = Math.sin(tn * Math.PI);
+        _tgtAngA.pelvis = (_tgtAngA.pelvis || 0) + 6 * thrust;
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 8 * thrust;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 10 * thrust;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 6 * thrust;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 82) + 26 * thrust;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 14) + 22 * thrust;
+        _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 12) + 34 * thrust;
+        _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 90) - 18 * thrust;
+        const prevP = _tgtOffA.pelvis || [0, 0];
+        _tgtOffA.pelvis = [prevP[0] + 22 * thrust, prevP[1] + 10 * thrust];
       }
 
       if (!useNativePistol) {
@@ -871,7 +879,7 @@
       const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
       const sx = p.x - sp._cameraX;
       const sy = sp.viewH - p.y;
-      const baseOrd = (120 + (++sp._drawSeq)) * 30;
+      const baseOrd = 1200 + (++sp._drawSeq) * 30;
 
       rec.root.position.set(sx, sy, 0);
       rec.root.rotation.z = 0;
@@ -916,10 +924,15 @@
         if (ln === 'leg_right' && holsterEmpty && asset.swapTextures.leg_right_empty) {
           activeTex = asset.swapTextures.leg_right_empty;
         }
-        if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
-        if (isHurt) lm.mat.color.setRGB(1.8 * L.r, 0.85 * L.g, 0.80 * L.b);
-        else lm.mat.color.setRGB(L.r, L.g, L.b);
-        lm.mat.opacity = blinkAlpha;
+        if (lm.mat.uniforms) {
+          lm.mat.uniforms.uMap.value = activeTex;
+          lm.mat.uniforms.uTint.value.set(1.0, 1.0, 1.0);
+          lm.mat.uniforms.uOpacity.value = blinkAlpha;
+          lm.mat.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
+        } else {
+          if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
+          lm.mat.opacity = blinkAlpha;
+        }
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = true;
       }
@@ -1260,7 +1273,7 @@
 
       const sx = z.x - sp._cameraX;
       const sy = sp.viewH - z.y;
-      const baseOrd = (120 + (++sp._drawSeq)) * 30;
+      const baseOrd = 1200 + (++sp._drawSeq) * 30;
 
       // ZERO cardboard root rotation on death — articulated bone collapse lies flat on asphalt!
       rec.root.position.set(sx, sy, 0);
@@ -1314,25 +1327,27 @@
         if (ln === 'head' && asset.headTextures && asset.headTextures[faceName]) {
           activeTex = asset.headTextures[faceName];
         }
-        if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
-
         let tr = 1, tg = 1, tb = 1;
         if (tint) {
           const ct = (ln === 'head' || ln === 'neck_tendons') ? tint.skin
             : ((ln === 'torso' || ln === 'arm_right' || ln === 'arm_left') ? tint.torso : tint.legs);
           if (ct) { tr = ct[0]; tg = ct[1]; tb = ct[2]; }
         }
-        if (isFlash) {
-          lm.mat.color.setRGB(1.85 * Math.max(0.65, L.r), 0.72 * Math.max(0.65, L.g), 0.70 * Math.max(0.65, L.b));
-        } else if (wStage >= 2) {
+        if (wStage >= 2) {
           const isT = (ln === 'torso' || ln === 'arm_right' || ln === 'arm_left');
-          lm.mat.color.setRGB((isT ? 1.10 : 1.04) * L.r * tr, (isT ? 0.70 : 0.84) * L.g * tg, (isT ? 0.68 : 0.82) * L.b * tb);
+          tr *= (isT ? 1.08 : 1.02); tg *= (isT ? 0.72 : 0.86); tb *= (isT ? 0.70 : 0.84);
         } else if (wStage === 1 && ln === 'torso') {
-          lm.mat.color.setRGB(1.06 * L.r * tr, 0.84 * L.g * tg, 0.82 * L.b * tb);
-        } else {
-          lm.mat.color.setRGB(L.r * tr, L.g * tg, L.b * tb);
+          tr *= 1.05; tg *= 0.85; tb *= 0.83;
         }
-        lm.mat.opacity = fadeAlpha;
+        if (lm.mat.uniforms) {
+          lm.mat.uniforms.uMap.value = activeTex;
+          lm.mat.uniforms.uTint.value.set(tr, tg, tb);
+          lm.mat.uniforms.uOpacity.value = fadeAlpha;
+          lm.mat.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
+        } else {
+          if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
+          lm.mat.opacity = fadeAlpha;
+        }
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = fadeAlpha > 0.01;
       }

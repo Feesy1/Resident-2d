@@ -190,6 +190,20 @@
       const camL = camX - 80;
       const camR = camX + viewW + 80;
       ctx.save();
+      // Ejected brass shell casings on wet asphalt
+      for (let i = 0; i < this.shells.length; i++) {
+        const s = this.shells[i];
+        if (s.x < camL - 20 || s.x > camR + 20) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.92, s.life / 1.2);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(-3.0, -1.3, 6.0, 2.6);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(1.2, -1.3, 1.6, 2.6);
+        ctx.restore();
+      }
       for (let i = 0; i < this.tracers.length; i++) {
         const tr = this.tracers[i];
         const a = Math.max(0, tr.life / tr.maxLife);

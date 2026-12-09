@@ -278,21 +278,22 @@ canvas.stage-layer {
   font-weight: 700;
 }
 
-/* Single quiet atmospheric whisper line (bottom center — NEVER a giant banner!) */
+/* Sleek cinematic translucent subtitle line (ZERO clunky 2010 solid black ribbon!) */
 #whisper-bar {
   position: absolute;
-  bottom: 84px;
+  bottom: 74px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 620px;
+  max-width: 580px;
   text-align: center;
-  font-size: 14px;
-  line-height: 1.4;
-  color: #e2e8f0;
-  background: rgba(5, 8, 14, 0.78);
-  border-left: 2px solid rgba(148, 163, 184, 0.45);
-  padding: 7px 16px;
-  border-radius: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.45;
+  color: rgba(241, 245, 249, 0.94);
+  background: radial-gradient(ellipse at center, rgba(4, 7, 14, 0.56) 0%, rgba(4, 7, 14, 0) 85%);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+  padding: 6px 22px;
   transition: opacity 0.35s;
 }
 
