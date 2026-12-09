@@ -1,0 +1,1290 @@
+(function (global) {
+  'use strict';
+
+  // ============================================================================
+  // STANDALONE 2D DUAL-QUATERNION SKINNING (DQS) RIG ENGINE
+  // Preserves 100% of Police Officer (police_v2) and Zombie Walker (walker_v6)
+  // models, animations, 15 facial expressions & studio footstep timings.
+  // Enhanced for Free-Aim Survival:
+  //   - Smooth real-time mouse pitch aiming across chest, head & arms
+  //   - Visible tactical suppressor mounted on pistol muzzle
+  //   - Visible Double-Barrel Shotgun & Crowbar melee swing
+  //   - Live FK-driven Head / Torso / Legs hitboxes every frame!
+  // ============================================================================
+
+  const CANVAS_W = 896.0;
+  const CANVAS_H = 1200.0;
+  const VER = '?v=s1';
+
+  const HERO_BASE = './assets/dqs/police/';
+  const WALKER_BASE = './assets/dqs/walker/';
+
+  const WALKER_HEAD_EXPRESSIONS = [
+    'neutral', 'blink', 'tense', 'combat', 'combat_dart',
+    'aggro', 'aggro_idle', 'roar', 'roar_mid', 'roar_max',
+    'roar_glow', 'scream_mid', 'scream_apex', 'pain', 'dead'
+  ];
+
+  const POLICE_LOWER_BONES = {
+    pelvis: true,
+    thigh_R: true, shin_R: true, foot_R: true, toe_R: true,
+    thigh_L: true, shin_L: true, foot_L: true, toe_L: true
+  };
+
+  const WEAPON_SPECS = {
+    pistol:       { len: 62,  grip: [0.22, 0.44], muz: [0.98, 0.24], ox: 0,  oy: 0 },
+    doublebarrel: { len: 114, grip: [0.24, 0.58], muz: [0.99, 0.34], ox: -8, oy: 1 },
+    crowbar:      { len: 92,  grip: [0.22, 0.54], muz: [0.96, 0.28], ox: 6,  oy: 2, isMelee: true }
+  };
+
+  function fetchJson(url) {
+    return fetch(url + VER).then(function (res) {
+      if (!res.ok) throw new Error('DQS fetch failed ' + url + ': ' + res.status);
+      return res.json();
+    });
+  }
+
+  function loadDqsTexture(url) {
+    const T = global.THREE;
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () {
+        const tex = new T.Texture(img);
+        tex.encoding = T.sRGBEncoding;
+        tex.minFilter = T.LinearFilter;
+        tex.magFilter = T.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        resolve(tex);
+      };
+      img.onerror = function () { reject(new Error('DQS tex failed: ' + url)); };
+      img.src = url + VER;
+    });
+  }
+
+  function makeDqsMaterial(tex) {
+    const T = global.THREE;
+    return new T.MeshBasicMaterial({
+      map: tex || null,
+      transparent: true,
+      alphaTest: 0.008,
+      depthTest: false,
+      depthWrite: false,
+      side: T.DoubleSide
+    });
+  }
+
+  function buildStaticLayerTemplate(layerDesc) {
+    const verts = layerDesc.vertices;
+    const tris = layerDesc.triangles;
+    const boneNames = layerDesc.bones_bound;
+    const weightsObj = layerDesc.weights;
+    const nVerts = verts.length;
+    const k = boneNames.length;
+
+    const restXY = new Float32Array(nVerts * 2);
+    const uvArr = new Float32Array(nVerts * 2);
+    for (let i = 0; i < nVerts; i++) {
+      const vx = verts[i][0];
+      const vy = verts[i][1];
+      restXY[i * 2] = vx;
+      restXY[i * 2 + 1] = vy;
+      uvArr[i * 2] = vx / CANVAS_W;
+      uvArr[i * 2 + 1] = 1.0 - (vy / CANVAS_H);
+    }
+
+    const indices = new Uint16Array(tris.length * 3);
+    for (let i = 0; i < tris.length; i++) {
+      indices[i * 3] = tris[i][0];
+      indices[i * 3 + 1] = tris[i][1];
+      indices[i * 3 + 2] = tris[i][2];
+    }
+
+    const rawWeights = new Array(k);
+    for (let bi = 0; bi < k; bi++) {
+      const arr = weightsObj[boneNames[bi]];
+      rawWeights[bi] = arr && arr.length === nVerts ? arr : new Array(nVerts).fill(0);
+    }
+
+    const singleBone = new Int16Array(nVerts);
+    const multiOff = new Uint32Array(nVerts);
+    const multiLen = new Uint8Array(nVerts);
+    const mBoneList = [];
+    const mWeightList = [];
+
+    for (let i = 0; i < nVerts; i++) {
+      let cnt = 0;
+      let lastBi = 0;
+      for (let bi = 0; bi < k; bi++) {
+        if (rawWeights[bi][i] > 1e-6) {
+          cnt++;
+          lastBi = bi;
+        }
+      }
+      if (cnt === 1) {
+        singleBone[i] = lastBi;
+      } else if (cnt === 0) {
+        singleBone[i] = 0;
+      } else {
+        singleBone[i] = -1;
+        multiOff[i] = mBoneList.length;
+        multiLen[i] = cnt;
+        for (let bi = 0; bi < k; bi++) {
+          const w = rawWeights[bi][i];
+          if (w > 1e-6) {
+            mBoneList.push(bi);
+            mWeightList.push(w);
+          }
+        }
+      }
+    }
+
+    return {
+      nVerts: nVerts,
+      restXY: restXY,
+      uvArr: uvArr,
+      indices: indices,
+      boneNames: boneNames,
+      singleBone: singleBone,
+      multiOff: multiOff,
+      multiLen: multiLen,
+      mBones: new Uint8Array(mBoneList),
+      mWeights: new Float32Array(mWeightList),
+      _bCos: new Float32Array(k),
+      _bSin: new Float32Array(k),
+      _bTx: new Float32Array(k),
+      _bTy: new Float32Array(k),
+      _bRR: new Float32Array(k),
+      _bRI: new Float32Array(k),
+      _bDR: new Float32Array(k),
+      _bDI: new Float32Array(k)
+    };
+  }
+
+  function solveFK(bones, angles, offsets, outSolved) {
+    const solved = outSolved || {};
+    for (let i = 0; i < bones.length; i++) {
+      const b = bones[i];
+      const locDeg = angles[b.name] || 0;
+      const locOff = offsets ? offsets[b.name] : null;
+      const ox = locOff ? locOff[0] : 0;
+      const oy = locOff ? locOff[1] : 0;
+      let wHeadX, wHeadY, wDeg;
+      if (!b.parent) {
+        wDeg = locDeg;
+        wHeadX = b.head[0] + ox;
+        wHeadY = b.head[1] + oy;
+      } else {
+        const ps = solved[b.parent];
+        const cp = Math.cos(ps.rad);
+        const sp = Math.sin(ps.rad);
+        const relX = (b.head[0] - ps.restHead[0]) + ox;
+        const relY = (b.head[1] - ps.restHead[1]) + oy;
+        wHeadX = ps.worldHead[0] + relX * cp + relY * sp;
+        wHeadY = ps.worldHead[1] - relX * sp + relY * cp;
+        wDeg = ps.worldDeg + locDeg;
+      }
+      const wRad = wDeg * (Math.PI / 180.0);
+      const cw = Math.cos(wRad);
+      const sw = Math.sin(wRad);
+      const sx = b.tail ? (b.tail[0] - b.head[0]) : 0;
+      const sy = b.tail ? (b.tail[1] - b.head[1]) : 0;
+      let slot = solved[b.name];
+      if (!slot) {
+        slot = { restHead: b.head, worldHead: [0, 0], worldTail: [0, 0], worldDeg: 0, rad: 0 };
+        solved[b.name] = slot;
+      }
+      slot.restHead = b.head;
+      slot.worldHead[0] = wHeadX;
+      slot.worldHead[1] = wHeadY;
+      slot.worldTail[0] = wHeadX + sx * cw + sy * sw;
+      slot.worldTail[1] = wHeadY - sx * sw + sy * cw;
+      slot.worldDeg = wDeg;
+      slot.rad = wRad;
+    }
+    return solved;
+  }
+
+  function deformLayerDQS(tpl, fk, outPos3, footX, footY, scalePx, flipSign) {
+    const N = tpl.nVerts;
+    const rest = tpl.restXY;
+    const bNames = tpl.boneNames;
+    const k = bNames.length;
+    const refRad = fk[bNames[0]].rad;
+
+    const bCos = tpl._bCos;
+    const bSin = tpl._bSin;
+    const bTx = tpl._bTx;
+    const bTy = tpl._bTy;
+    const bRR = tpl._bRR;
+    const bRI = tpl._bRI;
+    const bDR = tpl._bDR;
+    const bDI = tpl._bDI;
+
+    for (let bi = 0; bi < k; bi++) {
+      const tr = fk[bNames[bi]];
+      let rad = tr.rad;
+      while (rad - refRad > Math.PI) rad -= Math.PI * 2;
+      while (rad - refRad < -Math.PI) rad += Math.PI * 2;
+      const c = Math.cos(rad);
+      const s = Math.sin(rad);
+      const tx = tr.worldHead[0] - (tr.restHead[0] * c + tr.restHead[1] * s);
+      const ty = tr.worldHead[1] - (-tr.restHead[0] * s + tr.restHead[1] * c);
+      const rr = Math.cos(rad * 0.5);
+      const ri = -Math.sin(rad * 0.5);
+      bCos[bi] = c; bSin[bi] = s;
+      bTx[bi] = tx; bTy[bi] = ty;
+      bRR[bi] = rr; bRI[bi] = ri;
+      bDR[bi] = 0.5 * (tx * rr + ty * ri);
+      bDI[bi] = 0.5 * (ty * rr - tx * ri);
+    }
+
+    const singleBone = tpl.singleBone;
+    const multiOff = tpl.multiOff;
+    const multiLen = tpl.multiLen;
+    const mBones = tpl.mBones;
+    const mWeights = tpl.mWeights;
+    const scX = scalePx * flipSign;
+
+    for (let i = 0; i < N; i++) {
+      const vx = rest[i * 2];
+      const vy = rest[i * 2 + 1];
+      let dx, dy;
+      const sb = singleBone[i];
+      if (sb >= 0) {
+        dx = vx * bCos[sb] + vy * bSin[sb] + bTx[sb];
+        dy = -vx * bSin[sb] + vy * bCos[sb] + bTy[sb];
+      } else {
+        let qrR = 0, qrI = 0, qdR = 0, qdI = 0;
+        const off = multiOff[i];
+        const end = off + multiLen[i];
+        for (let p = off; p < end; p++) {
+          const bi = mBones[p];
+          const w = mWeights[p];
+          qrR += w * bRR[bi];
+          qrI += w * bRI[bi];
+          qdR += w * bDR[bi];
+          qdI += w * bDI[bi];
+        }
+        const n2 = qrR * qrR + qrI * qrI;
+        const safeN2 = n2 > 1e-8 ? n2 : 1e-8;
+        const invN = 1.0 / Math.sqrt(safeN2);
+        const rnR = qrR * invN;
+        const rnI = qrI * invN;
+        const rotR = rnR * rnR - rnI * rnI;
+        const rotI = 2.0 * rnR * rnI;
+        const tX = (2.0 * (qdR * qrR - qdI * qrI)) / safeN2;
+        const tY = (2.0 * (qdR * qrI + qdI * qrR)) / safeN2;
+        dx = vx * rotR - vy * rotI + tX;
+        dy = vx * rotI + vy * rotR + tY;
+      }
+      const p3 = i * 3;
+      outPos3[p3] = (dx - footX) * scX;
+      outPos3[p3 + 1] = (footY - dy) * scalePx;
+      outPos3[p3 + 2] = 0.0;
+    }
+  }
+
+  function sampleClipInto(asset, animName, timeSec, outAngles, outOffsets) {
+    const anim = asset.animations[animName];
+    if (!anim) return null;
+    const kfs = anim.keyframes;
+    const dur = anim.duration_sec;
+
+    let t;
+    if (anim.loop) {
+      t = ((timeSec % dur) + dur) % dur;
+    } else if (anim.hold_last_frame && anim.draw_duration_sec && timeSec > anim.draw_duration_sec) {
+      const holdLen = Math.max(0.05, dur - anim.draw_duration_sec);
+      t = anim.draw_duration_sec + ((timeSec - anim.draw_duration_sec) % holdLen);
+    } else {
+      t = Math.max(0, Math.min(dur, timeSec));
+    }
+
+    let lo = 0;
+    let hi = kfs.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (kfs[mid].t <= t) lo = mid;
+      else hi = mid;
+    }
+    const a = kfs[lo];
+    const b = kfs[hi];
+    const span = b.t - a.t;
+    const raw = span > 1e-5 ? Math.max(0, Math.min(1, (t - a.t) / span)) : 0;
+    const inv = 1 - raw;
+
+    const bones = asset.bones;
+    const angA = a.angles_deg;
+    const angB = b.angles_deg;
+    for (let i = 0; i < bones.length; i++) {
+      const bn = bones[i].name;
+      outAngles[bn] = ((angA && angA[bn]) || 0) * inv + ((angB && angB[bn]) || 0) * raw;
+    }
+
+    for (const k in outOffsets) delete outOffsets[k];
+    const offA = a.offsets_xy;
+    const offB = b.offsets_xy;
+    if (offA) {
+      for (const ok in offA) {
+        const p0 = offA[ok];
+        const p1 = (offB && offB[ok]) || null;
+        const vx = p0[0] * inv + (p1 ? p1[0] * raw : 0);
+        const vy = p0[1] * inv + (p1 ? p1[1] * raw : 0);
+        if (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001) outOffsets[ok] = [vx, vy];
+      }
+    }
+    if (offB) {
+      for (const ok in offB) {
+        if (offA && offA[ok]) continue;
+        const p1 = offB[ok];
+        const vx = p1[0] * raw;
+        const vy = p1[1] * raw;
+        if (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001) outOffsets[ok] = [vx, vy];
+      }
+    }
+
+    const refKf = raw < 0.5 ? a : b;
+    const slideBackPx = (a.slide_back_px !== undefined || b.slide_back_px !== undefined)
+      ? ((a.slide_back_px || 0) * inv + (b.slide_back_px || 0) * raw)
+      : 0;
+    return { t: t, dur: dur, raw: raw, refKf: refKf, slideBackPx: slideBackPx };
+  }
+
+  function startStateBlend(st, durSec, upperOnly) {
+    st.blendFromAngles = {};
+    for (const k in st.poseAngles) st.blendFromAngles[k] = st.poseAngles[k];
+    st.blendFromOffsets = {};
+    for (const k in st.poseOffsets) {
+      const v = st.poseOffsets[k];
+      st.blendFromOffsets[k] = [v[0], v[1]];
+    }
+    st.blendT = 0;
+    st.blendDur = Math.max(0.04, durSec || 0.14);
+    st.blendUpperOnly = !!upperOnly;
+    st.blendActive = true;
+  }
+
+  function applyStateBlend(asset, st, tgtAngles, tgtOffsets, dt) {
+    const bones = asset.bones;
+    if (st.blendActive) {
+      st.blendT += dt;
+      const u = Math.min(1, st.blendT / st.blendDur);
+      const w = u * u * (3 - 2 * u);
+      const inv = 1 - w;
+      const skipLower = !!st.blendUpperOnly;
+      for (let i = 0; i < bones.length; i++) {
+        const bn = bones[i].name;
+        if (skipLower && POLICE_LOWER_BONES[bn]) st.poseAngles[bn] = tgtAngles[bn] || 0;
+        else st.poseAngles[bn] = (st.blendFromAngles[bn] || 0) * inv + (tgtAngles[bn] || 0) * w;
+      }
+      st.poseOffsets = {};
+      for (const ok in st.blendFromOffsets) {
+        if (skipLower && POLICE_LOWER_BONES[ok]) continue;
+        const p0 = st.blendFromOffsets[ok];
+        const p1 = tgtOffsets[ok];
+        const vx = p0[0] * inv + (p1 ? p1[0] * w : 0);
+        const vy = p0[1] * inv + (p1 ? p1[1] * w : 0);
+        if (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001) st.poseOffsets[ok] = [vx, vy];
+      }
+      for (const ok in tgtOffsets) {
+        if (skipLower && POLICE_LOWER_BONES[ok]) {
+          st.poseOffsets[ok] = [tgtOffsets[ok][0], tgtOffsets[ok][1]];
+          continue;
+        }
+        if (st.blendFromOffsets[ok]) continue;
+        const p1 = tgtOffsets[ok];
+        const vx = p1[0] * w;
+        const vy = p1[1] * w;
+        if (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001) st.poseOffsets[ok] = [vx, vy];
+      }
+      if (u >= 1) { st.blendActive = false; st.blendUpperOnly = false; }
+    } else {
+      for (let i = 0; i < bones.length; i++) {
+        const bn = bones[i].name;
+        st.poseAngles[bn] = tgtAngles[bn] || 0;
+      }
+      st.poseOffsets = {};
+      for (const ok in tgtOffsets) st.poseOffsets[ok] = [tgtOffsets[ok][0], tgtOffsets[ok][1]];
+    }
+  }
+
+  function computeGroundedFootY(fk, baseFootY, restLowestFootY, lockStrength) {
+    let lowY = -1e9;
+    const names = ['foot_R', 'foot_L', 'toe_R', 'toe_L'];
+    for (let i = 0; i < names.length; i++) {
+      const b = fk[names[i]];
+      if (!b) continue;
+      if (b.worldHead[1] > lowY) lowY = b.worldHead[1];
+      if (b.worldTail[1] > lowY) lowY = b.worldTail[1];
+    }
+    if (lowY < 0) return baseFootY;
+    const solePad = baseFootY - restLowestFootY;
+    const lockedY = lowY + solePad;
+    const k = lockStrength !== undefined ? lockStrength : 1.0;
+    return baseFootY + (lockedY - baseFootY) * k;
+  }
+
+  const _tgtAngA = {};
+  const _tgtOffA = {};
+  const _tgtAngB = {};
+  const _tgtOffB = {};
+  const _tmpFk = {};
+  const _slideFkOverride = {};
+  let _sharedPlaneGeo = null;
+
+  const DQSRig = {
+    ready: false,
+    heroAsset: null,
+    walkerAsset: null,
+    _pools: { hero: [], walker: [] },
+    _used: { hero: 0, walker: 0 },
+    _heroState: null,
+
+    preloadAll(onProgress) {
+      if (this.ready) { if (onProgress) onProgress(1); return Promise.resolve(); }
+      if (this._loadPromise) return this._loadPromise;
+      const totalSteps = 56;
+      let doneSteps = 0;
+      const tick = function () {
+        doneSteps++;
+        if (onProgress) onProgress(Math.min(0.99, doneSteps / totalSteps));
+      };
+
+      const loadHero = () => fetchJson(HERO_BASE + 'rig_v2.json').then((rig) => {
+        tick();
+        const animNames = ['walk', 'pistol_draw', 'pistol_walk', 'pistol_shoot', 'pistol_auto_shoot', 'pistol_reload'];
+        const animProms = animNames.map((n) => fetchJson(HERO_BASE + 'animations/' + n + '.json').then((d) => { tick(); return [n, d]; }));
+        const layerNames = Object.keys(rig.layers);
+        const layerTemplates = {};
+        const layerTextures = {};
+        const layerProms = layerNames.map((ln) => {
+          layerTemplates[ln] = buildStaticLayerTemplate(rig.layers[ln]);
+          return loadDqsTexture(HERO_BASE + 'layers/' + ln + '.png').then((tex) => { layerTextures[ln] = tex; tick(); });
+        });
+        const swapProm = loadDqsTexture(HERO_BASE + 'layers/leg_right_empty.png').then((tex) => { tick(); return { leg_right_empty: tex }; });
+        return Promise.all([Promise.all(animProms), Promise.all(layerProms), swapProm]).then(([animEntries, , swapTextures]) => {
+          const animations = {};
+          for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
+          return {
+            id: 'police', isZombie: false, nativeFacing: 1,
+            footPivot: [448.0, 1162.0], pixelHeight: 1104.0, targetPx: 176.0,
+            bones: rig.bones, renderOrder: rig.render_order,
+            pistolAnchors: rig.pistol_vfx_anchors_rest || { bone: 'prop_R', muzzle_xy: [395, 912], eject_xy: [408, 804], magwell_xy: [288, 760] },
+            layerTemplates: layerTemplates, layerTextures: layerTextures, swapTextures: swapTextures,
+            animations: animations
+          };
+        });
+      });
+
+      const loadWalker = () => Promise.all([
+        fetchJson(WALKER_BASE + 'rig_v6.json'),
+        fetchJson(WALKER_BASE + 'animations/aggro_controllers.json')
+      ]).then(([rig, aggroCtrl]) => {
+        tick(); tick();
+        const animNames = ['idle', 'walk', 'aggro_transform', 'aggro_idle', 'aggro_walk', 'aggro_attack'];
+        const animProms = animNames.map((n) => fetchJson(WALKER_BASE + 'animations/' + n + '.json').then((d) => { tick(); return [n, d]; }));
+        const bones = rig.bones.concat(aggroCtrl.aux_bones || []);
+        const renderOrder = aggroCtrl.render_order_with_neck || rig.render_order;
+        const layerTemplates = {};
+        const layerTextures = {};
+        const allLayerNames = Object.keys(rig.layers);
+        if (allLayerNames.indexOf('neck_tendons') === -1) allLayerNames.push('neck_tendons');
+        const layerProms = allLayerNames.map((ln) => {
+          let desc;
+          if (ln === 'neck_tendons' && aggroCtrl.neck_tendons_layer) desc = aggroCtrl.neck_tendons_layer;
+          else if (ln === 'head' && aggroCtrl.head_expanded_layer) desc = aggroCtrl.head_expanded_layer;
+          else {
+            const base = rig.layers[ln];
+            const ov = aggroCtrl.layer_weight_overrides && aggroCtrl.layer_weight_overrides[ln];
+            desc = ov ? Object.assign({}, base, { bones_bound: ov.bones_bound, weights: ov.weights }) : base;
+          }
+          if (!desc) return Promise.resolve();
+          layerTemplates[ln] = buildStaticLayerTemplate(desc);
+          return loadDqsTexture(WALKER_BASE + 'layers/' + ln + '.png').then((tex) => { layerTextures[ln] = tex; tick(); });
+        });
+        const headTextures = {};
+        const headProms = WALKER_HEAD_EXPRESSIONS.map((expr) =>
+          loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.png').then((tex) => { headTextures[expr] = tex; tick(); })
+        );
+        return Promise.all([Promise.all(animProms), Promise.all(layerProms), Promise.all(headProms)]).then(([animEntries]) => {
+          const animations = {};
+          for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
+          return {
+            id: 'walker', isZombie: true, nativeFacing: -1,
+            footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 174.0,
+            bones: bones, renderOrder: renderOrder,
+            layerTemplates: layerTemplates, layerTextures: layerTextures, headTextures: headTextures,
+            animations: animations
+          };
+        });
+      });
+
+      this._loadPromise = Promise.all([loadHero(), loadWalker()]).then(([hero, walker]) => {
+        this.heroAsset = hero;
+        this.walkerAsset = walker;
+        this.ready = true;
+        if (onProgress) onProgress(1);
+      });
+      return this._loadPromise;
+    },
+
+    _createPoolRec(asset) {
+      const T = global.THREE;
+      const root = new T.Group();
+      root.visible = false;
+      const layers = {};
+      const keys = Object.keys(asset.layerTemplates);
+      for (let i = 0; i < keys.length; i++) {
+        const ln = keys[i];
+        const tpl = asset.layerTemplates[ln];
+        const geo = new T.BufferGeometry();
+        const posArr = new Float32Array(tpl.nVerts * 3);
+        geo.setAttribute('position', new T.BufferAttribute(posArr, 3));
+        geo.setAttribute('uv', new T.BufferAttribute(tpl.uvArr, 2));
+        geo.setIndex(new T.BufferAttribute(tpl.indices, 1));
+        const mat = makeDqsMaterial(asset.layerTextures[ln]);
+        const mesh = new T.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        mesh.visible = false;
+        root.add(mesh);
+        layers[ln] = { mesh: mesh, geo: geo, mat: mat, posArr: posArr, tpl: tpl };
+      }
+
+      let weapMesh = null;
+      let supMesh = null;
+      if (!asset.isZombie) {
+        if (!_sharedPlaneGeo) _sharedPlaneGeo = new T.PlaneGeometry(1, 1);
+        weapMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
+        weapMesh.frustumCulled = false; weapMesh.visible = false;
+        root.add(weapMesh);
+
+        supMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
+        supMesh.frustumCulled = false; supMesh.visible = false;
+        root.add(supMesh);
+      }
+
+      const sp = global.StageWebGL;
+      if (sp && sp.scene) sp.scene.add(root);
+      return { asset: asset, root: root, layers: layers, weapMesh: weapMesh, supMesh: supMesh };
+    },
+
+    _acquire(kind) {
+      const sp = global.StageWebGL;
+      if (!sp || !sp._activeFrame || !sp.scene) return null;
+      const asset = kind === 'hero' ? this.heroAsset : this.walkerAsset;
+      if (!asset) return null;
+      const pool = this._pools[kind];
+      const idx = this._used[kind]++;
+      let rec = pool[idx];
+      if (!rec) {
+        rec = this._createPoolRec(asset);
+        pool[idx] = rec;
+      } else if (rec.root.parent !== sp.scene) {
+        sp.scene.add(rec.root);
+      }
+      rec.root.visible = true;
+      sp._usedCount++;
+      return rec;
+    },
+
+    beginFrame() {
+      ['hero', 'walker'].forEach((kind) => {
+        const pool = this._pools[kind];
+        for (let i = 0; i < pool.length; i++) pool[i].root.visible = false;
+        this._used[kind] = 0;
+      });
+    },
+
+    resetHeroState() {
+      this._heroState = null;
+    },
+
+    _getHeroState(time) {
+      if (!this._heroState && this.heroAsset) {
+        const poseAngles = {};
+        for (let i = 0; i < this.heroAsset.bones.length; i++) poseAngles[this.heroAsset.bones[i].name] = 0;
+        this._heroState = {
+          mode: 'idle', walkT: 0, shootT: 0.38, drawT: 1.45,
+          lastTime: time, prevShotKick: 0, prevWalkPhase: 0, prevWeaponId: 'pistol',
+          crouchBlend: 0, smoothPitch: 0,
+          blendActive: false, blendT: 0, blendDur: 0.11, blendUpperOnly: false,
+          blendFromAngles: {}, blendFromOffsets: {},
+          poseAngles: poseAngles, poseOffsets: {}
+        };
+      }
+      return this._heroState;
+    },
+
+    _getPoliceRenderOrder(rec, pistolVisible, holsterFrontOver, magVisible, showExternalWeapon) {
+      if (pistolVisible) {
+        if (holsterFrontOver) {
+          return ['arm_left', 'leg_left', 'torso', 'leg_right', 'belt_pouches', 'prop_pistol_compact', 'holster_front', 'head', 'arm_right', 'vest_straps'];
+        }
+        const gun = ['prop_pistol_frame', 'prop_pistol_slide'];
+        if (magVisible && rec.layers.prop_pistol_mag) {
+          return ['arm_left', 'prop_pistol_mag', 'leg_left', 'torso', 'leg_right', 'belt_pouches', 'head'].concat(gun, ['arm_right', 'vest_straps']);
+        }
+        return ['arm_left', 'leg_left', 'torso', 'leg_right', 'belt_pouches', 'head'].concat(gun, ['arm_right', 'vest_straps']);
+      }
+      if (showExternalWeapon) {
+        return ['arm_left', 'leg_left', 'torso', 'leg_right', 'belt_pouches', 'head', '__EXT_WEAP__', 'arm_right', 'vest_straps'];
+      }
+      return rec.asset.renderOrder;
+    },
+
+    // ========================================================================
+    // 1. POLICE OFFICER HERO (FREE MOUSE AIM + SUPPRESSOR + SHOTGUN + CROWBAR)
+    // ========================================================================
+    queueHero(p, opts) {
+      const sp = global.StageWebGL;
+      if (!sp || !sp._activeFrame || !this.ready || !this.heroAsset || !p) return false;
+      const rec = this._acquire('hero');
+      if (!rec) return false;
+
+      const asset = this.heroAsset;
+      const time = opts.time || 0;
+      const st = this._getHeroState(time);
+      const rawDt = time - st.lastTime;
+      const dt = (rawDt > 0 && rawDt < 0.12) ? rawDt : 0.016;
+      st.lastTime = time;
+
+      const facing = (p.facing || 1) >= 0 ? 1 : -1;
+      const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
+      const vxAbs = Math.abs(p.vx || 0);
+      const moving = vxAbs > 14;
+      const meleeSwing = p.meleeSwing || 0;
+      const wid = meleeSwing > 0 ? 'crowbar' : (p.activeWeapon || 'pistol');
+      const useNativePistol = (wid === 'pistol');
+      const ws = WEAPON_SPECS[wid] || WEAPON_SPECS.pistol;
+
+      const curKick = p.shotKick || 0;
+      const freshShot = (curKick > st.prevShotKick + 0.12);
+      if (freshShot) st.shootT = 0.072;
+      st.prevShotKick = curKick;
+
+      const isReloading = !!(p.reloading && !ws.isMelee);
+      const isFiringAnim = !!(!ws.isMelee && !isReloading && (st.shootT < 0.34 || (p.muzzleFlash || 0) > 0));
+      const wantDrawn = !useNativePistol || isReloading || isFiringAnim || meleeSwing > 0 || p.weaponReady || p.flashlightOn;
+
+      if (!useNativePistol || freshShot || isFiringAnim || isReloading) {
+        st.drawT = 1.45;
+      } else if (wantDrawn) {
+        st.drawT = Math.min(1.45, st.drawT + dt * 3.4);
+      } else {
+        st.drawT = Math.max(0, st.drawT - dt * 2.4);
+      }
+      const isHolstered = !!(useNativePistol && st.drawT <= 0.04);
+      const isDrawing = !!(useNativePistol && st.drawT > 0.04 && st.drawT < 1.44);
+
+      if (moving) {
+        const speedScale = Math.max(1.35, Math.min(2.90, vxAbs / 98));
+        const walkDir = (p.vx * facing < -5) ? -1 : 1;
+        const clipName = isHolstered ? 'walk' : 'pistol_walk';
+        const walkDur = asset.animations[clipName].duration_sec;
+        st.walkT = ((st.walkT + dt * speedScale * walkDir) % walkDur + walkDur) % walkDur;
+        const phase = st.walkT / walkDur;
+        const prevP = st.prevWalkPhase;
+        const crossed = function (mark) {
+          if (walkDir > 0) return (prevP < mark && phase >= mark) || (prevP > phase && (mark > prevP || mark <= phase));
+          return (prevP > mark && phase <= mark) || (prevP < phase && (mark < prevP || mark >= phase));
+        };
+        if (!p.crouching && (crossed(0.06) || crossed(0.56))) {
+          if (global.AudioSys && global.AudioSys.playFootstep) {
+            global.AudioSys.playFootstep(true, 0, opts.isInterior);
+          }
+        }
+        st.prevWalkPhase = phase;
+      }
+
+      if (isFiringAnim) st.shootT += dt * 1.15;
+
+      const nextMode = isReloading ? 'reload'
+        : (meleeSwing > 0 ? 'melee'
+          : (isFiringAnim ? (moving ? 'run_shoot' : 'shoot')
+            : (isDrawing ? (moving ? 'draw_walk' : 'draw')
+              : (isHolstered ? (moving ? 'holster_walk' : 'holster_idle')
+                : (moving ? 'walk' : 'idle')))));
+
+      if (nextMode !== st.mode || wid !== st.prevWeaponId) {
+        const moveModes = { walk: 1, run_shoot: 1, reload: 1, holster_walk: 1, draw_walk: 1 };
+        const upperOnly = !!(moving && moveModes[st.mode] && moveModes[nextMode]);
+        startStateBlend(st, (nextMode === 'shoot' || nextMode === 'run_shoot' || nextMode === 'melee') ? 0.05 : 0.10, upperOnly);
+        st.mode = nextMode;
+        st.prevWeaponId = wid;
+      }
+
+      let holsterEmpty = useNativePistol && !isHolstered;
+      let pistolVisible = useNativePistol && !isHolstered;
+      let holsterFrontOver = false;
+      let magVisible = false;
+      let slideBackPx = 0;
+      let rightArmVariant = isHolstered ? 'arm_right' : 'arm_right_trigger_grip';
+
+      if (isReloading) {
+        const relDur = asset.animations.pistol_reload.duration_sec;
+        const prog = Math.max(0, Math.min(1, 1 - (p.reloadTimer / Math.max(0.1, p.reloadTotal))));
+        const resUp = sampleClipInto(asset, 'pistol_reload', prog * relDur, _tgtAngA, _tgtOffA);
+        if (moving) {
+          sampleClipInto(asset, 'pistol_walk', st.walkT, _tgtAngB, _tgtOffB);
+          for (const bn in POLICE_LOWER_BONES) _tgtAngA[bn] = _tgtAngB[bn];
+          if (_tgtOffB.pelvis) _tgtOffA.pelvis = _tgtOffB.pelvis;
+        }
+        if (resUp && useNativePistol) {
+          holsterEmpty = !!resUp.refKf.holster_empty;
+          pistolVisible = !!resUp.refKf.pistol_visible;
+          holsterFrontOver = !!resUp.refKf.holster_front_over;
+          magVisible = !!resUp.refKf.mag_visible;
+          slideBackPx = resUp.slideBackPx;
+          rightArmVariant = resUp.refKf.right_arm_variant || 'arm_right_trigger_grip';
+        }
+      } else if (isFiringAnim) {
+        const resUp = sampleClipInto(asset, 'pistol_shoot', Math.min(0.38, st.shootT), _tgtAngA, _tgtOffA);
+        if (moving) {
+          sampleClipInto(asset, 'pistol_walk', st.walkT, _tgtAngB, _tgtOffB);
+          for (const bn in POLICE_LOWER_BONES) _tgtAngA[bn] = _tgtAngB[bn];
+          if (_tgtOffB.pelvis) _tgtOffA.pelvis = _tgtOffB.pelvis;
+        }
+        if (resUp && useNativePistol) {
+          holsterEmpty = true; pistolVisible = true;
+          slideBackPx = resUp.slideBackPx;
+          rightArmVariant = resUp.refKf.right_arm_variant || 'arm_right_trigger_grip';
+        }
+      } else if (isDrawing) {
+        const resD = sampleClipInto(asset, 'pistol_draw', st.drawT, _tgtAngA, _tgtOffA);
+        if (moving) {
+          sampleClipInto(asset, 'walk', st.walkT % asset.animations.walk.duration_sec, _tgtAngB, _tgtOffB);
+          for (const bn in POLICE_LOWER_BONES) _tgtAngA[bn] = _tgtAngB[bn];
+          if (_tgtOffB.pelvis) _tgtOffA.pelvis = _tgtOffB.pelvis;
+        }
+        if (resD && resD.refKf) {
+          holsterEmpty = !!resD.refKf.holster_empty;
+          pistolVisible = !!resD.refKf.pistol_visible;
+          holsterFrontOver = !!resD.refKf.holster_front_over;
+          rightArmVariant = resD.refKf.right_arm_variant || 'arm_right';
+        }
+      } else if (isHolstered) {
+        if (moving) {
+          sampleClipInto(asset, 'walk', st.walkT % asset.animations.walk.duration_sec, _tgtAngA, _tgtOffA);
+        } else {
+          sampleClipInto(asset, 'pistol_draw', 0.0, _tgtAngA, _tgtOffA);
+          _tgtAngA.chest = Math.sin(time * 2.0) * 1.3;
+          _tgtAngA.head = Math.sin(time * 2.0 - 0.5) * 0.8;
+          _tgtAngA.upper_arm_R = -2.0 + Math.sin(time * 2.0) * 0.8;
+          _tgtAngA.upper_arm_L = 3.0 - Math.sin(time * 2.0) * 0.8;
+        }
+        holsterEmpty = false; pistolVisible = false; rightArmVariant = 'arm_right';
+      } else if (moving) {
+        const resW = sampleClipInto(asset, 'pistol_walk', st.walkT, _tgtAngA, _tgtOffA);
+        if (resW && useNativePistol) {
+          holsterEmpty = true; pistolVisible = true;
+          rightArmVariant = resW.refKf.right_arm_variant || 'arm_right_trigger_grip';
+        }
+      } else {
+        const holdT = 1.45 + ((time * 0.85) % 0.95);
+        const resI = sampleClipInto(asset, 'pistol_draw', holdT, _tgtAngA, _tgtOffA);
+        if (resI && useNativePistol) {
+          holsterEmpty = true; pistolVisible = true;
+          rightArmVariant = resI.refKf.right_arm_variant || 'arm_right_trigger_grip';
+        }
+      }
+
+      // Crowbar overhead bash / shove swing!
+      let meleeExtraRot = 0;
+      if (meleeSwing > 0) {
+        const tn = 1 - meleeSwing;
+        const swingArc = Math.sin(tn * Math.PI);
+        const deg = tn < 0.22 ? (58 * (tn / 0.22)) : (58 - 135 * Math.min(1, (tn - 0.22) / 0.45));
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 88) + deg * 0.72;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 14) + deg * 0.28;
+        _tgtAngA.chest = (_tgtAngA.chest || -8) - swingArc * 16;
+        meleeExtraRot = (deg * Math.PI) / 180.0 * 0.65;
+      }
+
+      if (!useNativePistol) {
+        holsterEmpty = false; pistolVisible = false; holsterFrontOver = false; magVisible = false; slideBackPx = 0;
+      }
+
+      // TRUE SMOOTH MOUSE FREE-AIM PITCH (chest + head + arms track exact mouse cursor!)
+      const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0)
+        ? Math.max(-46, Math.min(48, p.aimPitchDeg || 0))
+        : 0;
+      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 18);
+      if (Math.abs(st.smoothPitch) > 0.15) {
+        const pd = st.smoothPitch;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + pd * 0.14;
+        _tgtAngA.head = (_tgtAngA.head || 0) + pd * 0.34;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + pd * 0.62;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + pd * 0.24;
+        _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + pd * 0.56;
+        _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + pd * 0.28;
+      }
+
+      // Grounded Tactical Crouch
+      const wantCrouch = p.crouching ? 1 : 0;
+      st.crouchBlend += (wantCrouch - st.crouchBlend) * Math.min(1, dt * 13);
+      if (st.crouchBlend > 0.01) {
+        const cb = st.crouchBlend;
+        _tgtAngA.thigh_R = (_tgtAngA.thigh_R || 0) - 42 * cb;
+        _tgtAngA.shin_R = (_tgtAngA.shin_R || 0) + 58 * cb;
+        _tgtAngA.thigh_L = (_tgtAngA.thigh_L || 0) + 24 * cb;
+        _tgtAngA.shin_L = (_tgtAngA.shin_L || 0) + 46 * cb;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + 12 * cb;
+        _tgtAngA.head = (_tgtAngA.head || 0) - 6 * cb;
+        const prevPelv = _tgtOffA.pelvis || [0, 0];
+        _tgtOffA.pelvis = [prevPelv[0], prevPelv[1] + 136 * cb];
+      }
+
+      // Door reach gesture
+      if ((p.doorReach || 0) > 0.01) {
+        const da = Math.min(1, p.doorReach);
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + 10 * da;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 48 * da;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 24 * da;
+      }
+
+      // Hurt flinch
+      const hFl = p.hurtFlash || 0;
+      if (hFl > 0.04) {
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + hFl * 12;
+        _tgtAngA.head = (_tgtAngA.head || 0) + hFl * 8;
+      }
+
+      applyStateBlend(asset, st, _tgtAngA, _tgtOffA, dt);
+
+      const fk = solveFK(asset.bones, st.poseAngles, st.poseOffsets, _tmpFk);
+      const scaleMult = opts.scaleMult || 1.0;
+      const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
+      const sx = p.x - sp._cameraX;
+      const sy = sp.viewH - p.y;
+      const baseOrd = (120 + (++sp._drawSeq)) * 30;
+
+      rec.root.position.set(sx, sy, 0);
+      rec.root.rotation.z = 0;
+      rec.root.scale.set(1, 1, 1);
+
+      const footX = asset.footPivot[0];
+      const footY = computeGroundedFootY(fk, asset.footPivot[1], 1134.0, 0.94);
+      const blinkAlpha = (p.invuln > 0 && Math.floor(time * 22) % 2 === 0) ? 0.62 : 1.0;
+      const isHurt = hFl > 0.16;
+
+      for (const k in rec.layers) rec.layers[k].mesh.visible = false;
+      if (rec.weapMesh) rec.weapMesh.visible = false;
+      if (rec.supMesh) rec.supMesh.visible = false;
+
+      const order = this._getPoliceRenderOrder(rec, pistolVisible, holsterFrontOver, magVisible, !useNativePistol);
+      let extWeapOrd = baseOrd + 7;
+      const L = opts.light || { r: 1, g: 1, b: 1 };
+
+      for (let oi = 0; oi < order.length; oi++) {
+        const ln = order[oi];
+        if (ln === '__EXT_WEAP__') { extWeapOrd = baseOrd + oi + 1; continue; }
+        const activeKey = (ln === 'arm_right' && rightArmVariant && rec.layers[rightArmVariant]) ? rightArmVariant : ln;
+        const lm = rec.layers[activeKey];
+        if (!lm) continue;
+
+        let useFk = fk;
+        if (ln === 'prop_pistol_slide' && Math.abs(slideBackPx) > 0.05 && fk.prop_R) {
+          const pr = fk.prop_R;
+          for (const fkKey in fk) _slideFkOverride[fkKey] = fk[fkKey];
+          _slideFkOverride.prop_R = {
+            restHead: pr.restHead,
+            worldHead: [pr.worldHead[0] - slideBackPx * Math.sin(pr.rad), pr.worldHead[1] - slideBackPx * Math.cos(pr.rad)],
+            worldDeg: pr.worldDeg, rad: pr.rad
+          };
+          useFk = _slideFkOverride;
+        }
+
+        deformLayerDQS(lm.tpl, useFk, lm.posArr, footX, footY, scalePx, flipSign);
+        lm.geo.attributes.position.needsUpdate = true;
+
+        let activeTex = asset.layerTextures[activeKey];
+        if (ln === 'leg_right' && holsterEmpty && asset.swapTextures.leg_right_empty) {
+          activeTex = asset.swapTextures.leg_right_empty;
+        }
+        if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
+        if (isHurt) lm.mat.color.setRGB(1.8 * L.r, 0.85 * L.g, 0.80 * L.b);
+        else lm.mat.color.setRGB(L.r, L.g, L.b);
+        lm.mat.opacity = blinkAlpha;
+        lm.mesh.renderOrder = baseOrd + oi + 1;
+        lm.mesh.visible = true;
+      }
+
+      // Compute exact muzzle world position + visible suppressor / shotgun / crowbar!
+      const pr = fk.prop_R;
+      const pitchRad = (st.smoothPitch * Math.PI) / 180.0;
+      const aimWorldRad = facing > 0 ? -pitchRad : (Math.PI + pitchRad); // Screen Y-down angle!
+
+      if (useNativePistol && pr && asset.pistolAnchors) {
+        const c = Math.cos(pr.rad);
+        const s = Math.sin(pr.rad);
+        const dx = asset.pistolAnchors.muzzle_xy[0] - pr.restHead[0];
+        const dy = asset.pistolAnchors.muzzle_xy[1] - pr.restHead[1];
+        const mxRig = pr.worldHead[0] + dx * c + dy * s;
+        const myRig = pr.worldHead[1] - dx * s + dy * c;
+        let mLocX = (mxRig - footX) * scalePx * flipSign;
+        let mLocY = (footY - myRig) * scalePx;
+
+        // Visible Tactical Suppressor cylinder bolted right onto barrel muzzle!
+        if (pistolVisible && p.silencerAttached && rec.supMesh && sp._weaponTex.suppressor) {
+          const sTex = sp._weaponTex.suppressor;
+          if (rec.supMesh.material.map !== sTex) { rec.supMesh.material.map = sTex; rec.supMesh.material.needsUpdate = true; }
+          rec.supMesh.material.color.setRGB(L.r, L.g, L.b);
+          rec.supMesh.material.opacity = blinkAlpha;
+          const sW = 24 * scaleMult;
+          const sH = 7.5 * scaleMult;
+          const barrelRot = (pr.rad - Math.PI * 0.5) * flipSign;
+          rec.supMesh.position.set(
+            mLocX + Math.cos(barrelRot) * sW * 0.44 * flipSign,
+            mLocY + Math.sin(barrelRot) * sW * 0.44 * flipSign,
+            0
+          );
+          rec.supMesh.rotation.z = barrelRot;
+          rec.supMesh.scale.set(sW * flipSign, sH, 1);
+          rec.supMesh.renderOrder = baseOrd + 15;
+          rec.supMesh.visible = true;
+          // Shift muzzle VFX & flashlight origin to suppressor tip!
+          mLocX += Math.cos(barrelRot) * sW * 0.90 * flipSign;
+          mLocY += Math.sin(barrelRot) * sW * 0.90 * flipSign;
+        }
+
+        sp.lastHeroMuzzle = {
+          worldX: p.x + mLocX,
+          worldY: p.y - mLocY,
+          screenX: sx + mLocX,
+          screenY: sp.viewH - (sy + mLocY),
+          aimRad: aimWorldRad,
+          drawn: pistolVisible
+        };
+      } else if (!useNativePistol && pr && rec.weapMesh) {
+        let wTex = sp._weaponTex[wid];
+        let wAsp = sp._weaponAspect[wid] || 2.5;
+        if (!wTex && global.WeaponsArt && global.WeaponsArt.getCanvasTexture) {
+          const wc = global.WeaponsArt.getCanvasTexture(wid);
+          if (wc) {
+            const ct = new global.THREE.CanvasTexture(wc);
+            ct.encoding = global.THREE.sRGBEncoding;
+            ct.minFilter = global.THREE.LinearFilter;
+            ct.magFilter = global.THREE.LinearFilter;
+            ct.generateMipmaps = false;
+            ct.needsUpdate = true;
+            sp._weaponTex[wid] = ct;
+            sp._weaponAspect[wid] = wc.width / Math.max(1, wc.height);
+            wTex = ct;
+            wAsp = sp._weaponAspect[wid];
+          }
+        }
+        if (wTex) {
+          if (rec.weapMesh.material.map !== wTex) { rec.weapMesh.material.map = wTex; rec.weapMesh.material.needsUpdate = true; }
+          rec.weapMesh.material.color.setRGB(isHurt ? 1.8 * L.r : L.r, isHurt ? 0.85 * L.g : L.g, isHurt ? 0.80 * L.b : L.b);
+          rec.weapMesh.material.opacity = blinkAlpha;
+
+          const cP = Math.cos(pr.rad);
+          const sP = Math.sin(pr.rad);
+          const gDx = 330.0 - pr.restHead[0];
+          const gDy = 762.0 - pr.restHead[1];
+          const gRigX = pr.worldHead[0] + gDx * cP + gDy * sP;
+          const gRigY = pr.worldHead[1] - gDx * sP + gDy * cP;
+          const recoilPx = ws.isMelee ? 0 : Math.min(8, (p.recoilVisual || 0) * 0.55);
+          const gripLocX = (gRigX - footX) * scalePx * flipSign + ((ws.ox || 0) - recoilPx) * scaleMult * flipSign;
+          const gripLocY = (footY - gRigY) * scalePx + (ws.oy || 0) * scaleMult;
+
+          const wDrawW = (ws.len || 110) * 0.84 * scaleMult;
+          const wDrawH = wDrawW / Math.max(0.7, wAsp);
+          const wRot = ((pr.rad - Math.PI * 0.5) * 0.85 + meleeExtraRot) * flipSign;
+          const cR = Math.cos(wRot);
+          const sR = Math.sin(wRot);
+          const gOffX = (0.5 - ws.grip[0]) * wDrawW * flipSign;
+          const gOffY = (ws.grip[1] - 0.5) * wDrawH;
+          const wCenterX = gripLocX + gOffX * cR - gOffY * sR;
+          const wCenterY = gripLocY + gOffX * sR + gOffY * cR;
+
+          rec.weapMesh.position.set(wCenterX, wCenterY, 0);
+          rec.weapMesh.rotation.z = wRot;
+          rec.weapMesh.scale.set(wDrawW * flipSign, wDrawH, 1);
+          rec.weapMesh.renderOrder = extWeapOrd;
+          rec.weapMesh.visible = true;
+
+          const mOffX = (ws.muz[0] - 0.5) * wDrawW * flipSign;
+          const mOffY = (0.5 - ws.muz[1]) * wDrawH;
+          const mLocX = wCenterX + mOffX * cR - mOffY * sR;
+          const mLocY = wCenterY + mOffX * sR + mOffY * cR;
+          sp.lastHeroMuzzle = {
+            worldX: p.x + mLocX,
+            worldY: p.y - mLocY,
+            screenX: sx + mLocX,
+            screenY: sp.viewH - (sy + mLocY),
+            aimRad: aimWorldRad,
+            drawn: true
+          };
+        }
+      }
+      return true;
+    },
+
+    // ========================================================================
+    // 2. ZOMBIE WALKER (INTACT walker_v6 + LIVE FK HEAD/TORSO/LEG HITBOXES!)
+    // ========================================================================
+    queueZombie(z, opts) {
+      const sp = global.StageWebGL;
+      if (!sp || !sp._activeFrame || !this.ready || !this.walkerAsset || !z) return false;
+      const rec = this._acquire('walker');
+      if (!rec) return false;
+
+      const asset = this.walkerAsset;
+      const time = opts.time || 0;
+      const moving = !!z._isMoving;
+      const speedMult = z.crippleTimer > 0 ? 0.52 : 1.0;
+
+      let st = z._dqs;
+      if (!st) {
+        const poseAngles = {};
+        for (let i = 0; i < asset.bones.length; i++) poseAngles[asset.bones[i].name] = 0;
+        st = {
+          state: 'walk', stateT: Math.random() * 2.4, lastTime: time,
+          attackVariant: 0, lastAttackLunge: 0, prevStepCycle: 0,
+          blendActive: false, blendT: 0, blendDur: 0.16,
+          blendFromAngles: {}, blendFromOffsets: {},
+          poseAngles: poseAngles, poseOffsets: {}, faceName: 'neutral'
+        };
+        z._dqs = st;
+      }
+
+      const rawDt = time - st.lastTime;
+      const dt = (rawDt > 0 && rawDt < 0.12) ? rawDt : 0.016;
+      st.lastTime = time;
+
+      const heroX = opts.heroX !== undefined ? opts.heroX : 0;
+      const distX = Math.abs(z.x - heroX);
+      const attackLunge = z.attackLunge || 0;
+      const flinch = z.flinch || 0;
+      const aiState = z.aiState || 'calm';
+      const pouncePhase = z.pouncePhase || 'none';
+      const moveSpd = z._actualSpeed || (aiState === 'calm' ? 28 : 145);
+
+      let desiredState = st.state;
+      if (z.dead) {
+        desiredState = 'dead';
+      } else if (pouncePhase !== 'none') {
+        desiredState = 'pounce';
+      } else if (attackLunge > 0.01) {
+        if (attackLunge > st.lastAttackLunge + 0.22) {
+          st.attackVariant = (st.attackVariant + 1) % 2;
+          startStateBlend(st, 0.07, false);
+        }
+        desiredState = 'aggro_attack';
+      } else if (aiState === 'dormant') {
+        desiredState = 'dormant';
+      } else if (aiState === 'banger') {
+        desiredState = 'banger';
+      } else if (aiState === 'roar') {
+        desiredState = 'aggro_transform';
+      } else if (aiState === 'aggro') {
+        desiredState = moving ? 'aggro_walk' : 'aggro_idle';
+      } else {
+        desiredState = moving ? 'walk' : 'idle';
+      }
+
+      if (desiredState !== st.state) {
+        startStateBlend(st, (desiredState === 'pounce' || desiredState === 'aggro_attack') ? 0.06 : 0.16, false);
+        st.state = desiredState;
+        if (desiredState === 'aggro_walk' || desiredState === 'aggro_idle') st.stateT = 0;
+      }
+      st.lastAttackLunge = attackLunge;
+
+      let faceName = st.faceName || 'neutral';
+      if (st.state === 'dead') {
+        const u = 1.0 - Math.pow(1.0 - Math.min(1.0, (z.deadT || 0) * 3.8), 3);
+        for (let i = 0; i < asset.bones.length; i++) _tgtAngA[asset.bones[i].name] = 0;
+        for (const k in _tgtOffA) delete _tgtOffA[k];
+        _tgtAngA.pelvis = -18 * u;
+        _tgtAngA.chest = 22 * u;
+        _tgtAngA.head = 26 * u;
+        _tgtAngA.upper_arm_R = -52 * u;
+        _tgtAngA.upper_arm_L = -35 * u;
+        _tgtAngA.thigh_R = -14 * u;
+        _tgtAngA.shin_R = 26 * u;
+        _tgtAngA.thigh_L = 10 * u;
+        _tgtAngA.shin_L = 18 * u;
+        faceName = 'dead';
+      } else if (st.state === 'dormant') {
+        // Slumped nearly motionless in shadow until startled!
+        sampleClipInto(asset, 'idle', 0.2, _tgtAngA, _tgtOffA);
+        _tgtAngA.chest = 32 + Math.sin(time * 1.4) * 1.5;
+        _tgtAngA.head = 24;
+        _tgtAngA.thigh_R = -48; _tgtAngA.shin_R = 72;
+        _tgtAngA.thigh_L = -36; _tgtAngA.shin_L = 62;
+        _tgtOffA.pelvis = [0, 210];
+        faceName = 'blink';
+      } else if (st.state === 'banger') {
+        // Rhythmic heavy pounding against glass/door!
+        st.stateT += dt;
+        sampleClipInto(asset, 'aggro_idle', st.stateT, _tgtAngA, _tgtOffA);
+        const pound = Math.pow(Math.max(0, Math.sin(time * 4.4 + (z.phase || 0))), 3);
+        _tgtAngA.chest = (_tgtAngA.chest || 0) + pound * 16;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 38 + pound * 36;
+        _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 28 + pound * 32;
+        faceName = pound > 0.45 ? 'roar' : 'aggro_idle';
+      } else if (st.state === 'pounce') {
+        let pT = 0;
+        if (pouncePhase === 'windup') pT = Math.min(0.11, ((z.pounceT || 0) / 0.16) * 0.11);
+        else if (pouncePhase === 'leap') pT = 0.11 + Math.min(1, (z.pounceT || 0) / 0.38) * 0.45;
+        else pT = 0.56 + Math.min(1, (z.pounceT || 0) / 0.18) * 0.16;
+        const res = sampleClipInto(asset, 'aggro_attack', pT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || (pouncePhase === 'leap' ? 'scream_apex' : 'roar_max');
+      } else if (st.state === 'aggro_attack') {
+        const atkProg = Math.max(0, Math.min(1, 1 - attackLunge));
+        const atkT = st.attackVariant === 0 ? (1.80 + atkProg * 0.85) : (2.65 + atkProg * 0.90);
+        const res = sampleClipInto(asset, 'aggro_attack', atkT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || (atkProg > 0.25 && atkProg < 0.72 ? 'scream_apex' : 'roar_max');
+      } else if (st.state === 'aggro_transform') {
+        const roarT = Math.max(0, Math.min(2.95, z.roarT || 0));
+        const res = sampleClipInto(asset, 'aggro_transform', roarT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || (roarT >= 0.72 ? 'roar_max' : 'aggro');
+      } else if (st.state === 'aggro_walk') {
+        const aggroRate = Math.max(0.68, Math.min(1.48, moveSpd / 150.6));
+        st.stateT += dt * aggroRate * speedMult;
+        const res = sampleClipInto(asset, 'aggro_walk', st.stateT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || ((Math.floor(time * 2.2 + (z.phase || 0)) % 3 === 0) ? 'roar' : 'combat');
+        const stepCyc = Math.floor(st.stateT / 0.30);
+        if (stepCyc !== st.prevStepCycle) {
+          st.prevStepCycle = stepCyc;
+          if (distX < 440 && global.AudioSys && global.AudioSys.playFootstep) {
+            global.AudioSys.playFootstep(false, distX, opts.isInterior);
+          }
+        }
+      } else if (st.state === 'aggro_idle') {
+        st.stateT += dt * speedMult;
+        const res = sampleClipInto(asset, 'aggro_idle', st.stateT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || 'aggro_idle';
+      } else if (st.state === 'walk') {
+        const calmRate = Math.max(0.75, Math.min(1.80, moveSpd / 22.0));
+        st.stateT += dt * calmRate * speedMult;
+        const res = sampleClipInto(asset, 'walk', st.stateT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || ((res && res.refKf && res.refKf.blink) ? 'blink' : 'neutral');
+        const stepCyc = Math.floor(st.stateT / 1.50);
+        if (stepCyc !== st.prevStepCycle) {
+          st.prevStepCycle = stepCyc;
+          if (distX < 480 && global.AudioSys && global.AudioSys.playFootstep) {
+            global.AudioSys.playFootstep(false, distX, opts.isInterior);
+          }
+        }
+      } else {
+        st.stateT += dt * speedMult;
+        const res = sampleClipInto(asset, 'idle', st.stateT, _tgtAngA, _tgtOffA);
+        faceName = (res && res.refKf && res.refKf.face_a) || 'neutral';
+      }
+
+      // Wounded / crippled posture feedback directly on intact walker_v6!
+      if (!z.dead) {
+        if (z.crippleTimer > 0) {
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 12;
+          _tgtAngA.shin_R = (_tgtAngA.shin_R || 0) + 18;
+        }
+        if ((z.woundStage || 0) >= 2 && st.state !== 'pounce') {
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 7.5;
+          _tgtAngA.head = (_tgtAngA.head || 0) - 5.0;
+        }
+        if (z.hitFlash > 0 || flinch > 0.08) {
+          faceName = 'pain';
+          const kick = Math.max(flinch, z.hitFlash > 0 ? 0.65 : 0);
+          _tgtAngA.chest = (_tgtAngA.chest || 0) - kick * 15;
+          _tgtAngA.head = (_tgtAngA.head || 0) + kick * 14;
+        }
+      }
+      st.faceName = faceName;
+
+      applyStateBlend(asset, st, _tgtAngA, _tgtOffA, dt);
+
+      const fk = solveFK(asset.bones, st.poseAngles, st.poseOffsets, _tmpFk);
+      const scaleMult = (opts.scaleMult || 1.0) * (z.scaleVar || 1.0);
+      const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
+      const facing = (z.facing || -1) >= 0 ? 1 : -1;
+      const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
+
+      const sx = z.x - sp._cameraX;
+      const sy = sp.viewH - z.y;
+      const baseOrd = (120 + (++sp._drawSeq)) * 30;
+
+      // Collapse rotation on death (keeps dead bodies on the asphalt cleanly!)
+      const deadU = z.dead ? (1.0 - Math.pow(1.0 - Math.min(1.0, (z.deadT || 0) * 3.8), 3)) : 0;
+      const deadFallDir = z.deadDir || 1;
+      rec.root.position.set(sx + deadU * deadFallDir * 18 * scaleMult, sy - deadU * 6, 0);
+      rec.root.rotation.z = z.dead ? (-deadFallDir * 1.48 * deadU) : 0;
+      rec.root.scale.set(1, 1, 1);
+
+      const footX = asset.footPivot[0];
+      const footLock = z.dead ? 0.0 : ((st.state === 'pounce' && pouncePhase === 'leap') ? 0.0 : (st.state === 'aggro_walk' ? 0.68 : 0.94));
+      const footY = computeGroundedFootY(fk, asset.footPivot[1], 1113.2, footLock);
+
+      // Compute LIVE WORLD HEAD / TORSO / LEGS HITBOXES directly from solved FK bones!
+      if (!z.dead) {
+        const rigToWorld = (rx, ry) => ({
+          x: z.x + (rx - footX) * scalePx * flipSign,
+          y: z.y - (footY - ry) * scalePx
+        });
+        const hbHead = fk.head ? rigToWorld(
+          (fk.head.worldHead[0] + fk.head.worldTail[0]) * 0.5,
+          (fk.head.worldHead[1] + fk.head.worldTail[1]) * 0.5
+        ) : { x: z.x, y: z.y - 122 * scaleMult };
+        const hbChest = fk.chest ? rigToWorld(
+          (fk.chest.worldHead[0] + fk.chest.worldTail[0]) * 0.5,
+          (fk.chest.worldHead[1] + fk.chest.worldTail[1]) * 0.5
+        ) : { x: z.x, y: z.y - 78 * scaleMult };
+        const hbLegs = fk.pelvis ? rigToWorld(fk.pelvis.worldHead[0], fk.pelvis.worldHead[1] + 220) : { x: z.x, y: z.y - 34 * scaleMult };
+        z._hitboxes = {
+          head:  { x: hbHead.x,  y: hbHead.y,  r: 23 * scaleMult },
+          torso: { x: hbChest.x, y: hbChest.y, w: 38 * scaleMult, h: 48 * scaleMult },
+          legs:  { x: hbLegs.x,  y: hbLegs.y,  w: 40 * scaleMult, h: 48 * scaleMult }
+        };
+      }
+
+      for (const k in rec.layers) rec.layers[k].mesh.visible = false;
+
+      const L = opts.light || { r: 1, g: 1, b: 1 };
+      const tint = z.tint || null;
+      const isFlash = (z.hitFlash || 0) > 0;
+      const wStage = z.woundStage || 0;
+      const fadeAlpha = z.dead ? Math.max(0, 1 - Math.max(0, (z.deadT || 0) - 9.0) / 3.0) : 1.0;
+
+      const order = asset.renderOrder;
+      for (let oi = 0; oi < order.length; oi++) {
+        const ln = order[oi];
+        const lm = rec.layers[ln];
+        if (!lm) continue;
+
+        deformLayerDQS(lm.tpl, fk, lm.posArr, footX, footY, scalePx, flipSign);
+        lm.geo.attributes.position.needsUpdate = true;
+
+        let activeTex = asset.layerTextures[ln];
+        if (ln === 'head' && asset.headTextures && asset.headTextures[faceName]) {
+          activeTex = asset.headTextures[faceName];
+        }
+        if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
+
+        let tr = 1, tg = 1, tb = 1;
+        if (tint) {
+          const ct = (ln === 'head' || ln === 'neck_tendons') ? tint.skin
+            : ((ln === 'torso' || ln === 'arm_right' || ln === 'arm_left') ? tint.torso : tint.legs);
+          if (ct) { tr = ct[0]; tg = ct[1]; tb = ct[2]; }
+        }
+        if (isFlash) {
+          lm.mat.color.setRGB(1.85 * Math.max(0.65, L.r), 0.72 * Math.max(0.65, L.g), 0.70 * Math.max(0.65, L.b));
+        } else if (wStage >= 2) {
+          const isT = (ln === 'torso' || ln === 'arm_right' || ln === 'arm_left');
+          lm.mat.color.setRGB((isT ? 1.10 : 1.04) * L.r * tr, (isT ? 0.70 : 0.84) * L.g * tg, (isT ? 0.68 : 0.82) * L.b * tb);
+        } else if (wStage === 1 && ln === 'torso') {
+          lm.mat.color.setRGB(1.06 * L.r * tr, 0.84 * L.g * tg, 0.82 * L.b * tb);
+        } else {
+          lm.mat.color.setRGB(L.r * tr, L.g * tg, L.b * tb);
+        }
+        lm.mat.opacity = fadeAlpha;
+        lm.mesh.renderOrder = baseOrd + oi + 1;
+        lm.mesh.visible = fadeAlpha > 0.01;
+      }
+      return true;
+    }
+  };
+
+  global.DQSRig = DQSRig;
+})(window);

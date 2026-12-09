@@ -1,0 +1,114 @@
+{
+  "character_id": "walker_v6",
+  "sample_rate": 24000,
+  "clips": {
+    "roar": {
+      "file": "audio/roar.wav",
+      "duration_sec": 1.683,
+      "peak": 0.9,
+      "rms": 0.181
+    },
+    "groan_1": {
+      "file": "audio/groan_1.wav",
+      "duration_sec": 4.51,
+      "peak": 0.68,
+      "rms": 0.126
+    },
+    "groan_2": {
+      "file": "audio/groan_2.wav",
+      "duration_sec": 4.46,
+      "peak": 0.68,
+      "rms": 0.124
+    },
+    "step_01": {
+      "file": "audio/step_01.wav",
+      "duration_sec": 0.54,
+      "peak": 0.791,
+      "rms": 0.078
+    },
+    "step_02": {
+      "file": "audio/step_02.wav",
+      "duration_sec": 0.54,
+      "peak": 0.782,
+      "rms": 0.098
+    },
+    "step_03": {
+      "file": "audio/step_03.wav",
+      "duration_sec": 0.54,
+      "peak": 0.752,
+      "rms": 0.091
+    },
+    "step_04": {
+      "file": "audio/step_04.wav",
+      "duration_sec": 0.503,
+      "peak": 0.755,
+      "rms": 0.114
+    },
+    "step_05": {
+      "file": "audio/step_05.wav",
+      "duration_sec": 0.54,
+      "peak": 0.791,
+      "rms": 0.077
+    },
+    "step_06": {
+      "file": "audio/step_06.wav",
+      "duration_sec": 0.54,
+      "peak": 0.762,
+      "rms": 0.101
+    },
+    "step_07": {
+      "file": "audio/step_07.wav",
+      "duration_sec": 0.54,
+      "peak": 0.759,
+      "rms": 0.083
+    },
+    "step_08": {
+      "file": "audio/step_08.wav",
+      "duration_sec": 0.511,
+      "peak": 0.771,
+      "rms": 0.111
+    },
+    "step_09": {
+      "file": "audio/step_09.wav",
+      "duration_sec": 0.54,
+      "peak": 0.8,
+      "rms": 0.07
+    },
+    "step_10": {
+      "file": "audio/step_10.wav",
+      "duration_sec": 0.54,
+      "peak": 0.752,
+      "rms": 0.108
+    },
+    "step_11": {
+      "file": "audio/step_11.wav",
+      "duration_sec": 0.54,
+      "peak": 0.752,
+      "rms": 0.095
+    },
+    "step_12": {
+      "file": "audio/step_12.wav",
+      "duration_sec": 0.54,
+      "peak": 0.778,
+      "rms": 0.099
+    }
+  },
+  "footstep_keys": [
+    "step_01",
+    "step_02",
+    "step_03",
+    "step_04",
+    "step_05",
+    "step_06",
+    "step_07",
+    "step_08",
+    "step_09",
+    "step_10",
+    "step_11",
+    "step_12"
+  ],
+  "groan_keys": [
+    "groan_1",
+    "groan_2"
+  ]
+}

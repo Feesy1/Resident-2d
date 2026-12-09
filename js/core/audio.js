@@ -1,0 +1,399 @@
+(function (global) {
+  'use strict';
+
+  // ============================================================================
+  // SURVIVAL HORROR AUDIO ENGINE
+  // Loads ALL 18 user studio WAVs (police pistol/reload/hit + walker groans/roar/
+  // 12 footsteps) + procedural night rain with indoor muffling, dark ambient,
+  // glass shatter, suppressed pistol, 12ga shotgun, crowbar & thunderstorm!
+  // ============================================================================
+
+  const STUDIO_WAVS = {
+    pistol_shot:   './assets/dqs/police/audio/pistol_shot.wav',
+    pistol_reload: './assets/dqs/police/audio/pistol_reload.wav',
+    bullet_hit:    './assets/dqs/police/audio/bullet_hit.wav',
+    z_groan_1:     './assets/dqs/walker/audio/groan_1.wav',
+    z_groan_2:     './assets/dqs/walker/audio/groan_2.wav',
+    z_roar:        './assets/dqs/walker/audio/roar.wav',
+    step_01: './assets/dqs/walker/audio/step_01.wav',
+    step_02: './assets/dqs/walker/audio/step_02.wav',
+    step_03: './assets/dqs/walker/audio/step_03.wav',
+    step_04: './assets/dqs/walker/audio/step_04.wav',
+    step_05: './assets/dqs/walker/audio/step_05.wav',
+    step_06: './assets/dqs/walker/audio/step_06.wav',
+    step_07: './assets/dqs/walker/audio/step_07.wav',
+    step_08: './assets/dqs/walker/audio/step_08.wav',
+    step_09: './assets/dqs/walker/audio/step_09.wav',
+    step_10: './assets/dqs/walker/audio/step_10.wav',
+    step_11: './assets/dqs/walker/audio/step_11.wav',
+    step_12: './assets/dqs/walker/audio/step_12.wav'
+  };
+
+  const AudioSys = {
+    ctx: null,
+    masterGain: null,
+    sfxGain: null,
+    ambGain: null,
+    muted: false,
+    buffers: {},
+    _loadedWavs: false,
+    _rainNode: null,
+    _rainFilter: null,
+    _rainGain: null,
+    _droneNodes: null,
+    _chimeTimer: null,
+    _interiorMuffled: false,
+    _throttles: {},
+
+    unlock() {
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 0.85;
+        this.masterGain.connect(this.ctx.destination);
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.88;
+        this.sfxGain.connect(this.masterGain);
+
+        this.ambGain = this.ctx.createGain();
+        this.ambGain.gain.value = 0.65;
+        this.ambGain.connect(this.masterGain);
+
+        this._buildRainBuffer();
+        this._preloadStudioWavs();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+
+    setMuted(m) {
+      this.muted = !!m;
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.04);
+      }
+    },
+
+    _canPlay() {
+      return !!(this.ctx && !this.muted && this.ctx.state === 'running');
+    },
+
+    _throttle(key, ms) {
+      const now = performance.now();
+      if (this._throttles[key] && now - this._throttles[key] < ms) return false;
+      this._throttles[key] = now;
+      return true;
+    },
+
+    _preloadStudioWavs() {
+      if (this._loadedWavs || !this.ctx) return;
+      this._loadedWavs = true;
+      const keys = Object.keys(STUDIO_WAVS);
+      let idx = 0;
+      const next = () => {
+        if (idx >= keys.length || !this.ctx) return;
+        const key = keys[idx++];
+        fetch(STUDIO_WAVS[key])
+          .then((r) => r.ok ? r.arrayBuffer() : null)
+          .then((ab) => (ab && this.ctx) ? this.ctx.decodeAudioData(ab) : null)
+          .then((buf) => { if (buf) this.buffers[key] = buf; })
+          .catch(() => {})
+          .finally(next);
+      };
+      for (let w = 0; w < 3; w++) next();
+    },
+
+    _buildRainBuffer() {
+      if (!this.ctx) return;
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 3.0);
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const ch = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.996 * b0 + w * 0.055;
+        b1 = 0.96 * b1 + w * 0.095;
+        b2 = 0.65 * b2 + w * 0.22;
+        const drop = (Math.random() < 0.0014) ? (Math.random() * 0.24 - 0.12) : 0;
+        const edgeFade = i < 400 ? (i / 400) : (i > len - 400 ? ((len - i) / 400) : 1);
+        ch[i] = (b0 + b1 * 0.45 + b2 * 0.20 + drop) * 0.24 * edgeFade;
+      }
+      this.buffers.rain_loop = buf;
+    },
+
+    startAmbience() {
+      this.unlock();
+      if (!this.ctx || this._rainNode) return;
+      const t = this.ctx.currentTime;
+      if (this.buffers.rain_loop) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffers.rain_loop;
+        src.loop = true;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(this._interiorMuffled ? 420 : 2500, t);
+        const rg = this.ctx.createGain();
+        rg.gain.setValueAtTime(0.001, t);
+        rg.gain.linearRampToValueAtTime(this._interiorMuffled ? 0.045 : 0.14, t + 0.8);
+        src.connect(flt); flt.connect(rg); rg.connect(this.ambGain);
+        src.start(t);
+        this._rainNode = src;
+        this._rainFilter = flt;
+        this._rainGain = rg;
+      }
+      // Barely-audible dark atmospheric tension drone (ZERO drums, ZERO upbeat rock!)
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      o1.type = 'sine'; o1.frequency.setValueAtTime(55.0, t);
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(82.41, t);
+      const df = this.ctx.createBiquadFilter();
+      df.type = 'lowpass'; df.frequency.setValueAtTime(155, t);
+      const dg = this.ctx.createGain();
+      dg.gain.setValueAtTime(0.001, t);
+      dg.gain.linearRampToValueAtTime(0.065, t + 1.4);
+      o1.connect(df); o2.connect(df); df.connect(dg); dg.connect(this.ambGain);
+      o1.start(t); o2.start(t);
+      this._droneNodes = [o1, o2, df, dg];
+
+      const notes = [293.66, 329.63, 349.23, 261.63, 220.0, 246.94];
+      let idx = 0;
+      this._chimeTimer = setInterval(() => {
+        if (!this._canPlay() || Math.random() > 0.55) return;
+        const now = this.ctx.currentTime;
+        const fq = notes[(idx++) % notes.length];
+        this._tone(fq, fq * 0.996, 3.0, 'sine', 0.036, now, this.ambGain, 620);
+      }, 4800);
+    },
+
+    setInteriorMuffle(isInterior) {
+      this._interiorMuffled = !!isInterior;
+      if (!this.ctx || !this._rainFilter || !this._rainGain) return;
+      const t = this.ctx.currentTime;
+      this._rainFilter.frequency.setTargetAtTime(isInterior ? 400 : 2500, t, 0.16);
+      this._rainGain.gain.setTargetAtTime(isInterior ? 0.042 : 0.14, t, 0.16);
+    },
+
+    _playBuf(key, vol, rate, dest) {
+      if (!this._canPlay() || !this.buffers[key]) return false;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.buffers[key];
+      src.playbackRate.value = rate || 1.0;
+      const g = this.ctx.createGain();
+      g.gain.value = vol !== undefined ? vol : 0.7;
+      src.connect(g);
+      g.connect(dest || this.sfxGain);
+      src.start();
+      return true;
+    },
+
+    _tone(f0, f1, dur, type, vol, tStart, dest, lpFreq) {
+      if (!this.ctx) return;
+      const t = tStart !== undefined ? tStart : this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(f0, t);
+      if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      if (lpFreq) {
+        const fl = this.ctx.createBiquadFilter();
+        fl.type = 'lowpass'; fl.frequency.setValueAtTime(lpFreq, t);
+        osc.connect(fl); fl.connect(g);
+      } else {
+        osc.connect(g);
+      }
+      g.connect(dest || this.sfxGain);
+      osc.start(t); osc.stop(t + dur + 0.03);
+    },
+
+    _noise(dur, hpFreq, lpFreq, vol, tStart) {
+      if (!this.ctx) return;
+      const sr = this.ctx.sampleRate;
+      const len = Math.max(64, Math.floor(sr * dur));
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, 1.8);
+        ch[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      let node = src;
+      if (hpFreq) {
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = hpFreq;
+        node.connect(hp); node = hp;
+      }
+      if (lpFreq) {
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = lpFreq;
+        node.connect(lp); node = lp;
+      }
+      const g = this.ctx.createGain();
+      g.gain.value = vol;
+      node.connect(g); g.connect(this.sfxGain);
+      src.start(tStart !== undefined ? tStart : this.ctx.currentTime);
+    },
+
+    playPistol(silenced) {
+      if (!this._canPlay()) return;
+      if (silenced) {
+        const t = this.ctx.currentTime;
+        this._noise(0.075, 1100, 3400, 0.28, t);
+        this._tone(360, 95, 0.06, 'triangle', 0.20, t, this.sfxGain, 900);
+        return;
+      }
+      if (!this._playBuf('pistol_shot', 0.85, 0.96 + Math.random() * 0.08)) {
+        this._noise(0.16, 220, 2600, 0.55);
+        this._tone(180, 48, 0.12, 'sawtooth', 0.35);
+      }
+    },
+
+    playShotgun() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.32, 90, 1850, 0.78, t);
+      this._tone(135, 34, 0.24, 'sawtooth', 0.50, t, this.sfxGain, 420);
+      this._playBuf('pistol_shot', 0.45, 0.68);
+    },
+
+    playReload() {
+      if (!this._canPlay()) return;
+      if (!this._playBuf('pistol_reload', 0.82, 1.0)) {
+        const t = this.ctx.currentTime;
+        this._tone(680, 420, 0.06, 'square', 0.14, t);
+        this._tone(920, 620, 0.06, 'square', 0.16, t + 0.32);
+      }
+    },
+
+    playDryClick() {
+      if (!this._canPlay() || !this._throttle('dry', 120)) return;
+      this._tone(1250, 720, 0.035, 'square', 0.14);
+    },
+
+    playBulletHit(isHeadshot) {
+      if (!this._canPlay() || !this._throttle('bhit', 35)) return;
+      this._playBuf('bullet_hit', isHeadshot ? 0.95 : 0.68, isHeadshot ? 1.18 : (0.94 + Math.random() * 0.12));
+      if (isHeadshot) {
+        const t = this.ctx.currentTime;
+        this._noise(0.11, 800, 3200, 0.34, t);
+        this._tone(280, 88, 0.10, 'triangle', 0.26, t);
+      }
+    },
+
+    playZombieRoar() {
+      if (!this._canPlay() || !this._throttle('zroar', 350)) return;
+      this._playBuf('z_roar', 0.88, 0.94 + Math.random() * 0.12);
+    },
+
+    playZombieGroan() {
+      if (!this._canPlay() || !this._throttle('zgroan', 900)) return;
+      const k = Math.random() < 0.5 ? 'z_groan_1' : 'z_groan_2';
+      this._playBuf(k, 0.52, 0.92 + Math.random() * 0.16);
+    },
+
+    playFootstep(isHero, distPx, isInterior) {
+      if (!this._canPlay()) return;
+      if (!this._throttle(isHero ? 'hstep' : 'zstep', isHero ? 160 : 120)) return;
+      const idx = 1 + Math.floor(Math.random() * 12);
+      const key = 'step_' + (idx < 10 ? '0' + idx : idx);
+      const att = isHero ? 0.30 : Math.max(0.04, 0.32 * (1 - Math.min(1, (distPx || 0) / 520)));
+      const rate = isHero ? (isInterior ? 1.16 : 1.06) : (0.86 + Math.random() * 0.16);
+      this._playBuf(key, att, rate);
+    },
+
+    playFlashlight() {
+      if (!this._canPlay()) return;
+      this._tone(1680, 980, 0.028, 'square', 0.15);
+    },
+
+    playDoor(locked) {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      if (locked) {
+        this._tone(210, 140, 0.06, 'square', 0.18, t, this.sfxGain, 600);
+        this._tone(190, 130, 0.07, 'square', 0.16, t + 0.09, this.sfxGain, 550);
+      } else {
+        this._tone(520, 260, 0.055, 'triangle', 0.22, t, this.sfxGain, 1400);
+        this._tone(185, 295, 0.24, 'sawtooth', 0.07, t + 0.07, this.sfxGain, 480);
+      }
+    },
+
+    playDoorBang(distPx) {
+      if (!this._canPlay() || !this._throttle('dbang', 550)) return;
+      const att = Math.max(0.05, 0.36 * (1 - Math.min(1, (distPx || 0) / 760)));
+      const t = this.ctx.currentTime;
+      this._tone(98, 42, 0.16, 'triangle', att, t, this.sfxGain, 260);
+      this._noise(0.11, 120, 520, att * 0.7, t);
+    },
+
+    playCrowbar() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(1120, 560, 0.14, 'sawtooth', 0.18, t, this.sfxGain, 2800);
+      this._tone(1940, 1420, 0.19, 'triangle', 0.14, t + 0.04, this.sfxGain, 3400);
+      this._noise(0.10, 900, 3600, 0.22, t);
+    },
+
+    playGlassShatter() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.28, 2200, 7600, 0.44, t);
+      const freqs = [2480, 3120, 1890, 3760, 2740, 4120];
+      for (let i = 0; i < freqs.length; i++) {
+        this._tone(freqs[i], freqs[i] * 0.78, 0.09 + Math.random() * 0.11, 'triangle', 0.11, t + i * 0.022);
+      }
+    },
+
+    playShellDrop() {
+      if (!this._canPlay() || !this._throttle('shell', 75)) return;
+      const t = this.ctx.currentTime;
+      this._tone(3400 + Math.random() * 500, 2900, 0.032, 'sine', 0.075, t);
+      this._tone(3800 + Math.random() * 400, 3200, 0.026, 'sine', 0.05, t + 0.06);
+    },
+
+    playThunder() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(1.9, 28, 240, 0.42, t);
+      this._tone(68, 28, 1.5, 'sine', 0.26, t, this.ambGain, 130);
+    },
+
+    playExplosion() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.85, 35, 920, 0.78, t);
+      this._tone(96, 26, 0.65, 'sawtooth', 0.55, t, this.sfxGain, 260);
+    },
+
+    playGateMotor() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(580, 820, 0.42, 'sawtooth', 0.11, t, this.sfxGain, 1200);
+      this._tone(580, 820, 0.42, 'sawtooth', 0.11, t + 0.55, this.sfxGain, 1200);
+      this._tone(72, 66, 3.8, 'sawtooth', 0.16, t + 0.15, this.sfxGain, 220);
+    },
+
+    playPickup() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(520, 680, 0.07, 'triangle', 0.14, t);
+      this._tone(740, 920, 0.09, 'triangle', 0.12, t + 0.06);
+    },
+
+    playHurt() {
+      if (!this._canPlay() || !this._throttle('phurt', 180)) return;
+      const t = this.ctx.currentTime;
+      this._tone(160, 62, 0.18, 'sawtooth', 0.34, t, this.sfxGain, 420);
+      this._noise(0.14, 150, 900, 0.28, t);
+    }
+  };
+
+  global.AudioSys = AudioSys;
+})(window);

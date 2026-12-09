@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>911: Последняя смена</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3E9%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css?v=s1" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="bg-canvas" class="stage-layer"></canvas>
+    <canvas id="puppet-canvas" class="stage-layer"></canvas>
+    <canvas id="fx-canvas" class="stage-layer"></canvas>
+
+    <!-- Minimal Diegetic Survival HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <span id="zone-tag" class="zone-tag">ШОССЕ 41 • ВЫЗОВ 911</span>
+        <span id="stealth-pill" class="stealth-pill hidden">В УКРЫТИИ</span>
+      </div>
+
+      <div class="hud-top-right">
+        <button id="btn-open-bag" class="icon-btn" type="button">РЮКЗАК [TAB]</button>
+        <button id="btn-mute" class="icon-btn" type="button">ЗВУК: ВКЛ</button>
+      </div>
+
+      <div id="whisper-bar" class="hidden"></div>
+
+      <div class="hud-bottom-left">
+        <div class="vitals-col">
+          <div class="bar-row">
+            <span class="bar-label">ОЗ</span>
+            <div class="bar-track"><div id="bar-hp" class="bar-fill hp" style="width:100%"></div></div>
+            <span id="val-hp" class="bar-val">100</span>
+          </div>
+          <div id="row-armor" class="bar-row hidden">
+            <span class="bar-label">БРН</span>
+            <div class="bar-track thin"><div id="bar-armor" class="bar-fill armor" style="width:0%"></div></div>
+            <span id="val-armor" class="bar-val">0</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">СИЛ</span>
+            <div class="bar-track thin"><div id="bar-stamina" class="bar-fill stamina" style="width:100%"></div></div>
+            <span class="bar-val"></span>
+          </div>
+        </div>
+
+        <div class="weapon-col">
+          <span id="weapon-name" class="weapon-name">ТАБЕЛЬНЫЙ 9ММ</span>
+          <div id="ammo-readout" class="ammo-readout">
+            <span id="ammo-mag" class="ammo-mag">8</span><span class="ammo-sep">/</span><span id="ammo-res" class="ammo-res">4</span>
+          </div>
+          <div class="weapon-tags">
+            <span id="tag-silencer" class="micro-tag hidden">ГЛУШ.</span>
+            <span id="tag-crowbar" class="micro-tag hidden">ЛОМ</span>
+            <span id="tag-keycard" class="micro-tag is-on hidden">КПП-7</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <button id="qs-flashlight" class="quick-slot" type="button">
+          <span class="qs-key">[F]</span>
+          <span class="qs-val">ФОНАРЬ</span>
+        </button>
+        <button id="qs-medkit" class="quick-slot is-empty" type="button">
+          <span class="qs-key">[H] АПТ</span>
+          <span id="qs-medkit-val" class="qs-val">×0</span>
+        </button>
+        <button id="qs-shell" class="quick-slot" type="button">
+          <span class="qs-key">[G] ГИЛЬЗ</span>
+          <span id="qs-shell-val" class="qs-val">×2</span>
+        </button>
+        <button id="qs-bag" class="quick-slot" type="button">
+          <span class="qs-key">[TAB]</span>
+          <span class="qs-val">РЮКЗАК</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Moody Title Screen -->
+    <div id="screen-title" class="title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">ВЫЗОВ 911 • СЕКТОР 4</div>
+        <h1>ПОСЛЕДНЯЯ СМЕНА</h1>
+        <p class="title-desc">
+          Ночной вызов на шоссе обернулся прорывом карантина. Патронов мало: целься мышкой в голову или простреливай ноги, выключай фонарь в темноте и пробивайся к эвакуации через КПП-7.
+        </p>
+        <div class="controls-grid">
+          <div><b>A / D</b> Движение</div>
+          <div><b>МЫШЬ + ЛКМ</b> Прицел и огонь</div>
+          <div><b>SHIFT</b> Бег (выносливость)</div>
+          <div><b>S / C</b> Присед / укрытие</div>
+          <div><b>V / ПКМ</b> Удар / лом</div>
+          <div><b>F</b> Фонарик (агрит врагов)</div>
+          <div><b>E</b> Осмотр / двери</div>
+          <div><b>TAB / R / G</b> Рюкзак / Перез. / Гильза</div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-start-game" class="btn-primary" type="button">ВЫЙТИ НА СМЕНУ</button>
+        </div>
+        <div id="load-progress" class="load-progress">Загрузка ассетов...</div>
+      </div>
+    </div>
+
+    <!-- Real Survival Backpack Inventory -->
+    <div id="modal-backpack" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>СНАРЯЖЕНИЕ ОФИЦЕРА</h2>
+          <button id="btn-close-bag" class="btn-ghost" type="button">ЗАКРЫТЬ [TAB]</button>
+        </div>
+        <div id="inv-grid" class="inv-grid"></div>
+      </div>
+    </div>
+
+    <!-- 220V Electrical Breaker Panel -->
+    <div id="modal-breaker" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>ЭЛЕКТРОЩИТОК АЗС • 220V</h2>
+          <button id="btn-close-breaker" class="btn-ghost" type="button">ОТОЙТИ [ESC]</button>
+        </div>
+        <div id="breaker-volts" class="breaker-volts">0 V / 220 V</div>
+        <div class="breaker-row">
+          <button id="breaker-sw-0" class="breaker-btn" type="button"><span>ЛИНИЯ I</span><strong>+80 V</strong></button>
+          <button id="breaker-sw-1" class="breaker-btn" type="button"><span>ЛИНИЯ II</span><strong>+60 V</strong></button>
+          <button id="breaker-sw-2" class="breaker-btn" type="button"><span>ЛИНИЯ III</span><strong>+140 V</strong></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Atmospheric Survival Debrief -->
+    <div id="modal-debrief" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="debrief-title">ЭВАКУАЦИЯ ЗАВЕРШЕНА</h2>
+        </div>
+        <p id="debrief-sub" class="title-desc"></p>
+        <div class="debrief-stats">
+          <div class="stat-box"><span>Убито</span><strong id="stat-kills">0</strong></div>
+          <div class="stat-box"><span>Время</span><strong id="stat-time">0:00</strong></div>
+          <div class="stat-box"><span>Улики</span><strong id="stat-evidence">0 / 3</strong></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-retry" class="btn-primary" type="button">НАЧАТЬ ЗАНОВО</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/vendor/three.min.js?v=s1"></script>
+  <script src="./js/render/weapons_art.js?v=s1"></script>
+  <script src="./js/core/input.js?v=s1"></script>
+  <script src="./js/core/audio.js?v=s1"></script>
+  <script src="./js/world/world_data.js?v=s1"></script>
+  <script src="./js/systems/vfx.js?v=s1"></script>
+  <script src="./js/systems/zombies.js?v=s1"></script>
+  <script src="./js/systems/player.js?v=s1"></script>
+  <script src="./js/render/webgl_stage.js?v=s1"></script>
+  <script src="./js/render/dqs_rig.js?v=s1"></script>
+  <script src="./js/render/world_render.js?v=s1"></script>
+  <script src="./js/ui/hud.js?v=s1"></script>
+  <script src="./js/main.js?v=s1"></script>
+</body>
+</html>

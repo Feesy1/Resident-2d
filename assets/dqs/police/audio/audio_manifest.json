@@ -1,0 +1,45 @@
+{
+  "character_id": "police_v2",
+  "sample_rate": 32000,
+  "footstep_source": "shared_walker_steps_01_12",
+  "footstep_mean_onset_sec": 0.0232,
+  "walk_footstep_phases": {
+    "walk": [
+      0.042,
+      0.522
+    ],
+    "pistol_walk": [
+      0.023,
+      0.523
+    ]
+  },
+  "reload_sync_markers_sec": {
+    "mag_release_click": 0.12,
+    "mag_drop_clear": 0.315,
+    "mag_insert_slap": 0.87,
+    "slide_pull_start": 1.8,
+    "slide_pull_end": 2.04,
+    "slide_release_slam": 2.22,
+    "clip_duration_sec": 2.68
+  },
+  "clips": {
+    "pistol_shot": {
+      "file": "audio/pistol_shot.wav",
+      "duration_sec": 1.55,
+      "peak": 0.94,
+      "rms": 0.0743
+    },
+    "bullet_hit": {
+      "file": "audio/bullet_hit.wav",
+      "duration_sec": 0.5,
+      "peak": 0.9,
+      "rms": 0.1035
+    },
+    "pistol_reload": {
+      "file": "audio/pistol_reload.wav",
+      "duration_sec": 2.65,
+      "peak": 0.92,
+      "rms": 0.0326
+    }
+  }
+}

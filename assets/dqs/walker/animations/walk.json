@@ -1,0 +1,5371 @@
+{
+  "name": "walk",
+  "label_ru": "Плетущаяся ходьба (спящая фаза • 3.00с)",
+  "status": "approved",
+  "loop": true,
+  "duration_sec": 3.0,
+  "interpolation": "linear_dense",
+  "vfx_events": [
+    {
+      "u": 0.31,
+      "type": "drag_dust_R",
+      "intensity": 0.85
+    },
+    {
+      "u": 0.38,
+      "type": "drag_dust_R",
+      "intensity": 1.0
+    },
+    {
+      "u": 0.44,
+      "type": "drag_dust_R",
+      "intensity": 0.7
+    },
+    {
+      "u": 0.5,
+      "type": "heavy_plant_R",
+      "intensity": 1.0
+    },
+    {
+      "u": 0.72,
+      "type": "drag_dust_L",
+      "intensity": 0.65
+    },
+    {
+      "u": 0.78,
+      "type": "drag_dust_L",
+      "intensity": 0.75
+    },
+    {
+      "u": 0.88,
+      "type": "heavy_plant_L",
+      "intensity": 0.75
+    }
+  ],
+  "keyframes": [
+    {
+      "t": 0.0,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.0,
+        "spine_lower": 15.5,
+        "chest": 19.5,
+        "neck": 10.5,
+        "head": -22.5,
+        "shoulder_R": 4.0,
+        "upper_arm_R": -2.0,
+        "forearm_R": -10.0,
+        "hand_R": 18.0,
+        "fingers_R": 8.0,
+        "shoulder_L": -3.0,
+        "upper_arm_L": -55.0,
+        "forearm_L": -13.0,
+        "hand_L": 17.0,
+        "fingers_L": -8.0,
+        "thigh_R": -5.0,
+        "shin_R": 22.0,
+        "foot_R": -14.0,
+        "thigh_L": -7.0,
+        "shin_L": 23.0,
+        "foot_L": -14.0,
+        "jaw": 1.2,
+        "hair_bandana": 1.5,
+        "vest_flap": -2.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.0,
+          8.38
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.025,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.986,
+        "spine_lower": 15.534,
+        "chest": 19.545,
+        "neck": 10.524,
+        "head": -22.479,
+        "shoulder_R": 3.975,
+        "upper_arm_R": -2.055,
+        "forearm_R": -9.929,
+        "hand_R": 17.896,
+        "fingers_R": 7.887,
+        "shoulder_L": -3.015,
+        "upper_arm_L": -55.05,
+        "forearm_L": -12.908,
+        "hand_L": 16.895,
+        "fingers_L": -7.902,
+        "thigh_R": -4.884,
+        "shin_R": 22.027,
+        "foot_R": -14.06,
+        "thigh_L": -7.1,
+        "shin_L": 23.038,
+        "foot_L": -13.948,
+        "jaw": 1.203,
+        "hair_bandana": 1.356,
+        "vest_flap": -2.593
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.2,
+          8.34
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.05,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.946,
+        "spine_lower": 15.632,
+        "chest": 19.672,
+        "neck": 10.591,
+        "head": -22.417,
+        "shoulder_R": 3.905,
+        "upper_arm_R": -2.209,
+        "forearm_R": -9.85,
+        "hand_R": 17.759,
+        "fingers_R": 7.753,
+        "shoulder_L": -3.057,
+        "upper_arm_L": -55.193,
+        "forearm_L": -12.801,
+        "hand_L": 16.755,
+        "fingers_L": -7.778,
+        "thigh_R": -4.712,
+        "shin_R": 22.107,
+        "foot_R": -14.235,
+        "thigh_L": -7.225,
+        "shin_L": 23.146,
+        "foot_L": -13.892,
+        "jaw": 1.21,
+        "hair_bandana": 1.192,
+        "vest_flap": -2.703
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.44,
+          8.25
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.075,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.884,
+        "spine_lower": 15.784,
+        "chest": 19.872,
+        "neck": 10.696,
+        "head": -22.32,
+        "shoulder_R": 3.796,
+        "upper_arm_R": -2.452,
+        "forearm_R": -9.764,
+        "hand_R": 17.594,
+        "fingers_R": 7.6,
+        "shoulder_L": -3.124,
+        "upper_arm_L": -55.416,
+        "forearm_L": -12.68,
+        "hand_L": 16.586,
+        "fingers_L": -7.632,
+        "thigh_R": -4.49,
+        "shin_R": 22.24,
+        "foot_R": -14.512,
+        "thigh_L": -7.37,
+        "shin_L": 23.312,
+        "foot_L": -13.832,
+        "jaw": 1.222,
+        "hair_bandana": 1.012,
+        "vest_flap": -2.828
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.72,
+          8.1
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.1,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.802,
+        "spine_lower": 15.984,
+        "chest": 20.133,
+        "neck": 10.834,
+        "head": -22.192,
+        "shoulder_R": 3.653,
+        "upper_arm_R": -2.769,
+        "forearm_R": -9.672,
+        "hand_R": 17.405,
+        "fingers_R": 7.434,
+        "shoulder_L": -3.211,
+        "upper_arm_L": -55.708,
+        "forearm_L": -12.548,
+        "hand_L": 16.392,
+        "fingers_L": -7.47,
+        "thigh_R": -4.223,
+        "shin_R": 22.427,
+        "foot_R": -14.882,
+        "thigh_L": -7.534,
+        "shin_L": 23.526,
+        "foot_L": -13.769,
+        "jaw": 1.239,
+        "hair_bandana": 0.817,
+        "vest_flap": -2.965
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.03,
+          7.92
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.125,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.704,
+        "spine_lower": 16.222,
+        "chest": 20.444,
+        "neck": 11.0,
+        "head": -22.037,
+        "shoulder_R": 3.481,
+        "upper_arm_R": -3.148,
+        "forearm_R": -9.574,
+        "hand_R": 17.196,
+        "fingers_R": 7.259,
+        "shoulder_L": -3.315,
+        "upper_arm_L": -56.056,
+        "forearm_L": -12.407,
+        "hand_L": 16.178,
+        "fingers_L": -7.296,
+        "thigh_R": -3.919,
+        "shin_R": 22.667,
+        "foot_R": -15.333,
+        "thigh_L": -7.711,
+        "shin_L": 23.778,
+        "foot_L": -13.704,
+        "jaw": 1.259,
+        "hair_bandana": 0.611,
+        "vest_flap": -3.111
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.36,
+          7.72
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.15,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.592,
+        "spine_lower": 16.492,
+        "chest": 20.796,
+        "neck": 11.188,
+        "head": -21.86,
+        "shoulder_R": 3.288,
+        "upper_arm_R": -3.576,
+        "forearm_R": -9.472,
+        "hand_R": 16.973,
+        "fingers_R": 7.08,
+        "shoulder_L": -3.432,
+        "upper_arm_L": -56.448,
+        "forearm_L": -12.26,
+        "hand_L": 15.949,
+        "fingers_L": -7.116,
+        "thigh_R": -3.581,
+        "shin_R": 22.96,
+        "foot_R": -15.856,
+        "thigh_L": -7.899,
+        "shin_L": 24.056,
+        "foot_L": -13.636,
+        "jaw": 1.283,
+        "hair_bandana": 0.396,
+        "vest_flap": -3.264
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.71,
+          7.5
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.175,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.47,
+        "spine_lower": 16.785,
+        "chest": 21.177,
+        "neck": 11.393,
+        "head": -21.665,
+        "shoulder_R": 3.078,
+        "upper_arm_R": -4.04,
+        "forearm_R": -9.366,
+        "hand_R": 16.739,
+        "fingers_R": 6.901,
+        "shoulder_L": -3.559,
+        "upper_arm_L": -56.873,
+        "forearm_L": -12.108,
+        "hand_L": 15.71,
+        "fingers_L": -6.934,
+        "thigh_R": -3.216,
+        "shin_R": 23.307,
+        "foot_R": -16.439,
+        "thigh_L": -8.094,
+        "shin_L": 24.35,
+        "foot_L": -13.567,
+        "jaw": 1.31,
+        "hair_bandana": 0.175,
+        "vest_flap": -3.421
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.07,
+          7.27
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.2,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.341,
+        "spine_lower": 17.093,
+        "chest": 21.576,
+        "neck": 11.609,
+        "head": -21.457,
+        "shoulder_R": 2.857,
+        "upper_arm_R": -4.527,
+        "forearm_R": -9.258,
+        "hand_R": 16.498,
+        "fingers_R": 6.726,
+        "shoulder_L": -3.692,
+        "upper_arm_L": -57.318,
+        "forearm_L": -11.954,
+        "hand_L": 15.465,
+        "fingers_L": -6.755,
+        "thigh_R": -2.829,
+        "shin_R": 23.707,
+        "foot_R": -17.072,
+        "thigh_L": -8.294,
+        "shin_L": 24.65,
+        "foot_L": -13.496,
+        "jaw": 1.34,
+        "hair_bandana": -0.05,
+        "vest_flap": -3.579
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.43,
+          7.04
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.225,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.208,
+        "spine_lower": 17.408,
+        "chest": 21.984,
+        "neck": 11.832,
+        "head": -21.24,
+        "shoulder_R": 2.632,
+        "upper_arm_R": -5.024,
+        "forearm_R": -9.148,
+        "hand_R": 16.255,
+        "fingers_R": 6.56,
+        "shoulder_L": -3.828,
+        "upper_arm_L": -57.772,
+        "forearm_L": -11.8,
+        "hand_L": 15.219,
+        "fingers_L": -6.584,
+        "thigh_R": -2.427,
+        "shin_R": 24.16,
+        "foot_R": -17.744,
+        "thigh_L": -8.493,
+        "shin_L": 24.944,
+        "foot_L": -13.424,
+        "jaw": 1.373,
+        "hair_bandana": -0.276,
+        "vest_flap": -3.736
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.79,
+          6.83
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.25,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.074,
+        "spine_lower": 17.722,
+        "chest": 22.389,
+        "neck": 12.056,
+        "head": -21.019,
+        "shoulder_R": 2.407,
+        "upper_arm_R": -5.519,
+        "forearm_R": -9.037,
+        "hand_R": 16.015,
+        "fingers_R": 6.407,
+        "shoulder_L": -3.963,
+        "upper_arm_L": -58.222,
+        "forearm_L": -11.648,
+        "hand_L": 14.978,
+        "fingers_L": -6.426,
+        "thigh_R": -2.015,
+        "shin_R": 24.667,
+        "foot_R": -18.444,
+        "thigh_L": -8.689,
+        "shin_L": 25.222,
+        "foot_L": -13.352,
+        "jaw": 1.407,
+        "hair_bandana": -0.5,
+        "vest_flap": -3.889
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.14,
+          6.62
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.275,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.942,
+        "spine_lower": 18.028,
+        "chest": 22.78,
+        "neck": 12.275,
+        "head": -20.797,
+        "shoulder_R": 2.189,
+        "upper_arm_R": -5.997,
+        "forearm_R": -8.926,
+        "hand_R": 15.781,
+        "fingers_R": 6.273,
+        "shoulder_L": -4.093,
+        "upper_arm_L": -58.657,
+        "forearm_L": -11.501,
+        "hand_L": 14.745,
+        "fingers_L": -6.286,
+        "thigh_R": -1.598,
+        "shin_R": 25.227,
+        "foot_R": -19.163,
+        "thigh_L": -8.878,
+        "shin_L": 25.474,
+        "foot_L": -13.28,
+        "jaw": 1.444,
+        "hair_bandana": -0.72,
+        "vest_flap": -4.035
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.47,
+          5.88
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.3,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.816,
+        "spine_lower": 18.316,
+        "chest": 23.148,
+        "neck": 12.484,
+        "head": -20.58,
+        "shoulder_R": 1.984,
+        "upper_arm_R": -6.448,
+        "forearm_R": -8.816,
+        "hand_R": 15.558,
+        "fingers_R": 6.16,
+        "shoulder_L": -4.216,
+        "upper_arm_L": -59.064,
+        "forearm_L": -11.36,
+        "hand_L": 14.526,
+        "fingers_L": -6.168,
+        "thigh_R": -1.182,
+        "shin_R": 25.84,
+        "foot_R": -19.888,
+        "thigh_L": -9.058,
+        "shin_L": 25.688,
+        "foot_L": -13.208,
+        "jaw": 1.482,
+        "hair_bandana": -0.932,
+        "vest_flap": -4.172
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.78,
+          5.13
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.325,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.698,
+        "spine_lower": 18.58,
+        "chest": 23.481,
+        "neck": 12.678,
+        "head": -20.372,
+        "shoulder_R": 1.797,
+        "upper_arm_R": -6.857,
+        "forearm_R": -8.708,
+        "hand_R": 15.351,
+        "fingers_R": 6.074,
+        "shoulder_L": -4.327,
+        "upper_arm_L": -59.432,
+        "forearm_L": -11.228,
+        "hand_L": 14.326,
+        "fingers_L": -6.078,
+        "thigh_R": -0.774,
+        "shin_R": 26.507,
+        "foot_R": -20.61,
+        "thigh_L": -9.223,
+        "shin_L": 25.854,
+        "foot_L": -13.137,
+        "jaw": 1.52,
+        "hair_bandana": -1.135,
+        "vest_flap": -4.297
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.06,
+          4.39
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.35,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.592,
+        "spine_lower": 18.81,
+        "chest": 23.768,
+        "neck": 12.852,
+        "head": -20.177,
+        "shoulder_R": 1.633,
+        "upper_arm_R": -7.212,
+        "forearm_R": -8.602,
+        "hand_R": 15.163,
+        "fingers_R": 6.019,
+        "shoulder_L": -4.423,
+        "upper_arm_L": -59.748,
+        "forearm_L": -11.107,
+        "hand_L": 14.149,
+        "fingers_L": -6.02,
+        "thigh_R": -0.378,
+        "shin_R": 27.227,
+        "foot_R": -21.317,
+        "thigh_L": -9.372,
+        "shin_L": 25.962,
+        "foot_L": -13.068,
+        "jaw": 1.56,
+        "hair_bandana": -1.325,
+        "vest_flap": -4.407
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.3,
+          3.65
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.375,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.5,
+        "spine_lower": 19.0,
+        "chest": 24.0,
+        "neck": 13.0,
+        "head": -20.0,
+        "shoulder_R": 1.5,
+        "upper_arm_R": -7.5,
+        "forearm_R": -8.5,
+        "hand_R": 15.0,
+        "fingers_R": 6.0,
+        "shoulder_L": -4.5,
+        "upper_arm_L": -60.0,
+        "forearm_L": -11.0,
+        "hand_L": 14.0,
+        "fingers_L": -6.0,
+        "thigh_R": 0.0,
+        "shin_R": 28.0,
+        "foot_R": -22.0,
+        "thigh_L": -9.5,
+        "shin_L": 26.0,
+        "foot_L": -13.0,
+        "jaw": 1.6,
+        "hair_bandana": -1.5,
+        "vest_flap": -4.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.5,
+          2.92
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.4,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.417,
+        "spine_lower": 19.159,
+        "chest": 24.189,
+        "neck": 13.131,
+        "head": -19.83,
+        "shoulder_R": 1.389,
+        "upper_arm_R": -7.735,
+        "forearm_R": -8.394,
+        "hand_R": 14.85,
+        "fingers_R": 6.033,
+        "shoulder_L": -4.564,
+        "upper_arm_L": -60.202,
+        "forearm_L": -10.9,
+        "hand_L": 13.871,
+        "fingers_L": -6.028,
+        "thigh_R": 0.396,
+        "shin_R": 28.905,
+        "foot_R": -22.734,
+        "thigh_L": -9.614,
+        "shin_L": 25.98,
+        "foot_L": -12.929,
+        "jaw": 1.643,
+        "hair_bandana": -1.671,
+        "vest_flap": -4.579
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.66,
+          2.18
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.425,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.336,
+        "spine_lower": 19.304,
+        "chest": 24.358,
+        "neck": 13.258,
+        "head": -19.655,
+        "shoulder_R": 1.288,
+        "upper_arm_R": -7.942,
+        "forearm_R": -8.277,
+        "hand_R": 14.702,
+        "fingers_R": 6.128,
+        "shoulder_L": -4.624,
+        "upper_arm_L": -60.375,
+        "forearm_L": -10.801,
+        "hand_L": 13.751,
+        "fingers_L": -6.107,
+        "thigh_R": 0.842,
+        "shin_R": 29.996,
+        "foot_R": -23.585,
+        "thigh_L": -9.724,
+        "shin_L": 25.922,
+        "foot_L": -12.851,
+        "jaw": 1.69,
+        "hair_bandana": -1.848,
+        "vest_flap": -4.649
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.81,
+          1.43
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.45,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.257,
+        "spine_lower": 19.436,
+        "chest": 24.508,
+        "neck": 13.38,
+        "head": -19.476,
+        "shoulder_R": 1.196,
+        "upper_arm_R": -8.124,
+        "forearm_R": -8.152,
+        "hand_R": 14.556,
+        "fingers_R": 6.276,
+        "shoulder_L": -4.68,
+        "upper_arm_L": -60.524,
+        "forearm_L": -10.704,
+        "hand_L": 13.64,
+        "fingers_L": -6.232,
+        "thigh_R": 1.328,
+        "shin_R": 31.242,
+        "foot_R": -24.528,
+        "thigh_L": -9.828,
+        "shin_L": 25.832,
+        "foot_L": -12.768,
+        "jaw": 1.741,
+        "hair_bandana": -2.028,
+        "vest_flap": -4.712
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.94,
+          0.73
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.475,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.179,
+        "spine_lower": 19.556,
+        "chest": 24.641,
+        "neck": 13.498,
+        "head": -19.294,
+        "shoulder_R": 1.113,
+        "upper_arm_R": -8.284,
+        "forearm_R": -8.022,
+        "hand_R": 14.414,
+        "fingers_R": 6.471,
+        "shoulder_L": -4.731,
+        "upper_arm_L": -60.651,
+        "forearm_L": -10.609,
+        "hand_L": 13.538,
+        "fingers_L": -6.396,
+        "thigh_R": 1.841,
+        "shin_R": 32.607,
+        "foot_R": -25.539,
+        "thigh_L": -9.926,
+        "shin_L": 25.714,
+        "foot_L": -12.681,
+        "jaw": 1.795,
+        "hair_bandana": -2.209,
+        "vest_flap": -4.767
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.05,
+          0.13
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.5,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.104,
+        "spine_lower": 19.667,
+        "chest": 24.759,
+        "neck": 13.611,
+        "head": -19.111,
+        "shoulder_R": 1.037,
+        "upper_arm_R": -8.426,
+        "forearm_R": -7.889,
+        "hand_R": 14.278,
+        "fingers_R": 6.704,
+        "shoulder_L": -4.778,
+        "upper_arm_L": -60.759,
+        "forearm_L": -10.519,
+        "hand_L": 13.444,
+        "fingers_L": -6.593,
+        "thigh_R": 2.37,
+        "shin_R": 34.059,
+        "foot_R": -26.593,
+        "thigh_L": -10.019,
+        "shin_L": 25.574,
+        "foot_L": -12.593,
+        "jaw": 1.852,
+        "hair_bandana": -2.389,
+        "vest_flap": -4.815
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.14,
+          -0.32
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.525,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.03,
+        "spine_lower": 19.768,
+        "chest": 24.864,
+        "neck": 13.72,
+        "head": -18.928,
+        "shoulder_R": 0.968,
+        "upper_arm_R": -8.552,
+        "forearm_R": -7.756,
+        "hand_R": 14.148,
+        "fingers_R": 6.968,
+        "shoulder_L": -4.82,
+        "upper_arm_L": -60.852,
+        "forearm_L": -10.432,
+        "hand_L": 13.36,
+        "fingers_L": -6.816,
+        "thigh_R": 2.904,
+        "shin_R": 35.565,
+        "foot_R": -27.664,
+        "thigh_L": -10.104,
+        "shin_L": 25.416,
+        "foot_L": -12.504,
+        "jaw": 1.91,
+        "hair_bandana": -2.564,
+        "vest_flap": -4.856
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.23,
+          -0.62
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.55,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.041,
+        "spine_lower": 19.862,
+        "chest": 24.957,
+        "neck": 13.824,
+        "head": -18.746,
+        "shoulder_R": 0.905,
+        "upper_arm_R": -8.666,
+        "forearm_R": -7.626,
+        "hand_R": 14.026,
+        "fingers_R": 7.256,
+        "shoulder_L": -4.858,
+        "upper_arm_L": -60.932,
+        "forearm_L": -10.351,
+        "hand_L": 13.284,
+        "fingers_L": -7.06,
+        "thigh_R": 3.431,
+        "shin_R": 37.09,
+        "foot_R": -28.728,
+        "thigh_L": -10.182,
+        "shin_L": 25.245,
+        "foot_L": -12.417,
+        "jaw": 1.97,
+        "hair_bandana": -2.732,
+        "vest_flap": -4.891
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.3,
+          -0.75
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.575,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.109,
+        "spine_lower": 19.949,
+        "chest": 25.041,
+        "neck": 13.924,
+        "head": -18.567,
+        "shoulder_R": 0.846,
+        "upper_arm_R": -8.77,
+        "forearm_R": -7.501,
+        "hand_R": 13.914,
+        "fingers_R": 7.56,
+        "shoulder_L": -4.891,
+        "upper_arm_L": -61.003,
+        "forearm_L": -10.276,
+        "hand_L": 13.218,
+        "fingers_L": -7.318,
+        "thigh_R": 3.938,
+        "shin_R": 38.602,
+        "foot_R": -29.761,
+        "thigh_L": -10.253,
+        "shin_L": 25.066,
+        "foot_L": -12.334,
+        "jaw": 2.03,
+        "hair_bandana": -2.89,
+        "vest_flap": -4.92
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.35,
+          -0.71
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.6,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.174,
+        "spine_lower": 20.032,
+        "chest": 25.116,
+        "neck": 14.02,
+        "head": -18.392,
+        "shoulder_R": 0.792,
+        "upper_arm_R": -8.868,
+        "forearm_R": -7.384,
+        "hand_R": 13.812,
+        "fingers_R": 7.872,
+        "shoulder_L": -4.92,
+        "upper_arm_L": -61.068,
+        "forearm_L": -10.208,
+        "hand_L": 13.16,
+        "fingers_L": -7.584,
+        "thigh_R": 4.416,
+        "shin_R": 40.067,
+        "foot_R": -30.736,
+        "thigh_L": -10.316,
+        "shin_L": 24.884,
+        "foot_L": -12.256,
+        "jaw": 2.09,
+        "hair_bandana": -3.036,
+        "vest_flap": -4.944
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.4,
+          -0.54
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.625,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.237,
+        "spine_lower": 20.111,
+        "chest": 25.185,
+        "neck": 14.111,
+        "head": -18.222,
+        "shoulder_R": 0.741,
+        "upper_arm_R": -8.963,
+        "forearm_R": -7.278,
+        "hand_R": 13.722,
+        "fingers_R": 8.185,
+        "shoulder_L": -4.944,
+        "upper_arm_L": -61.13,
+        "forearm_L": -10.148,
+        "hand_L": 13.111,
+        "fingers_L": -7.852,
+        "thigh_R": 4.852,
+        "shin_R": 41.452,
+        "foot_R": -31.63,
+        "thigh_L": -10.37,
+        "shin_L": 24.704,
+        "foot_L": -12.185,
+        "jaw": 2.148,
+        "hair_bandana": -3.167,
+        "vest_flap": -4.963
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.43,
+          -0.26
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.65,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.297,
+        "spine_lower": 20.188,
+        "chest": 25.25,
+        "neck": 14.198,
+        "head": -18.059,
+        "shoulder_R": 0.692,
+        "upper_arm_R": -9.058,
+        "forearm_R": -7.185,
+        "hand_R": 13.646,
+        "fingers_R": 8.492,
+        "shoulder_L": -4.964,
+        "upper_arm_L": -61.191,
+        "forearm_L": -10.097,
+        "hand_L": 13.071,
+        "fingers_L": -8.115,
+        "thigh_R": 5.234,
+        "shin_R": 42.723,
+        "foot_R": -32.417,
+        "thigh_L": -10.416,
+        "shin_L": 24.53,
+        "foot_L": -12.123,
+        "jaw": 2.205,
+        "hair_bandana": -3.28,
+        "vest_flap": -4.977
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.46,
+          0.08
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.675,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.353,
+        "spine_lower": 20.264,
+        "chest": 25.312,
+        "neck": 14.28,
+        "head": -17.904,
+        "shoulder_R": 0.644,
+        "upper_arm_R": -9.156,
+        "forearm_R": -7.108,
+        "hand_R": 13.584,
+        "fingers_R": 8.784,
+        "shoulder_L": -4.98,
+        "upper_arm_L": -61.256,
+        "forearm_L": -10.056,
+        "hand_L": 13.04,
+        "fingers_L": -8.368,
+        "thigh_R": 5.552,
+        "shin_R": 43.846,
+        "foot_R": -33.072,
+        "thigh_L": -10.452,
+        "shin_L": 24.368,
+        "foot_L": -12.072,
+        "jaw": 2.259,
+        "hair_bandana": -3.372,
+        "vest_flap": -4.988
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.48,
+          0.42
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.7,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.406,
+        "spine_lower": 20.34,
+        "chest": 25.373,
+        "neck": 14.358,
+        "head": -17.758,
+        "shoulder_R": 0.597,
+        "upper_arm_R": -9.26,
+        "forearm_R": -7.05,
+        "hand_R": 13.538,
+        "fingers_R": 9.055,
+        "shoulder_L": -4.991,
+        "upper_arm_L": -61.327,
+        "forearm_L": -10.025,
+        "hand_L": 13.018,
+        "fingers_L": -8.604,
+        "thigh_R": 5.793,
+        "shin_R": 44.789,
+        "foot_R": -33.571,
+        "thigh_L": -10.478,
+        "shin_L": 24.222,
+        "foot_L": -12.033,
+        "jaw": 2.31,
+        "hair_bandana": -3.441,
+        "vest_flap": -4.995
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.49,
+          0.7
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.725,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.455,
+        "spine_lower": 20.419,
+        "chest": 25.435,
+        "neck": 14.431,
+        "head": -17.623,
+        "shoulder_R": 0.549,
+        "upper_arm_R": -9.374,
+        "forearm_R": -7.013,
+        "hand_R": 13.51,
+        "fingers_R": 9.296,
+        "shoulder_L": -4.998,
+        "upper_arm_L": -61.407,
+        "forearm_L": -10.007,
+        "hand_L": 13.004,
+        "fingers_L": -8.817,
+        "thigh_R": 5.946,
+        "shin_R": 45.518,
+        "foot_R": -33.889,
+        "thigh_L": -10.495,
+        "shin_L": 24.098,
+        "foot_L": -12.009,
+        "jaw": 2.357,
+        "hair_bandana": -3.485,
+        "vest_flap": -4.999
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.5,
+          0.85
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.75,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.5,
+        "spine_lower": 20.5,
+        "chest": 25.5,
+        "neck": 14.5,
+        "head": -17.5,
+        "shoulder_R": 0.5,
+        "upper_arm_R": -9.5,
+        "forearm_R": -7.0,
+        "hand_R": 13.5,
+        "fingers_R": 9.5,
+        "shoulder_L": -5.0,
+        "upper_arm_L": -61.5,
+        "forearm_L": -10.0,
+        "hand_L": 13.0,
+        "fingers_L": -9.0,
+        "thigh_R": 6.0,
+        "shin_R": 46.0,
+        "foot_R": -34.0,
+        "thigh_L": -10.5,
+        "shin_L": 24.0,
+        "foot_L": -12.0,
+        "jaw": 2.4,
+        "hair_bandana": -3.5,
+        "vest_flap": -5.0
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.5,
+          0.83
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.775,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.542,
+        "spine_lower": 20.585,
+        "chest": 25.564,
+        "neck": 14.564,
+        "head": -17.391,
+        "shoulder_R": 0.45,
+        "upper_arm_R": -9.635,
+        "forearm_R": -7.001,
+        "hand_R": 13.517,
+        "fingers_R": 9.678,
+        "shoulder_L": -4.997,
+        "upper_arm_L": -61.602,
+        "forearm_L": -10.01,
+        "hand_L": 13.018,
+        "fingers_L": -9.164,
+        "thigh_R": 5.886,
+        "shin_R": 46.327,
+        "foot_R": -33.992,
+        "thigh_L": -10.465,
+        "shin_L": 23.923,
+        "foot_L": -12.028,
+        "jaw": 2.44,
+        "hair_bandana": -3.495,
+        "vest_flap": -4.989
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.47,
+          0.77
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.8,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.58,
+        "spine_lower": 20.674,
+        "chest": 25.624,
+        "neck": 14.624,
+        "head": -17.295,
+        "shoulder_R": 0.401,
+        "upper_arm_R": -9.774,
+        "forearm_R": -7.004,
+        "hand_R": 13.568,
+        "fingers_R": 9.846,
+        "shoulder_L": -4.987,
+        "upper_arm_L": -61.708,
+        "forearm_L": -10.038,
+        "hand_L": 13.071,
+        "fingers_L": -9.324,
+        "thigh_R": 5.56,
+        "shin_R": 46.618,
+        "foot_R": -33.966,
+        "thigh_L": -10.364,
+        "shin_L": 23.858,
+        "foot_L": -12.11,
+        "jaw": 2.48,
+        "hair_bandana": -3.481,
+        "vest_flap": -4.958
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.38,
+          0.82
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.825,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.614,
+        "spine_lower": 20.764,
+        "chest": 25.68,
+        "neck": 14.68,
+        "head": -17.212,
+        "shoulder_R": 0.352,
+        "upper_arm_R": -9.916,
+        "forearm_R": -7.01,
+        "hand_R": 13.648,
+        "fingers_R": 10.004,
+        "shoulder_L": -4.972,
+        "upper_arm_L": -61.816,
+        "forearm_L": -10.084,
+        "hand_L": 13.156,
+        "fingers_L": -9.48,
+        "thigh_R": 5.044,
+        "shin_R": 46.874,
+        "foot_R": -33.917,
+        "thigh_L": -10.2,
+        "shin_L": 23.804,
+        "foot_L": -12.24,
+        "jaw": 2.518,
+        "hair_bandana": -3.456,
+        "vest_flap": -4.908
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.24,
+          0.98
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.85,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.646,
+        "spine_lower": 20.855,
+        "chest": 25.731,
+        "neck": 14.731,
+        "head": -17.139,
+        "shoulder_R": 0.305,
+        "upper_arm_R": -10.059,
+        "forearm_R": -7.02,
+        "hand_R": 13.756,
+        "fingers_R": 10.154,
+        "shoulder_L": -4.951,
+        "upper_arm_L": -61.926,
+        "forearm_L": -10.146,
+        "hand_L": 13.269,
+        "fingers_L": -9.631,
+        "thigh_R": 4.362,
+        "shin_R": 47.097,
+        "foot_R": -33.841,
+        "thigh_L": -9.979,
+        "shin_L": 23.759,
+        "foot_L": -12.415,
+        "jaw": 2.556,
+        "hair_bandana": -3.419,
+        "vest_flap": -4.841
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.06,
+          1.22
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.875,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.674,
+        "spine_lower": 20.944,
+        "chest": 25.778,
+        "neck": 14.778,
+        "head": -17.074,
+        "shoulder_R": 0.259,
+        "upper_arm_R": -10.204,
+        "forearm_R": -7.033,
+        "hand_R": 13.889,
+        "fingers_R": 10.296,
+        "shoulder_L": -4.926,
+        "upper_arm_L": -62.037,
+        "forearm_L": -10.222,
+        "hand_L": 13.407,
+        "fingers_L": -9.778,
+        "thigh_R": 3.537,
+        "shin_R": 47.289,
+        "foot_R": -33.733,
+        "thigh_L": -9.704,
+        "shin_L": 23.722,
+        "foot_L": -12.63,
+        "jaw": 2.593,
+        "hair_bandana": -3.37,
+        "vest_flap": -4.759
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.85,
+          1.56
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.9,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.699,
+        "spine_lower": 21.032,
+        "chest": 25.82,
+        "neck": 14.82,
+        "head": -17.016,
+        "shoulder_R": 0.216,
+        "upper_arm_R": -10.348,
+        "forearm_R": -7.051,
+        "hand_R": 14.044,
+        "fingers_R": 10.432,
+        "shoulder_L": -4.896,
+        "upper_arm_L": -62.148,
+        "forearm_L": -10.312,
+        "hand_L": 13.568,
+        "fingers_L": -9.92,
+        "thigh_R": 2.592,
+        "shin_R": 47.453,
+        "foot_R": -33.59,
+        "thigh_L": -9.38,
+        "shin_L": 23.692,
+        "foot_L": -12.88,
+        "jaw": 2.627,
+        "hair_bandana": -3.308,
+        "vest_flap": -4.664
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.62,
+          1.99
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.925,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.721,
+        "spine_lower": 21.116,
+        "chest": 25.858,
+        "neck": 14.858,
+        "head": -16.963,
+        "shoulder_R": 0.175,
+        "upper_arm_R": -10.491,
+        "forearm_R": -7.074,
+        "hand_R": 14.219,
+        "fingers_R": 10.562,
+        "shoulder_L": -4.862,
+        "upper_arm_L": -62.258,
+        "forearm_L": -10.414,
+        "hand_L": 13.748,
+        "fingers_L": -10.058,
+        "thigh_R": 1.55,
+        "shin_R": 47.59,
+        "foot_R": -33.408,
+        "thigh_L": -9.012,
+        "shin_L": 23.667,
+        "foot_L": -13.161,
+        "jaw": 2.66,
+        "hair_bandana": -3.231,
+        "vest_flap": -4.557
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.37,
+          2.53
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.95,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.74,
+        "spine_lower": 21.195,
+        "chest": 25.891,
+        "neck": 14.891,
+        "head": -16.913,
+        "shoulder_R": 0.138,
+        "upper_arm_R": -10.633,
+        "forearm_R": -7.102,
+        "hand_R": 14.41,
+        "fingers_R": 10.687,
+        "shoulder_L": -4.825,
+        "upper_arm_L": -62.366,
+        "forearm_L": -10.526,
+        "hand_L": 13.943,
+        "fingers_L": -10.191,
+        "thigh_R": 0.434,
+        "shin_R": 47.704,
+        "foot_R": -33.181,
+        "thigh_L": -8.604,
+        "shin_L": 23.646,
+        "foot_L": -13.47,
+        "jaw": 2.69,
+        "hair_bandana": -3.14,
+        "vest_flap": -4.441
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.13,
+          3.15
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 0.975,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.757,
+        "spine_lower": 21.268,
+        "chest": 25.92,
+        "neck": 14.92,
+        "head": -16.864,
+        "shoulder_R": 0.104,
+        "upper_arm_R": -10.772,
+        "forearm_R": -7.137,
+        "hand_R": 14.616,
+        "fingers_R": 10.808,
+        "shoulder_L": -4.784,
+        "upper_arm_L": -62.472,
+        "forearm_L": -10.648,
+        "hand_L": 14.152,
+        "fingers_L": -10.32,
+        "thigh_R": -0.732,
+        "shin_R": 47.795,
+        "foot_R": -32.906,
+        "thigh_L": -8.16,
+        "shin_L": 23.628,
+        "foot_L": -13.8,
+        "jaw": 2.717,
+        "hair_bandana": -3.032,
+        "vest_flap": -4.316
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.88,
+          3.85
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.0,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.77,
+        "spine_lower": 21.333,
+        "chest": 25.944,
+        "neck": 14.944,
+        "head": -16.815,
+        "shoulder_R": 0.074,
+        "upper_arm_R": -10.907,
+        "forearm_R": -7.178,
+        "hand_R": 14.833,
+        "fingers_R": 10.926,
+        "shoulder_L": -4.741,
+        "upper_arm_L": -62.574,
+        "forearm_L": -10.778,
+        "hand_L": 14.37,
+        "fingers_L": -10.444,
+        "thigh_R": -1.926,
+        "shin_R": 47.867,
+        "foot_R": -32.578,
+        "thigh_L": -7.685,
+        "shin_L": 23.611,
+        "foot_L": -14.148,
+        "jaw": 2.741,
+        "hair_bandana": -2.907,
+        "vest_flap": -4.185
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.65,
+          4.61
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.025,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.781,
+        "spine_lower": 21.39,
+        "chest": 25.964,
+        "neck": 14.964,
+        "head": -16.763,
+        "shoulder_R": 0.049,
+        "upper_arm_R": -11.038,
+        "forearm_R": -7.226,
+        "hand_R": 15.06,
+        "fingers_R": 11.042,
+        "shoulder_L": -4.695,
+        "upper_arm_L": -62.672,
+        "forearm_L": -10.914,
+        "hand_L": 14.595,
+        "fingers_L": -10.564,
+        "thigh_R": -3.124,
+        "shin_R": 47.92,
+        "foot_R": -32.193,
+        "thigh_L": -7.184,
+        "shin_L": 23.594,
+        "foot_L": -14.51,
+        "jaw": 2.761,
+        "hair_bandana": -2.765,
+        "vest_flap": -4.05
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.44,
+          5.38
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.05,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.79,
+        "spine_lower": 21.436,
+        "chest": 25.98,
+        "neck": 14.98,
+        "head": -16.708,
+        "shoulder_R": 0.028,
+        "upper_arm_R": -11.164,
+        "forearm_R": -7.282,
+        "hand_R": 15.292,
+        "fingers_R": 11.156,
+        "shoulder_L": -4.648,
+        "upper_arm_L": -62.764,
+        "forearm_L": -11.056,
+        "hand_L": 14.824,
+        "fingers_L": -10.68,
+        "thigh_R": -4.304,
+        "shin_R": 47.958,
+        "foot_R": -31.747,
+        "thigh_L": -6.66,
+        "shin_L": 23.576,
+        "foot_L": -14.88,
+        "jaw": 2.778,
+        "hair_bandana": -2.604,
+        "vest_flap": -3.912
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.26,
+          6.13
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.075,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.795,
+        "spine_lower": 21.471,
+        "chest": 25.991,
+        "neck": 14.991,
+        "head": -16.647,
+        "shoulder_R": 0.013,
+        "upper_arm_R": -11.283,
+        "forearm_R": -7.346,
+        "hand_R": 15.528,
+        "fingers_R": 11.27,
+        "shoulder_L": -4.599,
+        "upper_arm_L": -62.85,
+        "forearm_L": -11.202,
+        "hand_L": 15.053,
+        "fingers_L": -10.791,
+        "thigh_R": -5.442,
+        "shin_R": 47.983,
+        "foot_R": -31.236,
+        "thigh_L": -6.119,
+        "shin_L": 23.555,
+        "foot_L": -15.255,
+        "jaw": 2.79,
+        "hair_bandana": -2.423,
+        "vest_flap": -3.773
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.12,
+          6.79
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.1,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.799,
+        "spine_lower": 21.492,
+        "chest": 25.998,
+        "neck": 14.998,
+        "head": -16.578,
+        "shoulder_R": 0.003,
+        "upper_arm_R": -11.396,
+        "forearm_R": -7.418,
+        "hand_R": 15.765,
+        "fingers_R": 11.384,
+        "shoulder_L": -4.55,
+        "upper_arm_L": -62.929,
+        "forearm_L": -11.35,
+        "hand_L": 15.279,
+        "fingers_L": -10.898,
+        "thigh_R": -6.515,
+        "shin_R": 47.996,
+        "foot_R": -30.655,
+        "thigh_L": -5.564,
+        "shin_L": 23.53,
+        "foot_L": -15.63,
+        "jaw": 2.797,
+        "hair_bandana": -2.222,
+        "vest_flap": -3.635
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.03,
+          7.31
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.125,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.8,
+        "spine_lower": 21.5,
+        "chest": 26.0,
+        "neck": 15.0,
+        "head": -16.5,
+        "shoulder_R": 0.0,
+        "upper_arm_R": -11.5,
+        "forearm_R": -7.5,
+        "hand_R": 16.0,
+        "fingers_R": 11.5,
+        "shoulder_L": -4.5,
+        "upper_arm_L": -63.0,
+        "forearm_L": -11.5,
+        "hand_L": 15.5,
+        "fingers_L": -11.0,
+        "thigh_R": -7.5,
+        "shin_R": 48.0,
+        "foot_R": -30.0,
+        "thigh_L": -5.0,
+        "shin_L": 23.5,
+        "foot_L": -16.0,
+        "jaw": 2.8,
+        "hair_bandana": -2.0,
+        "vest_flap": -3.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.0,
+          7.61
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.15,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.778,
+        "spine_lower": 21.484,
+        "chest": 25.98,
+        "neck": 14.989,
+        "head": -16.408,
+        "shoulder_R": 0.01,
+        "upper_arm_R": -11.6,
+        "forearm_R": -7.62,
+        "hand_R": 16.261,
+        "fingers_R": 11.621,
+        "shoulder_L": -4.448,
+        "upper_arm_L": -63.064,
+        "forearm_L": -11.669,
+        "hand_L": 15.74,
+        "fingers_L": -11.1,
+        "thigh_R": -8.498,
+        "shin_R": 47.72,
+        "foot_R": -29.065,
+        "thigh_L": -4.395,
+        "shin_L": 23.465,
+        "foot_L": -16.409,
+        "jaw": 2.795,
+        "hair_bandana": -1.727,
+        "vest_flap": -3.352
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.07,
+          7.72
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.175,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.714,
+        "spine_lower": 21.437,
+        "chest": 25.921,
+        "neck": 14.958,
+        "head": -16.302,
+        "shoulder_R": 0.038,
+        "upper_arm_R": -11.699,
+        "forearm_R": -7.8,
+        "hand_R": 16.569,
+        "fingers_R": 11.748,
+        "shoulder_L": -4.392,
+        "upper_arm_L": -63.124,
+        "forearm_L": -11.871,
+        "hand_L": 16.02,
+        "fingers_L": -11.199,
+        "thigh_R": -9.607,
+        "shin_R": 46.931,
+        "foot_R": -27.695,
+        "thigh_L": -3.721,
+        "shin_L": 23.426,
+        "foot_L": -16.891,
+        "jaw": 2.782,
+        "hair_bandana": -1.382,
+        "vest_flap": -3.178
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.27,
+          7.83
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.2,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.614,
+        "spine_lower": 21.364,
+        "chest": 25.828,
+        "neck": 14.908,
+        "head": -16.184,
+        "shoulder_R": 0.084,
+        "upper_arm_R": -11.796,
+        "forearm_R": -8.03,
+        "hand_R": 16.916,
+        "fingers_R": 11.88,
+        "shoulder_L": -4.332,
+        "upper_arm_L": -63.18,
+        "forearm_L": -12.1,
+        "hand_L": 16.332,
+        "fingers_L": -11.296,
+        "thigh_R": -10.8,
+        "shin_R": 45.712,
+        "foot_R": -25.965,
+        "thigh_L": -2.988,
+        "shin_L": 23.384,
+        "foot_L": -17.432,
+        "jaw": 2.76,
+        "hair_bandana": -0.98,
+        "vest_flap": -2.984
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.57,
+          8.06
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.225,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.483,
+        "spine_lower": 21.267,
+        "chest": 25.705,
+        "neck": 14.841,
+        "head": -16.058,
+        "shoulder_R": 0.146,
+        "upper_arm_R": -11.891,
+        "forearm_R": -8.3,
+        "hand_R": 17.291,
+        "fingers_R": 12.014,
+        "shoulder_L": -4.269,
+        "upper_arm_L": -63.231,
+        "forearm_L": -12.349,
+        "hand_L": 16.668,
+        "fingers_L": -11.391,
+        "thigh_R": -12.051,
+        "shin_R": 44.141,
+        "foot_R": -23.948,
+        "thigh_L": -2.207,
+        "shin_L": 23.341,
+        "foot_L": -18.017,
+        "jaw": 2.731,
+        "hair_bandana": -0.533,
+        "vest_flap": -2.775
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.96,
+          8.55
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.25,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.326,
+        "spine_lower": 21.148,
+        "chest": 25.556,
+        "neck": 14.759,
+        "head": -15.926,
+        "shoulder_R": 0.222,
+        "upper_arm_R": -11.981,
+        "forearm_R": -8.6,
+        "hand_R": 17.685,
+        "fingers_R": 12.148,
+        "shoulder_L": -4.204,
+        "upper_arm_L": -63.278,
+        "forearm_L": -12.611,
+        "hand_L": 17.019,
+        "fingers_L": -11.481,
+        "thigh_R": -13.333,
+        "shin_R": 42.296,
+        "foot_R": -21.719,
+        "thigh_L": -1.389,
+        "shin_L": 23.296,
+        "foot_L": -18.63,
+        "jaw": 2.696,
+        "hair_bandana": -0.056,
+        "vest_flap": -2.556
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.43,
+          9.43
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.275,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": 0.149,
+        "spine_lower": 21.012,
+        "chest": 25.384,
+        "neck": 14.664,
+        "head": -15.792,
+        "shoulder_R": 0.312,
+        "upper_arm_R": -12.068,
+        "forearm_R": -8.919,
+        "hand_R": 18.088,
+        "fingers_R": 12.28,
+        "shoulder_L": -4.136,
+        "upper_arm_L": -63.32,
+        "forearm_L": -12.88,
+        "hand_L": 17.376,
+        "fingers_L": -11.568,
+        "thigh_R": -14.62,
+        "shin_R": 40.256,
+        "foot_R": -19.35,
+        "thigh_L": -0.544,
+        "shin_L": 23.252,
+        "foot_L": -19.256,
+        "jaw": 2.656,
+        "hair_bandana": 0.44,
+        "vest_flap": -2.332
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.94,
+          10.78
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.3,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.044,
+        "spine_lower": 20.861,
+        "chest": 25.194,
+        "neck": 14.557,
+        "head": -15.659,
+        "shoulder_R": 0.414,
+        "upper_arm_R": -12.149,
+        "forearm_R": -9.248,
+        "hand_R": 18.49,
+        "fingers_R": 12.407,
+        "shoulder_L": -4.067,
+        "upper_arm_L": -63.358,
+        "forearm_L": -13.149,
+        "hand_L": 17.732,
+        "fingers_L": -11.649,
+        "thigh_R": -15.884,
+        "shin_R": 38.098,
+        "foot_R": -16.918,
+        "thigh_L": 0.317,
+        "shin_L": 23.209,
+        "foot_L": -19.881,
+        "jaw": 2.611,
+        "hair_bandana": 0.94,
+        "vest_flap": -2.109
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.48,
+          12.65
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.325,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.246,
+        "spine_lower": 20.699,
+        "chest": 24.99,
+        "neck": 14.441,
+        "head": -15.53,
+        "shoulder_R": 0.526,
+        "upper_arm_R": -12.224,
+        "forearm_R": -9.576,
+        "hand_R": 18.881,
+        "fingers_R": 12.528,
+        "shoulder_L": -3.996,
+        "upper_arm_L": -63.391,
+        "forearm_L": -13.411,
+        "hand_L": 18.077,
+        "fingers_L": -11.724,
+        "thigh_R": -17.1,
+        "shin_R": 35.902,
+        "foot_R": -14.494,
+        "thigh_L": 1.183,
+        "shin_L": 23.167,
+        "foot_L": -20.488,
+        "jaw": 2.563,
+        "hair_bandana": 1.431,
+        "vest_flap": -1.893
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -6.02,
+          15.02
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.35,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.453,
+        "spine_lower": 20.528,
+        "chest": 24.776,
+        "neck": 14.316,
+        "head": -15.408,
+        "shoulder_R": 0.648,
+        "upper_arm_R": -12.292,
+        "forearm_R": -9.893,
+        "hand_R": 19.252,
+        "fingers_R": 12.64,
+        "shoulder_L": -3.924,
+        "upper_arm_L": -63.42,
+        "forearm_L": -13.66,
+        "hand_L": 18.404,
+        "fingers_L": -11.792,
+        "thigh_R": -18.24,
+        "shin_R": 33.744,
+        "foot_R": -12.154,
+        "thigh_L": 2.044,
+        "shin_L": 23.128,
+        "foot_L": -21.064,
+        "jaw": 2.512,
+        "hair_bandana": 1.9,
+        "vest_flap": -1.688
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -6.56,
+          16.48
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.375,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.659,
+        "spine_lower": 20.352,
+        "chest": 24.556,
+        "neck": 14.185,
+        "head": -15.296,
+        "shoulder_R": 0.778,
+        "upper_arm_R": -12.352,
+        "forearm_R": -10.189,
+        "hand_R": 19.593,
+        "fingers_R": 12.741,
+        "shoulder_L": -3.852,
+        "upper_arm_L": -63.444,
+        "forearm_L": -13.889,
+        "hand_L": 18.704,
+        "fingers_L": -11.852,
+        "thigh_R": -19.278,
+        "shin_R": 31.704,
+        "foot_R": -9.97,
+        "thigh_L": 2.889,
+        "shin_L": 23.093,
+        "foot_L": -21.593,
+        "jaw": 2.459,
+        "hair_bandana": 2.333,
+        "vest_flap": -1.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.07,
+          17.16
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.4,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.86,
+        "spine_lower": 20.173,
+        "chest": 24.333,
+        "neck": 14.05,
+        "head": -15.198,
+        "shoulder_R": 0.914,
+        "upper_arm_R": -12.403,
+        "forearm_R": -10.454,
+        "hand_R": 19.893,
+        "fingers_R": 12.828,
+        "shoulder_L": -3.78,
+        "upper_arm_L": -63.464,
+        "forearm_L": -14.091,
+        "hand_L": 18.968,
+        "fingers_L": -11.903,
+        "thigh_R": -20.187,
+        "shin_R": 29.859,
+        "foot_R": -8.018,
+        "thigh_L": 3.707,
+        "shin_L": 23.062,
+        "foot_L": -22.059,
+        "jaw": 2.406,
+        "hair_bandana": 2.718,
+        "vest_flap": -1.334
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.54,
+          17.76
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.425,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.05,
+        "spine_lower": 19.996,
+        "chest": 24.112,
+        "neck": 13.912,
+        "head": -15.116,
+        "shoulder_R": 1.056,
+        "upper_arm_R": -12.444,
+        "forearm_R": -10.678,
+        "hand_R": 20.144,
+        "fingers_R": 12.9,
+        "shoulder_L": -3.708,
+        "upper_arm_L": -63.48,
+        "forearm_L": -14.26,
+        "hand_L": 19.188,
+        "fingers_L": -11.944,
+        "thigh_R": -20.94,
+        "shin_R": 28.288,
+        "foot_R": -6.371,
+        "thigh_L": 4.488,
+        "shin_L": 23.036,
+        "foot_L": -22.448,
+        "jaw": 2.352,
+        "hair_bandana": 3.04,
+        "vest_flap": -1.196
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.93,
+          18.26
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.45,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.223,
+        "spine_lower": 19.823,
+        "chest": 23.897,
+        "neck": 13.773,
+        "head": -15.054,
+        "shoulder_R": 1.202,
+        "upper_arm_R": -12.475,
+        "forearm_R": -10.85,
+        "hand_R": 20.335,
+        "fingers_R": 12.954,
+        "shoulder_L": -3.637,
+        "upper_arm_L": -63.491,
+        "forearm_L": -14.389,
+        "hand_L": 19.356,
+        "fingers_L": -11.975,
+        "thigh_R": -21.511,
+        "shin_R": 27.069,
+        "foot_R": -5.103,
+        "thigh_L": 5.221,
+        "shin_L": 23.017,
+        "foot_L": -22.745,
+        "jaw": 2.299,
+        "hair_bandana": 3.287,
+        "vest_flap": -1.091
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.23,
+          18.62
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.475,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.375,
+        "spine_lower": 19.656,
+        "chest": 23.692,
+        "neck": 13.635,
+        "head": -15.014,
+        "shoulder_R": 1.35,
+        "upper_arm_R": -12.493,
+        "forearm_R": -10.961,
+        "hand_R": 20.457,
+        "fingers_R": 12.988,
+        "shoulder_L": -3.568,
+        "upper_arm_L": -63.498,
+        "forearm_L": -14.471,
+        "hand_L": 19.463,
+        "fingers_L": -11.993,
+        "thigh_R": -21.873,
+        "shin_R": 26.28,
+        "foot_R": -4.288,
+        "thigh_L": 5.895,
+        "shin_L": 23.004,
+        "foot_L": -22.934,
+        "jaw": 2.248,
+        "hair_bandana": 3.444,
+        "vest_flap": -1.024
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.43,
+          18.83
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.5,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.5,
+        "spine_lower": 19.5,
+        "chest": 23.5,
+        "neck": 13.5,
+        "head": -15.0,
+        "shoulder_R": 1.5,
+        "upper_arm_R": -12.5,
+        "forearm_R": -11.0,
+        "hand_R": 20.5,
+        "fingers_R": 13.0,
+        "shoulder_L": -3.5,
+        "upper_arm_L": -63.5,
+        "forearm_L": -14.5,
+        "hand_L": 19.5,
+        "fingers_L": -12.0,
+        "thigh_R": -22.0,
+        "shin_R": 26.0,
+        "foot_R": -4.0,
+        "thigh_L": 6.5,
+        "shin_L": 23.0,
+        "foot_L": -23.0,
+        "jaw": 2.2,
+        "hair_bandana": 3.5,
+        "vest_flap": -1.0
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.5,
+          18.86
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.525,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.609,
+        "spine_lower": 19.337,
+        "chest": 23.302,
+        "neck": 13.352,
+        "head": -15.07,
+        "shoulder_R": 1.669,
+        "upper_arm_R": -12.404,
+        "forearm_R": -10.981,
+        "hand_R": 20.473,
+        "fingers_R": 12.955,
+        "shoulder_L": -3.429,
+        "upper_arm_L": -63.411,
+        "forearm_L": -14.475,
+        "hand_L": 19.472,
+        "fingers_L": -11.959,
+        "thigh_R": -21.946,
+        "shin_R": 26.089,
+        "foot_R": -4.106,
+        "thigh_L": 7.064,
+        "shin_L": 23.017,
+        "foot_L": -22.989,
+        "jaw": 2.149,
+        "hair_bandana": 3.491,
+        "vest_flap": -1.013
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.46,
+          18.79
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.55,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.714,
+        "spine_lower": 19.153,
+        "chest": 23.079,
+        "neck": 13.178,
+        "head": -15.267,
+        "shoulder_R": 1.871,
+        "upper_arm_R": -12.136,
+        "forearm_R": -10.926,
+        "hand_R": 20.397,
+        "fingers_R": 12.828,
+        "shoulder_L": -3.351,
+        "upper_arm_L": -63.16,
+        "forearm_L": -14.405,
+        "hand_L": 19.393,
+        "fingers_L": -11.844,
+        "thigh_R": -21.792,
+        "shin_R": 26.34,
+        "foot_R": -4.406,
+        "thigh_L": 7.619,
+        "shin_L": 23.069,
+        "foot_L": -22.954,
+        "jaw": 2.091,
+        "hair_bandana": 3.466,
+        "vest_flap": -1.05
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.33,
+          18.69
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.575,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.815,
+        "spine_lower": 18.952,
+        "chest": 22.836,
+        "neck": 12.984,
+        "head": -15.572,
+        "shoulder_R": 2.1,
+        "upper_arm_R": -11.72,
+        "forearm_R": -10.84,
+        "hand_R": 20.276,
+        "fingers_R": 12.628,
+        "shoulder_L": -3.268,
+        "upper_arm_L": -62.772,
+        "forearm_L": -14.296,
+        "hand_L": 19.268,
+        "fingers_L": -11.664,
+        "thigh_R": -21.548,
+        "shin_R": 26.728,
+        "foot_R": -4.874,
+        "thigh_L": 8.16,
+        "shin_L": 23.152,
+        "foot_L": -22.896,
+        "jaw": 2.027,
+        "hair_bandana": 3.424,
+        "vest_flap": -1.108
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -8.14,
+          18.59
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.6,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.912,
+        "spine_lower": 18.739,
+        "chest": 22.579,
+        "neck": 12.775,
+        "head": -15.965,
+        "shoulder_R": 2.349,
+        "upper_arm_R": -11.184,
+        "forearm_R": -10.727,
+        "hand_R": 20.117,
+        "fingers_R": 12.367,
+        "shoulder_L": -3.181,
+        "upper_arm_L": -62.272,
+        "forearm_L": -14.153,
+        "hand_L": 19.104,
+        "fingers_L": -11.429,
+        "thigh_R": -21.225,
+        "shin_R": 27.228,
+        "foot_R": -5.483,
+        "thigh_L": 8.684,
+        "shin_L": 23.265,
+        "foot_L": -22.813,
+        "jaw": 1.959,
+        "hair_bandana": 3.367,
+        "vest_flap": -1.185
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.88,
+          18.47
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.625,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.004,
+        "spine_lower": 18.519,
+        "chest": 22.315,
+        "neck": 12.556,
+        "head": -16.426,
+        "shoulder_R": 2.611,
+        "upper_arm_R": -10.556,
+        "forearm_R": -10.593,
+        "hand_R": 19.926,
+        "fingers_R": 12.056,
+        "shoulder_L": -3.093,
+        "upper_arm_L": -61.685,
+        "forearm_L": -13.981,
+        "hand_L": 18.907,
+        "fingers_L": -11.148,
+        "thigh_R": -20.833,
+        "shin_R": 27.815,
+        "foot_R": -6.207,
+        "thigh_L": 9.185,
+        "shin_L": 23.407,
+        "foot_L": -22.704,
+        "jaw": 1.889,
+        "hair_bandana": 3.296,
+        "vest_flap": -1.278
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.57,
+          18.34
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.65,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.09,
+        "spine_lower": 18.296,
+        "chest": 22.048,
+        "neck": 12.332,
+        "head": -16.936,
+        "shoulder_R": 2.88,
+        "upper_arm_R": -9.86,
+        "forearm_R": -10.44,
+        "hand_R": 19.708,
+        "fingers_R": 11.704,
+        "shoulder_L": -3.004,
+        "upper_arm_L": -61.036,
+        "forearm_L": -13.788,
+        "hand_L": 18.684,
+        "fingers_L": -10.832,
+        "thigh_R": -20.384,
+        "shin_R": 28.464,
+        "foot_R": -7.021,
+        "thigh_L": 9.66,
+        "shin_L": 23.576,
+        "foot_L": -22.568,
+        "jaw": 1.818,
+        "hair_bandana": 3.212,
+        "vest_flap": -1.384
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -7.23,
+          18.2
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.675,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.169,
+        "spine_lower": 18.076,
+        "chest": 21.785,
+        "neck": 12.109,
+        "head": -17.475,
+        "shoulder_R": 3.149,
+        "upper_arm_R": -9.124,
+        "forearm_R": -10.274,
+        "hand_R": 19.469,
+        "fingers_R": 11.323,
+        "shoulder_L": -2.917,
+        "upper_arm_L": -60.349,
+        "forearm_L": -13.578,
+        "hand_L": 18.44,
+        "fingers_L": -10.49,
+        "thigh_R": -19.888,
+        "shin_R": 29.151,
+        "foot_R": -7.897,
+        "thigh_L": 10.104,
+        "shin_L": 23.769,
+        "foot_L": -22.405,
+        "jaw": 1.747,
+        "hair_bandana": 3.115,
+        "vest_flap": -1.501
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -6.85,
+          18.06
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.7,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.242,
+        "spine_lower": 17.864,
+        "chest": 21.531,
+        "neck": 11.893,
+        "head": -18.025,
+        "shoulder_R": 3.411,
+        "upper_arm_R": -8.376,
+        "forearm_R": -10.099,
+        "hand_R": 19.215,
+        "fingers_R": 10.924,
+        "shoulder_L": -2.834,
+        "upper_arm_L": -59.651,
+        "forearm_L": -13.357,
+        "hand_L": 18.182,
+        "fingers_L": -10.132,
+        "thigh_R": -19.355,
+        "shin_R": 29.849,
+        "foot_R": -8.809,
+        "thigh_L": 10.512,
+        "shin_L": 23.986,
+        "foot_L": -22.213,
+        "jaw": 1.679,
+        "hair_bandana": 3.007,
+        "vest_flap": -1.626
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -6.46,
+          17.91
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.725,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.306,
+        "spine_lower": 17.664,
+        "chest": 21.292,
+        "neck": 11.688,
+        "head": -18.564,
+        "shoulder_R": 3.66,
+        "upper_arm_R": -7.64,
+        "forearm_R": -9.92,
+        "hand_R": 18.952,
+        "fingers_R": 10.516,
+        "shoulder_L": -2.756,
+        "upper_arm_L": -58.964,
+        "forearm_L": -13.132,
+        "hand_L": 17.916,
+        "fingers_L": -9.768,
+        "thigh_R": -18.796,
+        "shin_R": 30.536,
+        "foot_R": -9.731,
+        "thigh_L": 10.88,
+        "shin_L": 24.224,
+        "foot_L": -21.992,
+        "jaw": 1.614,
+        "hair_bandana": 2.888,
+        "vest_flap": -1.756
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -6.05,
+          17.75
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.75,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.363,
+        "spine_lower": 17.481,
+        "chest": 21.074,
+        "neck": 11.5,
+        "head": -19.074,
+        "shoulder_R": 3.889,
+        "upper_arm_R": -6.944,
+        "forearm_R": -9.741,
+        "hand_R": 18.685,
+        "fingers_R": 10.111,
+        "shoulder_L": -2.685,
+        "upper_arm_L": -58.315,
+        "forearm_L": -12.907,
+        "hand_L": 17.648,
+        "fingers_L": -9.407,
+        "thigh_R": -18.222,
+        "shin_R": 31.185,
+        "foot_R": -10.637,
+        "thigh_L": 11.204,
+        "shin_L": 24.481,
+        "foot_L": -21.741,
+        "jaw": 1.556,
+        "hair_bandana": 2.759,
+        "vest_flap": -1.889
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.65,
+          17.57
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.775,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.411,
+        "spine_lower": 17.321,
+        "chest": 20.883,
+        "neck": 11.334,
+        "head": -19.535,
+        "shoulder_R": 4.091,
+        "upper_arm_R": -6.316,
+        "forearm_R": -9.566,
+        "hand_R": 18.421,
+        "fingers_R": 9.72,
+        "shoulder_L": -2.623,
+        "upper_arm_L": -57.728,
+        "forearm_L": -12.689,
+        "hand_L": 17.385,
+        "fingers_L": -9.06,
+        "thigh_R": -17.644,
+        "shin_R": 31.772,
+        "foot_R": -11.5,
+        "thigh_L": 11.479,
+        "shin_L": 24.757,
+        "foot_L": -21.458,
+        "jaw": 1.504,
+        "hair_bandana": 2.622,
+        "vest_flap": -2.022
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -5.26,
+          17.39
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.8,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.449,
+        "spine_lower": 17.188,
+        "chest": 20.724,
+        "neck": 11.196,
+        "head": -19.928,
+        "shoulder_R": 4.26,
+        "upper_arm_R": -5.78,
+        "forearm_R": -9.4,
+        "hand_R": 18.164,
+        "fingers_R": 9.352,
+        "shoulder_L": -2.572,
+        "upper_arm_L": -57.228,
+        "forearm_L": -12.484,
+        "hand_L": 17.132,
+        "fingers_L": -8.736,
+        "thigh_R": -17.072,
+        "shin_R": 32.272,
+        "foot_R": -12.294,
+        "thigh_L": 11.7,
+        "shin_L": 25.048,
+        "foot_L": -21.144,
+        "jaw": 1.461,
+        "hair_bandana": 2.476,
+        "vest_flap": -2.152
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.88,
+          17.18
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.825,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.477,
+        "spine_lower": 17.087,
+        "chest": 20.603,
+        "neck": 11.091,
+        "head": -20.233,
+        "shoulder_R": 4.389,
+        "upper_arm_R": -5.364,
+        "forearm_R": -9.247,
+        "hand_R": 17.921,
+        "fingers_R": 9.019,
+        "shoulder_L": -2.533,
+        "upper_arm_L": -56.84,
+        "forearm_L": -12.297,
+        "hand_L": 16.896,
+        "fingers_L": -8.445,
+        "thigh_R": -16.517,
+        "shin_R": 32.66,
+        "foot_R": -12.993,
+        "thigh_L": 11.864,
+        "shin_L": 25.353,
+        "foot_L": -20.797,
+        "jaw": 1.428,
+        "hair_bandana": 2.323,
+        "vest_flap": -2.277
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.54,
+          16.94
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.85,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.494,
+        "spine_lower": 17.023,
+        "chest": 20.527,
+        "neck": 11.024,
+        "head": -20.43,
+        "shoulder_R": 4.471,
+        "upper_arm_R": -5.096,
+        "forearm_R": -9.113,
+        "hand_R": 17.698,
+        "fingers_R": 8.732,
+        "shoulder_L": -2.509,
+        "upper_arm_L": -56.589,
+        "forearm_L": -12.133,
+        "hand_L": 16.683,
+        "fingers_L": -8.196,
+        "thigh_R": -15.989,
+        "shin_R": 32.911,
+        "foot_R": -13.571,
+        "thigh_L": 11.965,
+        "shin_L": 25.671,
+        "foot_L": -20.416,
+        "jaw": 1.407,
+        "hair_bandana": 2.164,
+        "vest_flap": -2.394
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.25,
+          16.67
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.875,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.5,
+        "spine_lower": 17.0,
+        "chest": 20.5,
+        "neck": 11.0,
+        "head": -20.5,
+        "shoulder_R": 4.5,
+        "upper_arm_R": -5.0,
+        "forearm_R": -9.0,
+        "hand_R": 17.5,
+        "fingers_R": 8.5,
+        "shoulder_L": -2.5,
+        "upper_arm_L": -56.5,
+        "forearm_L": -12.0,
+        "hand_L": 16.5,
+        "fingers_L": -8.0,
+        "thigh_R": -15.5,
+        "shin_R": 33.0,
+        "foot_R": -14.0,
+        "thigh_L": 12.0,
+        "shin_L": 26.0,
+        "foot_L": -20.0,
+        "jaw": 1.4,
+        "hair_bandana": 2.0,
+        "vest_flap": -2.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -4.0,
+          16.37
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.9,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.475,
+        "spine_lower": 17.023,
+        "chest": 20.532,
+        "neck": 11.023,
+        "head": -20.475,
+        "shoulder_R": 4.475,
+        "upper_arm_R": -5.051,
+        "forearm_R": -8.9,
+        "hand_R": 17.308,
+        "fingers_R": 8.307,
+        "shoulder_L": -2.519,
+        "upper_arm_L": -56.551,
+        "forearm_L": -11.886,
+        "hand_L": 16.329,
+        "fingers_L": -7.842,
+        "thigh_R": -15.019,
+        "shin_R": 32.932,
+        "foot_R": -14.327,
+        "thigh_L": 11.911,
+        "shin_L": 26.38,
+        "foot_L": -19.495,
+        "jaw": 1.408,
+        "hair_bandana": 1.81,
+        "vest_flap": -2.606
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.8,
+          15.96
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.925,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.403,
+        "spine_lower": 17.087,
+        "chest": 20.621,
+        "neck": 11.087,
+        "head": -20.403,
+        "shoulder_R": 4.403,
+        "upper_arm_R": -5.194,
+        "forearm_R": -8.801,
+        "hand_R": 17.103,
+        "fingers_R": 8.127,
+        "shoulder_L": -2.573,
+        "upper_arm_L": -56.694,
+        "forearm_L": -11.776,
+        "hand_L": 16.152,
+        "fingers_L": -7.701,
+        "thigh_R": -14.512,
+        "shin_R": 32.737,
+        "foot_R": -14.618,
+        "thigh_L": 11.657,
+        "shin_L": 26.841,
+        "foot_L": -18.863,
+        "jaw": 1.429,
+        "hair_bandana": 1.58,
+        "vest_flap": -2.723
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.62,
+          15.41
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.95,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.292,
+        "spine_lower": 17.187,
+        "chest": 20.76,
+        "neck": 11.187,
+        "head": -20.292,
+        "shoulder_R": 4.292,
+        "upper_arm_R": -5.416,
+        "forearm_R": -8.704,
+        "hand_R": 16.888,
+        "fingers_R": 7.96,
+        "shoulder_L": -2.656,
+        "upper_arm_L": -56.916,
+        "forearm_L": -11.672,
+        "hand_L": 15.972,
+        "fingers_L": -7.576,
+        "thigh_R": -13.984,
+        "shin_R": 32.432,
+        "foot_R": -14.874,
+        "thigh_L": 11.256,
+        "shin_L": 27.368,
+        "foot_L": -18.128,
+        "jaw": 1.462,
+        "hair_bandana": 1.316,
+        "vest_flap": -2.848
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.46,
+          14.77
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 1.975,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.149,
+        "spine_lower": 17.316,
+        "chest": 20.939,
+        "neck": 11.316,
+        "head": -20.149,
+        "shoulder_R": 4.149,
+        "upper_arm_R": -5.702,
+        "forearm_R": -8.609,
+        "hand_R": 16.667,
+        "fingers_R": 7.807,
+        "shoulder_L": -2.763,
+        "upper_arm_L": -57.202,
+        "forearm_L": -11.574,
+        "hand_L": 15.791,
+        "fingers_L": -7.466,
+        "thigh_R": -13.441,
+        "shin_R": 32.033,
+        "foot_R": -15.097,
+        "thigh_L": 10.728,
+        "shin_L": 27.945,
+        "foot_L": -17.314,
+        "jaw": 1.505,
+        "hair_bandana": 1.028,
+        "vest_flap": -2.978
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.31,
+          14.06
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.0,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.981,
+        "spine_lower": 17.467,
+        "chest": 21.148,
+        "neck": 11.467,
+        "head": -19.981,
+        "shoulder_R": 3.981,
+        "upper_arm_R": -6.037,
+        "forearm_R": -8.519,
+        "hand_R": 16.444,
+        "fingers_R": 7.667,
+        "shoulder_L": -2.889,
+        "upper_arm_L": -57.537,
+        "forearm_L": -11.481,
+        "hand_L": 15.611,
+        "fingers_L": -7.37,
+        "thigh_R": -12.889,
+        "shin_R": 31.556,
+        "foot_R": -15.289,
+        "thigh_L": 10.093,
+        "shin_L": 28.556,
+        "foot_L": -16.444,
+        "jaw": 1.556,
+        "hair_bandana": 0.722,
+        "vest_flap": -3.111
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.19,
+          13.32
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.025,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.796,
+        "spine_lower": 17.634,
+        "chest": 21.38,
+        "neck": 11.634,
+        "head": -19.796,
+        "shoulder_R": 3.796,
+        "upper_arm_R": -6.408,
+        "forearm_R": -8.432,
+        "hand_R": 16.224,
+        "fingers_R": 7.54,
+        "shoulder_L": -3.028,
+        "upper_arm_L": -57.908,
+        "forearm_L": -11.396,
+        "hand_L": 15.436,
+        "fingers_L": -7.288,
+        "thigh_R": -12.332,
+        "shin_R": 31.016,
+        "foot_R": -15.453,
+        "thigh_L": 9.368,
+        "shin_L": 29.184,
+        "foot_L": -15.544,
+        "jaw": 1.611,
+        "hair_bandana": 0.408,
+        "vest_flap": -3.244
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -3.07,
+          12.56
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.05,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.6,
+        "spine_lower": 17.81,
+        "chest": 21.625,
+        "neck": 11.81,
+        "head": -19.6,
+        "shoulder_R": 3.6,
+        "upper_arm_R": -6.8,
+        "forearm_R": -8.351,
+        "hand_R": 16.01,
+        "fingers_R": 7.427,
+        "shoulder_L": -3.175,
+        "upper_arm_L": -58.3,
+        "forearm_L": -11.318,
+        "hand_L": 15.268,
+        "fingers_L": -7.218,
+        "thigh_R": -11.776,
+        "shin_R": 30.43,
+        "foot_R": -15.59,
+        "thigh_L": 8.574,
+        "shin_L": 29.814,
+        "foot_L": -14.636,
+        "jaw": 1.67,
+        "hair_bandana": 0.093,
+        "vest_flap": -3.374
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.96,
+          11.79
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.075,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.4,
+        "spine_lower": 17.99,
+        "chest": 21.875,
+        "neck": 11.99,
+        "head": -19.4,
+        "shoulder_R": 3.4,
+        "upper_arm_R": -7.2,
+        "forearm_R": -8.276,
+        "hand_R": 15.806,
+        "fingers_R": 7.327,
+        "shoulder_L": -3.325,
+        "upper_arm_L": -58.7,
+        "forearm_L": -11.247,
+        "hand_L": 15.11,
+        "fingers_L": -7.16,
+        "thigh_R": -11.226,
+        "shin_R": 29.814,
+        "foot_R": -15.704,
+        "thigh_L": 7.729,
+        "shin_L": 30.43,
+        "foot_L": -13.746,
+        "jaw": 1.73,
+        "hair_bandana": -0.215,
+        "vest_flap": -3.499
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.85,
+          11.02
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.1,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.204,
+        "spine_lower": 18.166,
+        "chest": 22.12,
+        "neck": 12.166,
+        "head": -19.204,
+        "shoulder_R": 3.204,
+        "upper_arm_R": -7.592,
+        "forearm_R": -8.208,
+        "hand_R": 15.616,
+        "fingers_R": 7.24,
+        "shoulder_L": -3.472,
+        "upper_arm_L": -59.092,
+        "forearm_L": -11.184,
+        "hand_L": 14.964,
+        "fingers_L": -7.112,
+        "thigh_R": -10.688,
+        "shin_R": 29.184,
+        "foot_R": -15.795,
+        "thigh_L": 6.852,
+        "shin_L": 31.016,
+        "foot_L": -12.896,
+        "jaw": 1.789,
+        "hair_bandana": -0.508,
+        "vest_flap": -3.616
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.75,
+          10.25
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.125,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.019,
+        "spine_lower": 18.333,
+        "chest": 22.352,
+        "neck": 12.333,
+        "head": -19.019,
+        "shoulder_R": 3.019,
+        "upper_arm_R": -7.963,
+        "forearm_R": -8.148,
+        "hand_R": 15.444,
+        "fingers_R": 7.167,
+        "shoulder_L": -3.611,
+        "upper_arm_L": -59.463,
+        "forearm_L": -11.13,
+        "hand_L": 14.833,
+        "fingers_L": -7.074,
+        "thigh_R": -10.167,
+        "shin_R": 28.556,
+        "foot_R": -15.867,
+        "thigh_L": 5.963,
+        "shin_L": 31.556,
+        "foot_L": -12.111,
+        "jaw": 1.844,
+        "hair_bandana": -0.778,
+        "vest_flap": -3.722
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.65,
+          9.48
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.15,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.851,
+        "spine_lower": 18.484,
+        "chest": 22.561,
+        "neck": 12.484,
+        "head": -18.851,
+        "shoulder_R": 2.851,
+        "upper_arm_R": -8.298,
+        "forearm_R": -8.097,
+        "hand_R": 15.295,
+        "fingers_R": 7.107,
+        "shoulder_L": -3.737,
+        "upper_arm_L": -59.798,
+        "forearm_L": -11.084,
+        "hand_L": 14.72,
+        "fingers_L": -7.045,
+        "thigh_R": -9.668,
+        "shin_R": 27.945,
+        "foot_R": -15.92,
+        "thigh_L": 5.081,
+        "shin_L": 32.033,
+        "foot_L": -11.415,
+        "jaw": 1.895,
+        "hair_bandana": -1.016,
+        "vest_flap": -3.815
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.54,
+          8.7
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.175,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.708,
+        "spine_lower": 18.613,
+        "chest": 22.74,
+        "neck": 12.613,
+        "head": -18.708,
+        "shoulder_R": 2.708,
+        "upper_arm_R": -8.584,
+        "forearm_R": -8.056,
+        "hand_R": 15.172,
+        "fingers_R": 7.06,
+        "shoulder_L": -3.844,
+        "upper_arm_L": -60.084,
+        "forearm_L": -11.048,
+        "hand_L": 14.628,
+        "fingers_L": -7.024,
+        "thigh_R": -9.196,
+        "shin_R": 27.368,
+        "foot_R": -15.958,
+        "thigh_L": 4.224,
+        "shin_L": 32.432,
+        "foot_L": -10.832,
+        "jaw": 1.938,
+        "hair_bandana": -1.216,
+        "vest_flap": -3.892
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.42,
+          7.9
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.2,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.597,
+        "spine_lower": 18.713,
+        "chest": 22.879,
+        "neck": 12.713,
+        "head": -18.597,
+        "shoulder_R": 2.597,
+        "upper_arm_R": -8.806,
+        "forearm_R": -8.025,
+        "hand_R": 15.079,
+        "fingers_R": 7.027,
+        "shoulder_L": -3.927,
+        "upper_arm_L": -60.306,
+        "forearm_L": -11.022,
+        "hand_L": 14.559,
+        "fingers_L": -7.01,
+        "thigh_R": -8.757,
+        "shin_R": 26.841,
+        "foot_R": -15.983,
+        "thigh_L": 3.412,
+        "shin_L": 32.737,
+        "foot_L": -10.386,
+        "jaw": 1.971,
+        "hair_bandana": -1.368,
+        "vest_flap": -3.95
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.3,
+          7.09
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.225,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.525,
+        "spine_lower": 18.777,
+        "chest": 22.968,
+        "neck": 12.777,
+        "head": -18.525,
+        "shoulder_R": 2.525,
+        "upper_arm_R": -8.949,
+        "forearm_R": -8.007,
+        "hand_R": 15.02,
+        "fingers_R": 7.007,
+        "shoulder_L": -3.981,
+        "upper_arm_L": -60.449,
+        "forearm_L": -11.005,
+        "hand_L": 14.515,
+        "fingers_L": -7.002,
+        "thigh_R": -8.357,
+        "shin_R": 26.38,
+        "foot_R": -15.996,
+        "thigh_L": 2.665,
+        "shin_L": 32.932,
+        "foot_L": -10.1,
+        "jaw": 1.992,
+        "hair_bandana": -1.466,
+        "vest_flap": -3.987
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.16,
+          6.27
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.25,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.5,
+        "spine_lower": 18.8,
+        "chest": 23.0,
+        "neck": 12.8,
+        "head": -18.5,
+        "shoulder_R": 2.5,
+        "upper_arm_R": -9.0,
+        "forearm_R": -8.0,
+        "hand_R": 15.0,
+        "fingers_R": 7.0,
+        "shoulder_L": -4.0,
+        "upper_arm_L": -60.5,
+        "forearm_L": -11.0,
+        "hand_L": 14.5,
+        "fingers_L": -7.0,
+        "thigh_R": -8.0,
+        "shin_R": 26.0,
+        "foot_R": -16.0,
+        "thigh_L": 2.0,
+        "shin_L": 33.0,
+        "foot_L": -10.0,
+        "jaw": 2.0,
+        "hair_bandana": -1.5,
+        "vest_flap": -4.0
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -2.0,
+          5.46
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.275,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.514,
+        "spine_lower": 18.781,
+        "chest": 22.979,
+        "neck": 12.784,
+        "head": -18.524,
+        "shoulder_R": 2.51,
+        "upper_arm_R": -8.951,
+        "forearm_R": -8.032,
+        "hand_R": 15.045,
+        "fingers_R": 7.025,
+        "shoulder_L": -3.992,
+        "upper_arm_L": -60.453,
+        "forearm_L": -11.032,
+        "hand_L": 14.538,
+        "fingers_L": -7.019,
+        "thigh_R": -7.683,
+        "shin_R": 25.68,
+        "foot_R": -15.991,
+        "thigh_L": 1.36,
+        "shin_L": 32.925,
+        "foot_L": -10.057,
+        "jaw": 1.995,
+        "hair_bandana": -1.449,
+        "vest_flap": -3.975
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.82,
+          4.58
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.3,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.555,
+        "spine_lower": 18.728,
+        "chest": 22.92,
+        "neck": 12.74,
+        "head": -18.591,
+        "shoulder_R": 2.537,
+        "upper_arm_R": -8.811,
+        "forearm_R": -8.121,
+        "hand_R": 15.17,
+        "fingers_R": 7.097,
+        "shoulder_L": -3.969,
+        "upper_arm_L": -60.321,
+        "forearm_L": -11.121,
+        "hand_L": 14.646,
+        "fingers_L": -7.073,
+        "thigh_R": -7.398,
+        "shin_R": 25.384,
+        "foot_R": -15.967,
+        "thigh_L": 0.681,
+        "shin_L": 32.713,
+        "foot_L": -10.219,
+        "jaw": 1.982,
+        "hair_bandana": -1.306,
+        "vest_flap": -3.903
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.6,
+          3.64
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.325,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.619,
+        "spine_lower": 18.645,
+        "chest": 22.827,
+        "neck": 12.67,
+        "head": -18.696,
+        "shoulder_R": 2.58,
+        "upper_arm_R": -8.592,
+        "forearm_R": -8.26,
+        "hand_R": 15.364,
+        "fingers_R": 7.208,
+        "shoulder_L": -3.933,
+        "upper_arm_L": -60.115,
+        "forearm_L": -11.26,
+        "hand_L": 14.812,
+        "fingers_L": -7.156,
+        "thigh_R": -7.142,
+        "shin_R": 25.112,
+        "foot_R": -15.928,
+        "thigh_L": -0.026,
+        "shin_L": 32.38,
+        "foot_L": -10.468,
+        "jaw": 1.961,
+        "hair_bandana": -1.084,
+        "vest_flap": -3.792
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.37,
+          2.71
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.35,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.701,
+        "spine_lower": 18.535,
+        "chest": 22.705,
+        "neck": 12.579,
+        "head": -18.834,
+        "shoulder_R": 2.636,
+        "upper_arm_R": -8.305,
+        "forearm_R": -8.439,
+        "hand_R": 15.614,
+        "fingers_R": 7.351,
+        "shoulder_L": -3.886,
+        "upper_arm_L": -59.846,
+        "forearm_L": -11.439,
+        "hand_L": 15.026,
+        "fingers_L": -7.263,
+        "thigh_R": -6.912,
+        "shin_R": 24.861,
+        "foot_R": -15.877,
+        "thigh_L": -0.75,
+        "shin_L": 31.945,
+        "foot_L": -10.789,
+        "jaw": 1.933,
+        "hair_bandana": -0.798,
+        "vest_flap": -3.649
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -1.12,
+          1.9
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.375,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.799,
+        "spine_lower": 18.404,
+        "chest": 22.559,
+        "neck": 12.47,
+        "head": -19.0,
+        "shoulder_R": 2.704,
+        "upper_arm_R": -7.963,
+        "forearm_R": -8.648,
+        "hand_R": 15.907,
+        "fingers_R": 7.519,
+        "shoulder_L": -3.83,
+        "upper_arm_L": -59.526,
+        "forearm_L": -11.648,
+        "hand_L": 15.278,
+        "fingers_L": -7.389,
+        "thigh_R": -6.707,
+        "shin_R": 24.63,
+        "foot_R": -15.815,
+        "thigh_L": -1.478,
+        "shin_L": 31.426,
+        "foot_L": -11.167,
+        "jaw": 1.9,
+        "hair_bandana": -0.463,
+        "vest_flap": -3.481
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.85,
+          1.29
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.4,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -0.908,
+        "spine_lower": 18.254,
+        "chest": 22.394,
+        "neck": 12.347,
+        "head": -19.188,
+        "shoulder_R": 2.78,
+        "upper_arm_R": -7.576,
+        "forearm_R": -8.88,
+        "hand_R": 16.232,
+        "fingers_R": 7.704,
+        "shoulder_L": -3.766,
+        "upper_arm_L": -59.166,
+        "forearm_L": -11.88,
+        "hand_L": 15.556,
+        "fingers_L": -7.528,
+        "thigh_R": -6.525,
+        "shin_R": 24.416,
+        "foot_R": -15.744,
+        "thigh_L": -2.199,
+        "shin_L": 30.84,
+        "foot_L": -11.584,
+        "jaw": 1.862,
+        "hair_bandana": -0.092,
+        "vest_flap": -3.296
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.58,
+          0.95
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.425,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.025,
+        "spine_lower": 18.091,
+        "chest": 22.213,
+        "neck": 12.213,
+        "head": -19.393,
+        "shoulder_R": 2.863,
+        "upper_arm_R": -7.156,
+        "forearm_R": -9.125,
+        "hand_R": 16.575,
+        "fingers_R": 7.9,
+        "shoulder_L": -3.698,
+        "upper_arm_L": -58.777,
+        "forearm_L": -12.125,
+        "hand_L": 15.85,
+        "fingers_L": -7.675,
+        "thigh_R": -6.362,
+        "shin_R": 24.218,
+        "foot_R": -15.666,
+        "thigh_L": -2.902,
+        "shin_L": 30.205,
+        "foot_L": -12.025,
+        "jaw": 1.821,
+        "hair_bandana": 0.3,
+        "vest_flap": -3.1
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.32,
+          0.9
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.45,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.146,
+        "spine_lower": 17.919,
+        "chest": 22.022,
+        "neck": 12.073,
+        "head": -19.609,
+        "shoulder_R": 2.95,
+        "upper_arm_R": -6.715,
+        "forearm_R": -9.375,
+        "hand_R": 16.925,
+        "fingers_R": 8.1,
+        "shoulder_L": -3.626,
+        "upper_arm_L": -58.37,
+        "forearm_L": -12.375,
+        "hand_L": 16.15,
+        "fingers_L": -7.825,
+        "thigh_R": -6.217,
+        "shin_R": 24.035,
+        "foot_R": -15.583,
+        "thigh_L": -3.576,
+        "shin_L": 29.539,
+        "foot_L": -12.475,
+        "jaw": 1.778,
+        "hair_bandana": 0.7,
+        "vest_flap": -2.9
+      },
+      "offsets_xy": {
+        "pelvis": [
+          -0.06,
+          1.16
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.475,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.268,
+        "spine_lower": 17.742,
+        "chest": 21.826,
+        "neck": 11.929,
+        "head": -19.832,
+        "shoulder_R": 3.04,
+        "upper_arm_R": -6.264,
+        "forearm_R": -9.62,
+        "hand_R": 17.268,
+        "fingers_R": 8.296,
+        "shoulder_L": -3.554,
+        "upper_arm_L": -57.958,
+        "forearm_L": -12.62,
+        "hand_L": 16.444,
+        "fingers_L": -7.972,
+        "thigh_R": -6.087,
+        "shin_R": 23.864,
+        "foot_R": -15.496,
+        "thigh_L": -4.209,
+        "shin_L": 28.86,
+        "foot_L": -12.916,
+        "jaw": 1.734,
+        "hair_bandana": 1.092,
+        "vest_flap": -2.704
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.18,
+          1.7
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.5,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.386,
+        "spine_lower": 17.563,
+        "chest": 21.63,
+        "neck": 11.785,
+        "head": -20.056,
+        "shoulder_R": 3.13,
+        "upper_arm_R": -5.815,
+        "forearm_R": -9.852,
+        "hand_R": 17.593,
+        "fingers_R": 8.481,
+        "shoulder_L": -3.481,
+        "upper_arm_L": -57.552,
+        "forearm_L": -12.852,
+        "hand_L": 16.722,
+        "fingers_L": -8.111,
+        "thigh_R": -5.97,
+        "shin_R": 23.704,
+        "foot_R": -15.407,
+        "thigh_L": -4.789,
+        "shin_L": 28.185,
+        "foot_L": -13.333,
+        "jaw": 1.689,
+        "hair_bandana": 1.463,
+        "vest_flap": -2.519
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.41,
+          2.48
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.525,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.497,
+        "spine_lower": 17.387,
+        "chest": 21.437,
+        "neck": 11.646,
+        "head": -20.275,
+        "shoulder_R": 3.217,
+        "upper_arm_R": -5.379,
+        "forearm_R": -10.061,
+        "hand_R": 17.886,
+        "fingers_R": 8.649,
+        "shoulder_L": -3.412,
+        "upper_arm_L": -57.162,
+        "forearm_L": -13.061,
+        "hand_L": 16.974,
+        "fingers_L": -8.237,
+        "thigh_R": -5.864,
+        "shin_R": 23.552,
+        "foot_R": -15.319,
+        "thigh_L": -5.305,
+        "shin_L": 27.533,
+        "foot_L": -13.711,
+        "jaw": 1.645,
+        "hair_bandana": 1.798,
+        "vest_flap": -2.351
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.6,
+          3.42
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.55,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.598,
+        "spine_lower": 17.219,
+        "chest": 21.253,
+        "neck": 11.514,
+        "head": -20.484,
+        "shoulder_R": 3.3,
+        "upper_arm_R": -4.968,
+        "forearm_R": -10.24,
+        "hand_R": 18.136,
+        "fingers_R": 8.792,
+        "shoulder_L": -3.347,
+        "upper_arm_L": -56.801,
+        "forearm_L": -13.24,
+        "hand_L": 17.188,
+        "fingers_L": -8.344,
+        "thigh_R": -5.766,
+        "shin_R": 23.408,
+        "foot_R": -15.232,
+        "thigh_L": -5.746,
+        "shin_L": 26.92,
+        "foot_L": -14.032,
+        "jaw": 1.603,
+        "hair_bandana": 2.084,
+        "vest_flap": -2.208
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.77,
+          4.42
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.575,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.685,
+        "spine_lower": 17.062,
+        "chest": 21.082,
+        "neck": 11.393,
+        "head": -20.678,
+        "shoulder_R": 3.376,
+        "upper_arm_R": -4.593,
+        "forearm_R": -10.379,
+        "hand_R": 18.33,
+        "fingers_R": 8.903,
+        "shoulder_L": -3.289,
+        "upper_arm_L": -56.479,
+        "forearm_L": -13.379,
+        "hand_L": 17.354,
+        "fingers_L": -8.427,
+        "thigh_R": -5.675,
+        "shin_R": 23.269,
+        "foot_R": -15.149,
+        "thigh_L": -6.099,
+        "shin_L": 26.365,
+        "foot_L": -14.281,
+        "jaw": 1.564,
+        "hair_bandana": 2.306,
+        "vest_flap": -2.097
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.89,
+          5.37
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.6,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.753,
+        "spine_lower": 16.921,
+        "chest": 20.93,
+        "neck": 11.287,
+        "head": -20.852,
+        "shoulder_R": 3.444,
+        "upper_arm_R": -4.267,
+        "forearm_R": -10.468,
+        "hand_R": 18.455,
+        "fingers_R": 8.975,
+        "shoulder_L": -3.239,
+        "upper_arm_L": -56.208,
+        "forearm_L": -13.468,
+        "hand_L": 17.462,
+        "fingers_L": -8.481,
+        "thigh_R": -5.587,
+        "shin_R": 23.134,
+        "foot_R": -15.071,
+        "thigh_L": -6.355,
+        "shin_L": 25.886,
+        "foot_L": -14.443,
+        "jaw": 1.53,
+        "hair_bandana": 2.449,
+        "vest_flap": -2.025
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.97,
+          6.15
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.625,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.8,
+        "spine_lower": 16.8,
+        "chest": 20.8,
+        "neck": 11.2,
+        "head": -21.0,
+        "shoulder_R": 3.5,
+        "upper_arm_R": -4.0,
+        "forearm_R": -10.5,
+        "hand_R": 18.5,
+        "fingers_R": 9.0,
+        "shoulder_L": -3.2,
+        "upper_arm_L": -56.0,
+        "forearm_L": -13.5,
+        "hand_L": 17.5,
+        "fingers_L": -8.5,
+        "thigh_R": -5.5,
+        "shin_R": 23.0,
+        "foot_R": -15.0,
+        "thigh_L": -6.5,
+        "shin_L": 25.5,
+        "foot_L": -14.5,
+        "jaw": 1.5,
+        "hair_bandana": 2.5,
+        "vest_flap": -2.0
+      },
+      "offsets_xy": {
+        "pelvis": [
+          1.0,
+          6.65
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.65,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.833,
+        "spine_lower": 16.688,
+        "chest": 20.682,
+        "neck": 11.124,
+        "head": -21.135,
+        "shoulder_R": 3.55,
+        "upper_arm_R": -3.771,
+        "forearm_R": -10.498,
+        "hand_R": 18.499,
+        "fingers_R": 8.993,
+        "shoulder_L": -3.168,
+        "upper_arm_L": -55.836,
+        "forearm_L": -13.499,
+        "hand_L": 17.499,
+        "fingers_L": -8.499,
+        "thigh_R": -5.424,
+        "shin_R": 22.871,
+        "foot_R": -14.929,
+        "thigh_L": -6.576,
+        "shin_L": 25.178,
+        "foot_L": -14.497,
+        "jaw": 1.473,
+        "hair_bandana": 2.496,
+        "vest_flap": -2.001
+      },
+      "offsets_xy": {
+        "pelvis": [
+          1.0,
+          6.96
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.675,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.862,
+        "spine_lower": 16.572,
+        "chest": 20.562,
+        "neck": 11.051,
+        "head": -21.273,
+        "shoulder_R": 3.599,
+        "upper_arm_R": -3.552,
+        "forearm_R": -10.491,
+        "hand_R": 18.496,
+        "fingers_R": 8.975,
+        "shoulder_L": -3.14,
+        "upper_arm_L": -55.691,
+        "forearm_L": -13.495,
+        "hand_L": 17.496,
+        "fingers_L": -8.495,
+        "thigh_R": -5.366,
+        "shin_R": 22.751,
+        "foot_R": -14.851,
+        "thigh_L": -6.634,
+        "shin_L": 24.878,
+        "foot_L": -14.487,
+        "jaw": 1.445,
+        "hair_bandana": 2.482,
+        "vest_flap": -2.005
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.99,
+          7.24
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.7,
+      "blink": true,
+      "angles_deg": {
+        "pelvis": -1.887,
+        "spine_lower": 16.454,
+        "chest": 20.441,
+        "neck": 10.98,
+        "head": -21.412,
+        "shoulder_R": 3.648,
+        "upper_arm_R": -3.344,
+        "forearm_R": -10.48,
+        "hand_R": 18.49,
+        "fingers_R": 8.944,
+        "shoulder_L": -3.115,
+        "upper_arm_L": -55.563,
+        "forearm_L": -13.488,
+        "hand_L": 17.49,
+        "fingers_L": -8.488,
+        "thigh_R": -5.323,
+        "shin_R": 22.64,
+        "foot_R": -14.768,
+        "thigh_L": -6.677,
+        "shin_L": 24.6,
+        "foot_L": -14.472,
+        "jaw": 1.418,
+        "hair_bandana": 2.46,
+        "vest_flap": -2.012
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.98,
+          7.48
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.725,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.91,
+        "spine_lower": 16.335,
+        "chest": 20.321,
+        "neck": 10.912,
+        "head": -21.55,
+        "shoulder_R": 3.695,
+        "upper_arm_R": -3.147,
+        "forearm_R": -10.464,
+        "hand_R": 18.48,
+        "fingers_R": 8.903,
+        "shoulder_L": -3.093,
+        "upper_arm_L": -55.452,
+        "forearm_L": -13.477,
+        "hand_L": 17.48,
+        "fingers_L": -8.477,
+        "thigh_R": -5.294,
+        "shin_R": 22.538,
+        "foot_R": -14.681,
+        "thigh_L": -6.706,
+        "shin_L": 24.344,
+        "foot_L": -14.451,
+        "jaw": 1.39,
+        "hair_bandana": 2.429,
+        "vest_flap": -2.023
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.96,
+          7.69
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.75,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.929,
+        "spine_lower": 16.219,
+        "chest": 20.204,
+        "neck": 10.848,
+        "head": -21.685,
+        "shoulder_R": 3.741,
+        "upper_arm_R": -2.963,
+        "forearm_R": -10.444,
+        "hand_R": 18.467,
+        "fingers_R": 8.852,
+        "shoulder_L": -3.074,
+        "upper_arm_L": -55.356,
+        "forearm_L": -13.463,
+        "hand_L": 17.467,
+        "fingers_L": -8.463,
+        "thigh_R": -5.274,
+        "shin_R": 22.444,
+        "foot_R": -14.593,
+        "thigh_L": -6.726,
+        "shin_L": 24.111,
+        "foot_L": -14.426,
+        "jaw": 1.363,
+        "hair_bandana": 2.389,
+        "vest_flap": -2.037
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.93,
+          7.87
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.775,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.945,
+        "spine_lower": 16.105,
+        "chest": 20.09,
+        "neck": 10.788,
+        "head": -21.816,
+        "shoulder_R": 3.784,
+        "upper_arm_R": -2.792,
+        "forearm_R": -10.42,
+        "hand_R": 18.449,
+        "fingers_R": 8.792,
+        "shoulder_L": -3.058,
+        "upper_arm_L": -55.274,
+        "forearm_L": -13.444,
+        "hand_L": 17.449,
+        "fingers_L": -8.444,
+        "thigh_R": -5.262,
+        "shin_R": 22.36,
+        "foot_R": -14.504,
+        "thigh_L": -6.738,
+        "shin_L": 23.9,
+        "foot_L": -14.396,
+        "jaw": 1.337,
+        "hair_bandana": 2.34,
+        "vest_flap": -2.056
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.9,
+          8.02
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.8,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.959,
+        "spine_lower": 15.996,
+        "chest": 19.983,
+        "neck": 10.732,
+        "head": -21.941,
+        "shoulder_R": 3.825,
+        "upper_arm_R": -2.635,
+        "forearm_R": -10.391,
+        "hand_R": 18.426,
+        "fingers_R": 8.724,
+        "shoulder_L": -3.044,
+        "upper_arm_L": -55.205,
+        "forearm_L": -13.42,
+        "hand_L": 17.426,
+        "fingers_L": -8.42,
+        "thigh_R": -5.253,
+        "shin_R": 22.284,
+        "foot_R": -14.417,
+        "thigh_L": -6.747,
+        "shin_L": 23.711,
+        "foot_L": -14.362,
+        "jaw": 1.312,
+        "hair_bandana": 2.282,
+        "vest_flap": -2.08
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.85,
+          8.14
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.825,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.97,
+        "spine_lower": 15.893,
+        "chest": 19.882,
+        "neck": 10.681,
+        "head": -22.057,
+        "shoulder_R": 3.862,
+        "upper_arm_R": -2.494,
+        "forearm_R": -10.358,
+        "hand_R": 18.398,
+        "fingers_R": 8.649,
+        "shoulder_L": -3.032,
+        "upper_arm_L": -55.148,
+        "forearm_L": -13.391,
+        "hand_L": 17.398,
+        "fingers_L": -8.391,
+        "thigh_R": -5.247,
+        "shin_R": 22.218,
+        "foot_R": -14.334,
+        "thigh_L": -6.753,
+        "shin_L": 23.544,
+        "foot_L": -14.325,
+        "jaw": 1.289,
+        "hair_bandana": 2.216,
+        "vest_flap": -2.109
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.8,
+          8.23
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.85,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.98,
+        "spine_lower": 15.799,
+        "chest": 19.79,
+        "neck": 10.636,
+        "head": -22.164,
+        "shoulder_R": 3.896,
+        "upper_arm_R": -2.368,
+        "forearm_R": -10.32,
+        "hand_R": 18.363,
+        "fingers_R": 8.568,
+        "shoulder_L": -3.022,
+        "upper_arm_L": -55.102,
+        "forearm_L": -13.356,
+        "hand_L": 17.363,
+        "fingers_L": -8.356,
+        "thigh_R": -5.238,
+        "shin_R": 22.16,
+        "foot_R": -14.256,
+        "thigh_L": -6.762,
+        "shin_L": 23.4,
+        "foot_L": -14.284,
+        "jaw": 1.267,
+        "hair_bandana": 2.14,
+        "vest_flap": -2.144
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.73,
+          8.3
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.875,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.987,
+        "spine_lower": 15.715,
+        "chest": 19.707,
+        "neck": 10.596,
+        "head": -22.259,
+        "shoulder_R": 3.926,
+        "upper_arm_R": -2.259,
+        "forearm_R": -10.278,
+        "hand_R": 18.322,
+        "fingers_R": 8.481,
+        "shoulder_L": -3.015,
+        "upper_arm_L": -55.067,
+        "forearm_L": -13.315,
+        "hand_L": 17.322,
+        "fingers_L": -8.315,
+        "thigh_R": -5.226,
+        "shin_R": 22.111,
+        "foot_R": -14.185,
+        "thigh_L": -6.774,
+        "shin_L": 23.278,
+        "foot_L": -14.241,
+        "jaw": 1.248,
+        "hair_bandana": 2.056,
+        "vest_flap": -2.185
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.64,
+          8.34
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.9,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.992,
+        "spine_lower": 15.642,
+        "chest": 19.637,
+        "neck": 10.563,
+        "head": -22.341,
+        "shoulder_R": 3.951,
+        "upper_arm_R": -2.168,
+        "forearm_R": -10.231,
+        "hand_R": 18.274,
+        "fingers_R": 8.391,
+        "shoulder_L": -3.009,
+        "upper_arm_L": -55.04,
+        "forearm_L": -13.267,
+        "hand_L": 17.274,
+        "fingers_L": -8.267,
+        "thigh_R": -5.206,
+        "shin_R": 22.071,
+        "foot_R": -14.123,
+        "thigh_L": -6.794,
+        "shin_L": 23.178,
+        "foot_L": -14.195,
+        "jaw": 1.232,
+        "hair_bandana": 1.962,
+        "vest_flap": -2.233
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.55,
+          8.37
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.925,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.996,
+        "spine_lower": 15.582,
+        "chest": 19.579,
+        "neck": 10.536,
+        "head": -22.408,
+        "shoulder_R": 3.972,
+        "upper_arm_R": -2.096,
+        "forearm_R": -10.18,
+        "hand_R": 18.218,
+        "fingers_R": 8.296,
+        "shoulder_L": -3.005,
+        "upper_arm_L": -55.021,
+        "forearm_L": -13.212,
+        "hand_L": 17.218,
+        "fingers_L": -8.212,
+        "thigh_R": -5.177,
+        "shin_R": 22.04,
+        "foot_R": -14.072,
+        "thigh_L": -6.823,
+        "shin_L": 23.1,
+        "foot_L": -14.148,
+        "jaw": 1.218,
+        "hair_bandana": 1.86,
+        "vest_flap": -2.288
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.44,
+          8.39
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.95,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -1.998,
+        "spine_lower": 15.538,
+        "chest": 19.536,
+        "neck": 10.516,
+        "head": -22.458,
+        "shoulder_R": 3.987,
+        "upper_arm_R": -2.043,
+        "forearm_R": -10.124,
+        "hand_R": 18.154,
+        "fingers_R": 8.199,
+        "shoulder_L": -3.002,
+        "upper_arm_L": -55.009,
+        "forearm_L": -13.149,
+        "hand_L": 17.154,
+        "fingers_L": -8.149,
+        "thigh_R": -5.134,
+        "shin_R": 22.018,
+        "foot_R": -14.033,
+        "thigh_L": -6.866,
+        "shin_L": 23.044,
+        "foot_L": -14.099,
+        "jaw": 1.208,
+        "hair_bandana": 1.749,
+        "vest_flap": -2.351
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.31,
+          8.39
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 2.975,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.0,
+        "spine_lower": 15.51,
+        "chest": 19.509,
+        "neck": 10.504,
+        "head": -22.489,
+        "shoulder_R": 3.997,
+        "upper_arm_R": -2.011,
+        "forearm_R": -10.064,
+        "hand_R": 18.082,
+        "fingers_R": 8.1,
+        "shoulder_L": -3.0,
+        "upper_arm_L": -55.002,
+        "forearm_L": -13.079,
+        "hand_L": 17.082,
+        "fingers_L": -8.079,
+        "thigh_R": -5.076,
+        "shin_R": 22.004,
+        "foot_R": -14.009,
+        "thigh_L": -6.924,
+        "shin_L": 23.011,
+        "foot_L": -14.05,
+        "jaw": 1.202,
+        "hair_bandana": 1.629,
+        "vest_flap": -2.421
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.16,
+          8.39
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "t": 3.0,
+      "blink": false,
+      "angles_deg": {
+        "pelvis": -2.0,
+        "spine_lower": 15.5,
+        "chest": 19.5,
+        "neck": 10.5,
+        "head": -22.5,
+        "shoulder_R": 4.0,
+        "upper_arm_R": -2.0,
+        "forearm_R": -10.0,
+        "hand_R": 18.0,
+        "fingers_R": 8.0,
+        "shoulder_L": -3.0,
+        "upper_arm_L": -55.0,
+        "forearm_L": -13.0,
+        "hand_L": 17.0,
+        "fingers_L": -8.0,
+        "thigh_R": -5.0,
+        "shin_R": 22.0,
+        "foot_R": -14.0,
+        "thigh_L": -7.0,
+        "shin_L": 23.0,
+        "foot_L": -14.0,
+        "jaw": 1.2,
+        "hair_bandana": 1.5,
+        "vest_flap": -2.5
+      },
+      "offsets_xy": {
+        "pelvis": [
+          0.0,
+          8.38
+        ],
+        "shoulder_R": [
+          5.0,
+          4.0
+        ],
+        "shoulder_L": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ]
+}
