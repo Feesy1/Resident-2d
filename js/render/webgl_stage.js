@@ -192,8 +192,13 @@
 
         vec3 L = normalize(vec3(lp.x - vWorldPos.x, vWorldPos.y - lp.y, lp.w));
         float ndl = max(0.0, dot(N, L));
-        float diff = ndl * 0.68 + 0.32;
-        lit += lc.rgb * (lc.a * att * diff);
+        float diff = ndl * 0.66 + 0.34;
+        // Unified wet rim-light edge wrap so Police Siren (red/blue) & Road Flare
+        // cast the exact same vivid colored highlight onto BOTH Officer Alex and Zombies!
+        float edge = clamp(abs(nx) * 1.15, 0.0, 1.0);
+        float sideMatch = smoothstep(-0.15, 0.75, sign(lp.x - vWorldPos.x) * nx);
+        float rim = pow(edge, 1.45) * (0.35 + 0.65 * sideMatch) * 0.62;
+        lit += lc.rgb * (lc.a * att * (diff + rim));
       }
 
       vec3 col = sharpRgb * uTint * lit;

@@ -12,20 +12,22 @@
 
   const ARCHETYPES = {
     shambler: {
-      scale: 0.96, hp: 88, speed: 118, sight: 1.0,
-      tint: { torso: [0.52, 0.72, 1.08], legs: [0.64, 0.74, 0.96], skin: [0.90, 0.96, 1.00] }
+      scale: 0.96, hp: 82, speed: 112, sight: 1.0, dmg: 18, canPounce: true, kbMult: 1.0,
+      tint: { torso: [0.56, 0.68, 0.86], legs: [0.58, 0.66, 0.78], skin: [0.84, 0.90, 0.92] }
     },
     runner: {
-      scale: 0.91, hp: 64, speed: 172, sight: 1.22,
-      tint: { torso: [1.14, 0.48, 0.52], legs: [0.66, 0.60, 0.70], skin: [0.86, 1.04, 0.84] }
+      scale: 0.91, hp: 62, speed: 168, sight: 1.22, dmg: 16, canPounce: true, kbMult: 1.15,
+      tint: { torso: [0.92, 0.44, 0.46], legs: [0.56, 0.54, 0.64], skin: [0.82, 0.94, 0.80] }
     },
     lurker: {
-      scale: 0.94, hp: 78, speed: 136, sight: 0.96,
-      tint: { torso: [0.54, 0.80, 0.68], legs: [0.58, 0.66, 0.64], skin: [0.86, 0.95, 0.94] }
+      scale: 0.94, hp: 74, speed: 132, sight: 0.96, dmg: 18, canPounce: true, kbMult: 1.0,
+      tint: { torso: [0.48, 0.68, 0.62], legs: [0.52, 0.58, 0.62], skin: [0.82, 0.88, 0.88] }
     },
-    armored: {
-      scale: 1.03, hp: 145, speed: 100, sight: 1.05,
-      tint: { torso: [1.06, 0.94, 0.72], legs: [0.66, 0.72, 0.82], skin: [0.94, 0.90, 0.84] }
+    // SECOND DISTINCT ENEMY TYPE: Slow, hulking, bullet-sponge Quarantine Brute!
+    // Cannot be 1-shot or knocked back easily -> shoot legs to cripple & sprint past, or save 2 headshots!
+    brute: {
+      scale: 1.15, hp: 195, speed: 74, sight: 1.08, dmg: 30, canPounce: false, kbMult: 0.25,
+      tint: { torso: [0.44, 0.54, 0.50], legs: [0.40, 0.46, 0.54], skin: [0.76, 0.84, 0.72] }
     }
   };
 
@@ -33,19 +35,23 @@
 
   const ZombieSys = {
     zombies: [],
+    wave1Triggered: false,
+    wave2Triggered: false,
 
     reset() {
       this.zombies = [];
       _nextId = 1;
+      this.wave1Triggered = false;
+      this.wave2Triggered = false;
+      // 3 staged initial enemies + 2 off-screen Wave 1 + 2 off-screen Wave 2 = 7 MANDATORY ENEMIES
+      // against 5 starting bullets (+2 risky sedan bullets) -> genuine survival-horror scarcity!
       const defs = [
         // 1. Patrol Shambler wandering under Flickering Lamp 2 near the roadblock
-        { zone: 0, u: 0.67, arch: 'shambler', ai: 'calm',    beh: 'patrol', pMinU: 0.56, pMaxU: 0.80, facing: -1 },
-        // 2. Shadow Feeder crouched in dead-lamp darkness beside Crashed Red Sedan!
-        { zone: 1, u: 0.16, arch: 'lurker',   ai: 'dormant', beh: 'dormant', facing: -1 },
-        // 3. Torn-Breach Stalker backlit by the crimson burning road flare!
-        { zone: 1, u: 0.56, arch: 'runner',   ai: 'calm',    beh: 'patrol', pMinU: 0.45, pMaxU: 0.66, facing: -1 },
-        // 4. Heavy Quarantine Infected pacing under cold halogen lamp near AЗС 24 exit
-        { zone: 1, u: 0.81, arch: 'armored',  ai: 'calm',    beh: 'patrol', pMinU: 0.72, pMaxU: 0.88, facing: -1 }
+        { zone: 0, u: 0.67, arch: 'shambler', ai: 'calm',    beh: 'patrol', pMinU: 0.56, pMaxU: 0.79, facing: -1 },
+        // 2. Shadow Feeder crouched in dead-lamp darkness beside Crashed Red Sedan
+        { zone: 1, u: 0.15, arch: 'lurker',   ai: 'dormant', beh: 'dormant', facing: -1 },
+        // 3. Heavy Quarantine Brute patrolling under cold halogen near «АЗС 24» exit
+        { zone: 1, u: 0.84, arch: 'brute',    ai: 'calm',    beh: 'patrol', pMinU: 0.75, pMaxU: 0.90, facing: -1 }
       ];
       for (let i = 0; i < defs.length; i++) this.spawn(defs[i]);
     },
@@ -53,7 +59,7 @@
     spawn(d) {
       const wd = global.WorldData;
       const a = ARCHETYPES[d.arch || 'shambler'] || ARCHETYPES.shambler;
-      const x = wd.wx(d.zone || 0, d.u);
+      const x = d.worldX !== undefined ? d.worldX : wd.wx(d.zone || 0, d.u);
       const z = {
         id: _nextId++,
         scene: 'exterior',
@@ -68,6 +74,9 @@
         hp: a.hp,
         maxHp: a.hp,
         baseSpeed: a.speed,
+        dmg: a.dmg || 18,
+        canPounce: a.canPounce !== false,
+        kbMult: a.kbMult !== undefined ? a.kbMult : 1.0,
         sightMult: a.sight,
         aiState: d.startAggro ? 'aggro' : (d.ai || 'calm'),
         beh: d.beh || 'patrol',
@@ -88,6 +97,11 @@
         patrolMinX: d.pMinU !== undefined ? wd.wx(d.zone || 0, d.pMinU) : undefined,
         patrolMaxX: d.pMaxU !== undefined ? wd.wx(d.zone || 0, d.pMaxU) : undefined,
         phase: Math.random() * 6.28,
+        // Off-screen horror telegraphing: groan + footsteps BEFORE stepping into camera frame -> reveal stinger!
+        offscreenCue: !!d.offscreenCue,
+        offscreenHoldT: d.offscreenHoldT || 0,
+        offscreenStepT: 0.35,
+        offscreenPan: d.offscreenPan || 1,
         dead: false,
         deadT: 0,
         deadDir: 1,
@@ -101,9 +115,57 @@
       return z;
     },
 
+    // PACING SPIKE 1 (after quiet opening & gear pickup):
+    // Silence dip -> off-screen groan + approaching steps -> 2 zombies emerge together!
+    triggerRoadblockWave(game) {
+      if (this.wave1Triggered) return;
+      this.wave1Triggered = true;
+      const wd = global.WorldData;
+      const rightEdge = Math.min(wd.worldWidth - 70, (game.cameraX || 0) + (game.viewW || 1280) + 120);
+      if (global.AudioSys) {
+        global.AudioSys.setSilenceDip(1.6);
+        global.AudioSys.playOffscreenGroan(1, false);
+      }
+      this.spawn({
+        worldX: rightEdge + 10, arch: 'runner', facing: -1, startAggro: true,
+        offscreenCue: true, offscreenHoldT: 1.15, offscreenPan: 1
+      });
+      this.spawn({
+        worldX: rightEdge + 115, arch: 'shambler', facing: -1, startAggro: true,
+        offscreenCue: true, offscreenHoldT: 1.45, offscreenPan: 1
+      });
+    },
+
+    // PACING SPIKE 2 (after calm Sedan stealth/loot segment, near red breach flare):
+    // Silence dip -> deep Brute groan + heavy thudding steps -> Brute + Runner ambush!
+    triggerBreachWave(game) {
+      if (this.wave2Triggered) return;
+      this.wave2Triggered = true;
+      const wd = global.WorldData;
+      const camL = game.cameraX || 0;
+      const camR = camL + (game.viewW || 1280);
+      const rightSpawn = Math.min(wd.worldWidth - 65, camR + 110);
+      const leftSpawn = Math.max(70, camL - 115);
+      if (global.AudioSys) {
+        global.AudioSys.setSilenceDip(1.5);
+        global.AudioSys.playOffscreenGroan(1, true);
+      }
+      this.spawn({
+        worldX: rightSpawn, arch: 'brute', facing: -1, startAggro: true,
+        offscreenCue: true, offscreenHoldT: 1.10, offscreenPan: 1
+      });
+      this.spawn({
+        worldX: leftSpawn, arch: 'runner', facing: 1, startAggro: true,
+        offscreenCue: true, offscreenHoldT: 1.55, offscreenPan: -1
+      });
+    },
+
     spawnBreachAmbush() {
-      // Triggered if player sets off Red Sedan car alarm without cutting battery first!
-      const z = this.spawn({ zone: 1, u: 0.495, arch: 'runner', facing: -1, startAggro: true });
+      // Penalty ambush if player sets off Red Sedan car alarm without cutting battery first!
+      const z = this.spawn({
+        zone: 1, u: 0.51, arch: 'runner', facing: -1, startAggro: true,
+        offscreenCue: true, offscreenHoldT: 0.45, offscreenPan: 1
+      });
       if (global.AudioSys) global.AudioSys.playZombieRoar();
       return z;
     },
@@ -198,11 +260,12 @@
       z.woundStage = hpFrac <= 0.42 ? 2 : (hpFrac <= 0.78 ? 1 : 0);
 
       if (zone === 'legs' && z.hp > 0) {
-        z.crippleTimer = 4.2;
+        z.crippleTimer = z.arch === 'brute' ? 5.2 : 4.2;
       }
 
       if (knockback) {
-        z.x = global.WorldData.resolveEntityX(z.x, z.x + dirX * knockback);
+        const effKb = knockback * (z.kbMult !== undefined ? z.kbMult : 1.0);
+        z.x = global.WorldData.resolveEntityX(z.x, z.x + dirX * effKb);
       }
 
       if (global.AudioSys) global.AudioSys.playBulletHit(zone === 'head');
@@ -232,6 +295,17 @@
       const p = game.player;
       if (!p) return;
 
+      // Dynamic horror pacing beats: quiet loot stretch -> multi-enemy spike from off-screen!
+      if (!this.wave1Triggered && (wd.partnerGearTaken || p.x >= wd.wx(0, 0.89))) {
+        this.triggerRoadblockWave(game);
+      }
+      if (!this.wave2Triggered && p.x >= wd.wx(1, 0.46)) {
+        this.triggerBreachWave(game);
+      }
+
+      const camL = game.cameraX || 0;
+      const camR = camL + (game.viewW || 1280);
+
       for (let i = this.zombies.length - 1; i >= 0; i--) {
         const z = this.zombies[i];
         z.y = wd.groundY;
@@ -257,6 +331,34 @@
         if (z.attackCd > 0) z.attackCd = Math.max(0, z.attackCd - dt);
         if (z.pounceCd > 0) z.pounceCd = Math.max(0, z.pounceCd - dt);
         if (z.crippleTimer > 0) z.crippleTimer = Math.max(0, z.crippleTimer - dt);
+
+        // Off-screen horror telegraphing: hold briefly outside screen with footsteps/groan,
+        // then fire a sharp reveal stinger the exact moment enemy steps into view!
+        if (z.offscreenCue) {
+          const isBrute = z.arch === 'brute';
+          if (z.offscreenHoldT > 0) {
+            z.offscreenHoldT -= dt;
+            z.offscreenStepT -= dt;
+            z._isMoving = false;
+            if (z.offscreenStepT <= 0) {
+              z.offscreenStepT = isBrute ? 0.56 : 0.36;
+              if (global.AudioSys) global.AudioSys.playOffscreenStep(z.offscreenPan, isBrute);
+            }
+            continue;
+          }
+          const inFrame = (z.x >= camL + 10 && z.x <= camR - 10);
+          if (inFrame) {
+            z.offscreenCue = false;
+            if (global.AudioSys) global.AudioSys.playRevealStinger(isBrute);
+            game.addShake(isBrute ? 4.4 : 2.8, 0.13);
+          } else {
+            z.offscreenStepT -= dt;
+            if (z.offscreenStepT <= 0) {
+              z.offscreenStepT = isBrute ? 0.54 : 0.34;
+              if (global.AudioSys) global.AudioSys.playOffscreenStep(z.offscreenPan, isBrute);
+            }
+          }
+        }
 
         const dx = p.x - z.x;
         const absDx = Math.abs(dx);
@@ -381,20 +483,21 @@
           continue;
         }
 
-        if (z.crippleTimer <= 0 && z.pounceCd <= 0 && absDx >= 115 && absDx <= 230) {
+        if (z.canPounce && z.crippleTimer <= 0 && z.pounceCd <= 0 && absDx >= 115 && absDx <= 230) {
           z.facing = dirToHero;
           z.pouncePhase = 'windup';
           z.pounceT = 0;
           continue;
         }
 
-        if (absDx <= 64) {
+        const reach = z.arch === 'brute' ? 76 : 64;
+        if (absDx <= reach) {
           z.facing = dirToHero;
           z._isMoving = false;
           if (z.attackCd <= 0) {
-            z.attackCd = 0.95;
+            z.attackCd = z.arch === 'brute' ? 1.25 : 0.95;
             z.attackLunge = 1.0;
-            global.PlayerSys.damage(z.arch === 'armored' ? 24 : 18, game, z.facing);
+            global.PlayerSys.damage(z.dmg || 18, game, z.facing);
           }
           continue;
         }

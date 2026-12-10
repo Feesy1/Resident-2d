@@ -437,7 +437,7 @@
       // Light 2: Lamp 4 (cold pale halogen over Quarantine AЗС 24 barrier!)
       sp.setLight(2, lp3.x, lp3.y + 4, lp3.rad, 110, lp3.rgb[0], lp3.rgb[1], lp3.rgb[2], lp3.intensity * p3, 0, 1, 0.72, 0.24, 0.22, 22.0, 5.5);
 
-      // Light 3: Patrol Cruiser Roof Siren (alternating crimson/cobalt PointLight!)
+      // Light 3: Patrol Cruiser Roof Siren (wide alternating crimson/cobalt light illuminating BOTH Hero & Zombies!)
       const pcX = wd.wx(0, 0.175);
       const crH = Math.round(h * 0.242);
       const crMeta = this.glMeta.cruiser || { w: 640, h: 361 };
@@ -445,7 +445,7 @@
       const redPhase = Math.sin(t * 7.2) > 0;
       const sirX = pcX + (redPhase ? -crW * 0.06 : -crW * 0.01);
       const sirY = gy - crH * 0.92;
-      sp.setLight(3, sirX, sirY, 340, 85, redPhase ? 1.0 : 0.16, redPhase ? 0.16 : 0.48, redPhase ? 0.14 : 1.0, 1.35, 0, 1, 0, -2, 0.28, 20.0, 1.0);
+      sp.setLight(3, sirX, sirY, 560, 88, redPhase ? 1.0 : 0.18, redPhase ? 0.14 : 0.52, redPhase ? 0.14 : 1.0, 1.65, 0, 1, 0, -2, 0.30, 22.0, 1.0);
 
       // Light 4: Patrol Cruiser Headlight — DEAD-CENTER ON ACTUAL HEADLIGHT GLASS LENS!
       const hlX = pcX + crW * 0.452;
@@ -499,7 +499,8 @@
         roadB.material.uniforms.uEmsColR.value.set(1.25 * p3, 1.42 * p3, 1.60 * p3);
       }
 
-      // Patrol Cruiser (Closed vs 1:1 Hand-Drawn Open Trunk!)
+      // Patrol Cruiser — FIXED Z-Order (650): crouched hero (500) hides BEHIND car,
+      // while standing hero & living zombies (1200+) ALWAYS stay cleanly IN FRONT of car!
       const mCr = this.meshes.cruiser;
       const mCrO = this.meshes.cruiserO;
       const useOpen = !!wd.cruiserTrunkOpen;
@@ -512,44 +513,42 @@
         // Anchor right bumper 1:1 so tires never shift when trunk pops open!
         const cx = (pcX + crW * 0.5) - dw * 0.5;
         this._placeQuad(activeCr, cx, gy, dw, crH, camX, h, false);
-        activeCr.renderOrder = (p && p.crouching && p.x >= wd.wx(0, 0.085) && p.x <= wd.wx(0, 0.265)) ? 5100 : 55;
+        activeCr.renderOrder = 650;
         // Live alternating Red/Blue siren domes + glowing warm Headlight glass & open trunk bulb!
         activeCr.material.uniforms.uEmsColR.value.set(redPhase ? 1.85 : 0.24, redPhase ? 0.20 : 0.03, redPhase ? 0.16 : 0.02);
         activeCr.material.uniforms.uEmsColB.value.set(!redPhase ? 0.22 : 0.03, !redPhase ? 0.65 : 0.08, !redPhase ? 1.95 : 0.18);
         activeCr.material.uniforms.uEmsColG.value.set(1.50, 1.28, 0.85);
       }
 
-      // Crashed Red Sedan
+      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser!
       const mSed = this.meshes.sedan;
       if (mSed) {
         const sMeta = this.glMeta.sedan || { w: 640, h: 298 };
         const sh = Math.round(h * 0.232);
         const sw = Math.round(sh * (sMeta.w / sMeta.h));
         this._placeQuad(mSed, sedX, gy, sw, sh, camX, h, false);
-        mSed.renderOrder = (p && p.crouching && p.x >= wd.wx(1, 0.175) && p.x <= wd.wx(1, 0.335)) ? 5100 : 55;
+        mSed.renderOrder = 650;
         const hazOn = (wd.sedanAlarmTimer > 0 && Math.sin(t * 12.0) > 0) ? 1.45 : 0.0;
         mSed.material.uniforms.uEmsColG.value.set(1.0 * hazOn, 0.55 * hazOn, 0.10 * hazOn);
       }
 
-      // Flat Orthographic Concrete Jersey Barrier + Police Sawhorse (ZERO floating angle!)
+      // Flat Orthographic Concrete Jersey Barrier + Police Sawhorse (640 / 660)
       const barX = wd.wx(0, 0.930);
-      const crouchBar = !!(p && p.crouching && p.x >= wd.wx(0, 0.875) && p.x <= wd.wx(0, 0.985));
       const mSaw = this.meshes.sawhorse;
       if (mSaw) {
         const sm = this.glMeta.sawhorse || { w: 420, h: 312 };
         const sh = Math.round(h * 0.125);
         const sw = Math.round(sh * (sm.w / sm.h));
         this._placeQuad(mSaw, barX + 58, gy - 2, sw, sh, camX, h, false);
-        mSaw.renderOrder = crouchBar ? 5095 : 52;
+        mSaw.renderOrder = 640;
       }
       const mBar = this.meshes.barrier;
       if (mBar) {
         const bm = this.glMeta.barrier || { w: 480, h: 136 };
-        // Flat level base right on groundY!
         const bh = Math.round(h * 0.102);
         const bw = Math.round(bh * (bm.w / bm.h));
         this._placeQuad(mBar, barX, gy + 1, bw, bh, camX, h, false);
-        mBar.renderOrder = crouchBar ? 5105 : 56;
+        mBar.renderOrder = 660;
       }
 
       // Partner's Dropped Gear (peaked cap, flashlight & walkie-talkie)
@@ -562,6 +561,7 @@
           const gh = Math.round(h * 0.068);
           const gw = Math.round(gh * (gm.w / gm.h));
           this._placeQuad(mGear, wd.wx(0, 0.815), gy - 2, gw, gh, camX, h, false);
+          mGear.renderOrder = 670;
         }
       }
 
@@ -572,10 +572,11 @@
         const fh = 19;
         const fw = Math.round(fh * (fm.w / fm.h));
         this._placeQuad(mFl, flareX, gy + 7, fw, fh, camX, h, false);
+        mFl.renderOrder = 680;
         mFl.material.uniforms.uEmsColR.value.set(2.2 * flk, 0.72 * flk, 0.55 * flk);
       }
 
-      // Wet GPU-Lit Blood Splatter Decals (so blood reflects siren, lamps & flare!)
+      // Wet GPU-Lit Blood Splatter Decals (740: on asphalt in front of car tires, below corpses 820+!)
       const pools = global.VfxSys ? global.VfxSys.bloodPools : [];
       for (let i = 0; i < this.bloodMeshes.length; i++) {
         const bm = this.bloodMeshes[i];
@@ -589,6 +590,7 @@
           const hDraw = wDraw * (meta.h / meta.w);
           bm.material.uniforms.uMap.value = tex;
           bm.material.uniforms.uOpacity.value = b.alpha;
+          bm.renderOrder = 740;
           this._placeQuad(bm, b.x, b.y + hDraw * 0.48, wDraw, hDraw, camX, h, b.flipX);
         } else {
           bm.visible = false;
@@ -730,35 +732,86 @@
         oc.beginPath(); oc.ellipse(f.x, fy, f.w * 0.5, f.h * 0.60, 0, 0, Math.PI * 2); oc.fill();
       }
 
-      // MODERN COMPACT DIEGETIC INTERACTION MARKER (Tiny crisp [E] keycap + subtle 1-2 word tag!)
+      // DIEGETIC INTERACTION MARKER & TIMED ACTION / RELOAD PROGRESS BAR!
+      const isTouch = !!(inp && inp.isTouch);
+      if (p && game.running && !game.ended && !global.HudSys.isModalOpen()) {
+        const act = p.actionTask;
+        const showProg = act || p.reloading;
+        if (showProg) {
+          const frac = act
+            ? Math.max(0, Math.min(1, act.t / Math.max(0.1, act.dur)))
+            : Math.max(0, Math.min(1, 1 - (p.reloadTimer / Math.max(0.1, p.reloadTotal))));
+          const label = act ? act.label : 'ПЕРЕЗАРЯДКА';
+          const bx = p.x;
+          const by = p.y - (p.crouching ? 116 : 156);
+          const bw = 96;
+          const bh = 7;
+          oc.save();
+          oc.fillStyle = 'rgba(7, 10, 16, 0.88)';
+          oc.strokeStyle = act ? 'rgba(230, 154, 66, 0.85)' : 'rgba(203, 213, 225, 0.72)';
+          oc.lineWidth = 1.2;
+          oc.beginPath();
+          if (oc.roundRect) oc.roundRect(bx - bw * 0.5, by, bw, bh, 3);
+          else oc.rect(bx - bw * 0.5, by, bw, bh);
+          oc.fill(); oc.stroke();
+
+          oc.fillStyle = act ? '#e69a42' : '#cbd5e1';
+          oc.fillRect(bx - bw * 0.5 + 1.5, by + 1.5, Math.max(0, (bw - 3) * frac), bh - 3);
+
+          oc.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+          oc.textAlign = 'center';
+          oc.textBaseline = 'bottom';
+          oc.shadowColor = 'rgba(0,0,0,0.95)';
+          oc.shadowBlur = 4;
+          oc.fillStyle = act ? '#fde68a' : '#f1f5f9';
+          oc.fillText(label, bx, by - 4);
+          oc.restore();
+        }
+      }
+
+      // On Desktop: crisp [E] keycap + label. On Touch: NO [E] keycap — sleek amber diamond + label!
       const it = game.activeInteract;
-      if (it && game.running && !game.ended && !global.HudSys.isModalOpen()) {
+      if (it && !(p && p.actionTask) && game.running && !game.ended && !global.HudSys.isModalOpen()) {
         const ix = wd.getInteractableX(it);
         const py = gy + (it.pyOff || -96) + Math.sin(t * 3.6) * 2.0;
         const clampedX = Math.max(camX + 46, Math.min(camX + w - 46, ix));
         oc.save();
-        // Clean compact dark-glass rounded keycap [E]
-        const ks = 24;
-        oc.fillStyle = 'rgba(9, 13, 22, 0.88)';
-        oc.strokeStyle = 'rgba(241, 245, 249, 0.78)';
-        oc.lineWidth = 1.4;
-        oc.beginPath();
-        if (oc.roundRect) oc.roundRect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks, 5);
-        else oc.rect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks);
-        oc.fill(); oc.stroke();
+        if (!isTouch) {
+          const ks = 24;
+          oc.fillStyle = 'rgba(9, 13, 22, 0.90)';
+          oc.strokeStyle = 'rgba(230, 154, 66, 0.82)';
+          oc.lineWidth = 1.4;
+          oc.beginPath();
+          if (oc.roundRect) oc.roundRect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks, 4);
+          else oc.rect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks);
+          oc.fill(); oc.stroke();
 
-        oc.font = '700 12px "Segoe UI", system-ui, sans-serif';
-        oc.fillStyle = '#f8fafc';
+          oc.font = '700 12px "Segoe UI", system-ui, sans-serif';
+          oc.fillStyle = '#fde68a';
+          oc.textAlign = 'center';
+          oc.textBaseline = 'middle';
+          oc.fillText('E', clampedX, py + 0.5);
+        } else {
+          // Clean diegetic amber diamond marker on mobile (NO keyboard "E"!)
+          oc.fillStyle = 'rgba(230, 154, 66, 0.95)';
+          oc.strokeStyle = 'rgba(7, 10, 16, 0.95)';
+          oc.lineWidth = 1.6;
+          oc.beginPath();
+          oc.moveTo(clampedX, py - 8);
+          oc.lineTo(clampedX + 8, py);
+          oc.lineTo(clampedX, py + 8);
+          oc.lineTo(clampedX - 8, py);
+          oc.closePath();
+          oc.fill(); oc.stroke();
+        }
+
+        oc.font = isTouch ? '700 12px "Segoe UI", system-ui, sans-serif' : '600 11px "Segoe UI", system-ui, sans-serif';
         oc.textAlign = 'center';
         oc.textBaseline = 'middle';
-        oc.fillText('E', clampedX, py + 0.5);
-
-        // Minimal floating label underneath with crisp soft drop shadow (ZERO black bar!)
-        oc.font = '600 11px "Segoe UI", system-ui, sans-serif';
-        oc.shadowColor = 'rgba(0, 0, 0, 0.92)';
+        oc.shadowColor = 'rgba(0, 0, 0, 0.96)';
         oc.shadowBlur = 5;
-        oc.fillStyle = 'rgba(226, 232, 240, 0.92)';
-        oc.fillText(it.label, clampedX, py + 21);
+        oc.fillStyle = '#fef3c7';
+        oc.fillText(it.label, clampedX, py + (isTouch ? 20 : 21));
         oc.restore();
       }
 

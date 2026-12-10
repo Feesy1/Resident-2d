@@ -227,6 +227,27 @@
     tryInteract() {
       const it = this.activeInteract;
       const p = this.player;
+      if (!it || !p || p.actionTask) return false;
+
+      // Actions with real-time survival cost (1.1-1.8s — zombies keep closing in!)
+      const TIMED = {
+        cruiser_trunk: { dur: 1.5, label: 'ОБЫСК БАГАЖНИКА...' },
+        partner_gear:  { dur: 1.1, label: 'ОСМОТР СНАРЯЖЕНИЯ...' },
+        sedan_hood:    { dur: 1.8, label: 'СБРОС КЛЕММЫ АКБ...' },
+        sedan_trunk:   { dur: 1.6, label: 'ВЗЛОМ БАГАЖНИКА...' }
+      };
+      const spec = TIMED[it.kind];
+      if (spec && !it.used) {
+        p.reloading = false;
+        p.actionTask = { kind: it.kind, label: spec.label, t: 0, dur: spec.dur, targetIt: it };
+        if (global.AudioSys) global.AudioSys.playTrunkWork();
+        return true;
+      }
+      return this.completeInteract(it);
+    },
+
+    completeInteract(it) {
+      const p = this.player;
       const wd = global.WorldData;
       if (!it || !p) return false;
       const ix = wd.getInteractableX(it);
@@ -244,11 +265,11 @@
         it.used = true;
         wd.cruiserTrunkOpen = true;
         wd.knowsOrlov = true;
-        p.reserve.pistol += 6;
+        // Strict ammo scarcity: 5 starting rounds vs 7+ enemies! Partner already took the spare ammo box.
         p.medkits += 1;
         if (!p.evidence.includes('dispatch_clipboard')) p.evidence.push('dispatch_clipboard');
         if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В багажнике: +6 патр. 9мм, аптечка и сводка вызова 911 [TAB].', 4.4);
+        global.HudSys.showWhisper('Патронов нет — Орлов забрал коробку с собой. Взял аптечку и сводку 911. Береги 5 пуль.', 5.0);
         return true;
       }
 
@@ -261,11 +282,8 @@
         if (!wd.horrorBeatTriggered) {
           wd.horrorBeatTriggered = true;
           wd.lamp2BlackoutTimer = 2.6;
-          setTimeout(() => {
-            if (global.AudioSys) global.AudioSys.playDistantWoodGroan();
-          }, 550);
         }
-        global.HudSys.showWhisper('Фуражка и разбитая рация Орлова… на кассете осталась запись [TAB]. Из леса тянет стоном.', 5.8);
+        global.HudSys.showWhisper('Фуражка и разбитая рация Орлова… на кассете осталась запись. Тихо — впереди кто-то идёт!', 5.4);
         return true;
       }
 
@@ -274,7 +292,7 @@
         wd.sedanBatteryCut = true;
         if (global.AudioSys) global.AudioSys.playBatterySpark();
         if (global.VfxSys) global.VfxSys.spawnSparks(ix, wd.groundY - 96, 0, 14, '#7dd3fc');
-        global.HudSys.showWhisper('Клемма АКБ сброшена — сигнализация седана обесточена. Теперь багажник можно вскрыть тихо.', 5.0);
+        global.HudSys.showWhisper('Клемма АКБ сброшена — сигнализация седана обесточена. Багажник можно вскрыть тихо.', 4.8);
         return true;
       }
 
@@ -282,21 +300,21 @@
         if (!it.used) {
           it.used = true;
           wd.sedanTrunkOpen = true;
-          p.reserve.pistol += 6;
+          // Scarce risky loot: ONLY +2 rounds (still fewer bullets than enemies + Brutes!)
+          p.reserve.pistol += 2;
           p.medkits += 1;
           if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
           if (!wd.sedanBatteryCut) {
-            // Player didn't disarm hood battery -> LOUD CAR ALARM + Fence Breach Ambush!
             wd.sedanAlarmTimer = 6.5;
             wd.sedanAlarmTriggeredEver = true;
             if (global.AudioSys) global.AudioSys.playCarAlarmPulse();
             global.ZombieSys.alertBySound(ix, 750, true);
             global.ZombieSys.spawnBreachAmbush();
             this.addShake(4.0, 0.16);
-            global.HudSys.showWhisper('СРАБОТАЛА СИГНАЛИЗАЦИЯ! Что-то вырвалось из пролома в сетке!', 5.2);
+            global.HudSys.showWhisper('СРАБОТАЛА СИГНАЛИЗАЦИЯ! Нашёл всего +2 патрона и аптечку — беги!', 5.2);
           } else {
             if (global.AudioSys) global.AudioSys.playDoor(false);
-            global.HudSys.showWhisper('Багажник открыт тихо: +6 патр. 9мм, аптечка и пропуск карантина [TAB].', 4.8);
+            global.HudSys.showWhisper('Багажник открыт тихо: +2 патр. 9мм, аптечка и пропуск карантина.', 4.8);
           }
           return true;
         }

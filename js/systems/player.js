@@ -45,7 +45,7 @@
         reserve: { pistol: 0 },
         reloading: false,
         reloadTimer: 0,
-        reloadTotal: 1.15,
+        reloadTotal: 1.65,
         fireCd: 0,
         shotKick: 0,
         recoilVisual: 0,
@@ -53,6 +53,7 @@
         meleeSwing: 0,
         meleeCd: 0,
         doorReach: 0,
+        actionTask: null,
 
         // Inventory & Case Evidence
         silencerAttached: false,
@@ -112,12 +113,39 @@
       const pRad = p.aimPitchDeg * (Math.PI / 180);
       p.aimRad = p.facing > 0 ? -pRad : (Math.PI + pRad);
 
-      // 2. Movement, Crouch & Stamina Sprint
+      // 2. Movement, Crouch, Timed Action Cost & Stamina Sprint
       if (inp.consume('KeyC')) p.crouchToggled = !p.crouchToggled;
       const left = !!(inp.keys.KeyA || inp.keys.ArrowLeft);
       const right = !!(inp.keys.KeyD || inp.keys.ArrowRight);
       const holdCrouch = !!(inp.keys.KeyS || inp.keys.ArrowDown);
       p.crouching = holdCrouch || p.crouchToggled;
+
+      // Active timed action (searching trunk / cutting battery / bandaging — 1.1-1.8s in REAL TIME!)
+      // Zombies keep closing in while you work; moving, shoving, or firing cancels the action!
+      if (p.actionTask) {
+        const act = p.actionTask;
+        const bail = left || right || inp.mouseJustPressed || inp.keys.KeyV || inp.rightJustPressed;
+        if (bail) {
+          p.actionTask = null;
+          if (global.HudSys) global.HudSys.showWhisper('Действие прервано!', 1.6);
+        } else {
+          p.vx = 0;
+          p.doorReach = 0.65;
+          act.t += dt;
+          if (act.t >= act.dur) {
+            p.actionTask = null;
+            if (act.kind === 'medkit') {
+              p.medkits = Math.max(0, p.medkits - 1);
+              p.hp = Math.min(p.maxHp, p.hp + 55);
+              if (global.AudioSys) global.AudioSys.playPickup();
+              if (global.HudSys) global.HudSys.showWhisper('Перевязка завершена — состояние стабилизировано.', 2.6);
+            } else if (act.targetIt && game.completeInteract) {
+              game.completeInteract(act.targetIt);
+            }
+          }
+          return;
+        }
+      }
 
       let mx = 0;
       if (left && !right) mx = -1;
@@ -130,7 +158,7 @@
         p.stamina = Math.min(p.maxStamina, p.stamina + dt * (mx === 0 ? 24 : 13));
       }
 
-      const baseSpd = p.crouching ? 102 : (wantSprint ? 242 : 162);
+      const baseSpd = p.crouching ? 102 : (p.reloading ? 116 : (wantSprint ? 242 : 162));
       const targetVx = mx * baseSpd;
       p.vx += (targetVx - p.vx) * Math.min(1, dt * 15);
       if (Math.abs(p.vx) < 3 && mx === 0) p.vx = 0;
@@ -170,11 +198,11 @@
     },
 
     startReload(p) {
-      if (p.reloading) return;
+      if (p.reloading || p.actionTask) return;
       if (p.mag.pistol >= p.magCap.pistol || p.reserve.pistol <= 0) return;
       p.reloading = true;
-      p.reloadTotal = 1.15;
-      p.reloadTimer = 1.15;
+      p.reloadTotal = 1.65;
+      p.reloadTimer = 1.65;
       if (global.AudioSys) global.AudioSys.playReload();
     },
 
@@ -247,10 +275,11 @@
 
     performMelee(p, game) {
       if (p.stamina < 12) return;
-      p.stamina = Math.max(0, p.stamina - 18);
+      p.stamina = Math.max(0, p.stamina - 16);
       p.meleeSwing = 1.0;
-      p.meleeCd = 0.50;
+      p.meleeCd = 0.46;
       p.reloading = false;
+      p.actionTask = null;
 
       let hitAny = false;
       const zs = global.ZombieSys.zombies;
@@ -258,28 +287,31 @@
         const z = zs[i];
         if (z.dead) continue;
         const dx = (z.x - p.x) * p.facing;
-        if (dx >= -18 && dx <= 92) {
+        if (dx >= -20 && dx <= 96) {
           hitAny = true;
           z.pouncePhase = 'none';
-          global.ZombieSys.damageZombie(z, 22, 'torso', p.facing, 48, game);
+          // Tactical knife/shove finisher deals extra damage to already wounded or crippled enemies!
+          const isFinish = (z.hp <= 48 || z.crippleTimer > 0);
+          const dmg = isFinish ? 52 : 32;
+          global.ZombieSys.damageZombie(z, dmg, 'torso', p.facing, 52, game);
         }
       }
-      if (global.AudioSys) global.AudioSys.playDoor(true);
-      if (hitAny) game.addShake(4.2, 0.11);
+      if (global.AudioSys) global.AudioSys.playKnifeSlash(hitAny);
+      if (hitAny) game.addShake(4.6, 0.12);
     },
 
     useMedkit(p) {
-      if (p.medkits <= 0 || p.hp >= p.maxHp) return false;
-      p.medkits -= 1;
-      p.hp = Math.min(p.maxHp, p.hp + 55);
-      if (global.AudioSys) global.AudioSys.playPickup();
-      if (global.HudSys) global.HudSys.showWhisper('Перевязка завершена — состояние стабилизировано.', 2.6);
+      if (p.medkits <= 0 || p.hp >= p.maxHp || p.actionTask) return false;
+      p.reloading = false;
+      p.actionTask = { kind: 'medkit', label: 'ПЕРЕВЯЗКА...', t: 0, dur: 1.45 };
+      if (global.AudioSys) global.AudioSys.playTrunkWork();
       return true;
     },
 
     damage(amount, game, pushDir) {
       const p = game.player;
       if (!p || p.invuln > 0 || game.ended) return;
+      p.actionTask = null;
       p.hp = Math.max(0, p.hp - amount);
       p.invuln = 0.72;
       p.hurtFlash = 1.0;

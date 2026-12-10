@@ -1,8 +1,8 @@
 # Resident 2D — 911: Последняя смена
 
-[![▶ ЗАПУСТИТЬ ИГРУ](https://img.shields.io/badge/%E2%96%B6%20%D0%97%D0%90%D0%9F%D0%A3%D0%A1%D0%A2%D0%98%D0%A2%D0%AC%20%D0%98%D0%93%D0%A0%D0%A3-Resident%202D-b91c1c?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s10)
+[![▶ ЗАПУСТИТЬ ИГРУ](https://img.shields.io/badge/%E2%96%B6%20%D0%97%D0%90%D0%9F%D0%A3%D0%A1%D0%A2%D0%98%D0%A2%D0%AC%20%D0%98%D0%93%D0%A0%D0%A3-Resident%202D-b91c1c?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s11)
 
-**Прямая ссылка для ПК и телефона:** https://feesy1.github.io/Resident-2d/?v=s10
+**Прямая ссылка для ПК и телефона:** https://feesy1.github.io/Resident-2d/?v=s11
 
 ---
 

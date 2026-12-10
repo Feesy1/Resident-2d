@@ -10,7 +10,7 @@
   <title>Resident 2D — 911: Последняя смена</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090d16'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='110' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s10" />
+  <link rel="stylesheet" href="./css/style.css?v=s11" />
 </head>
 <body>
   <div id="game-root">
@@ -86,7 +86,7 @@
           <div id="tc-cancel" class="tc-cancel" aria-hidden="true">✕ ОТМЕНА</div>
           <div class="tc-row-mini">
             <button id="tc-reload" class="tc-btn tc-mini" type="button">ПЕРЕЗ.</button>
-            <button id="tc-shove" class="tc-btn tc-mini" type="button">ТОЛЧОК</button>
+            <button id="tc-shove" class="tc-btn tc-mini" type="button">НОЖ</button>
           </div>
           <div class="tc-row-act">
             <button id="tc-interact" class="tc-btn tc-act" type="button">ОСМОТР</button>
@@ -111,16 +111,16 @@
           <div><b>МЫШЬ + ЛКМ</b> Прицел и выстрел</div>
           <div><b>SHIFT</b> Рывок</div>
           <div><b>S / C</b> Присед / укрытие</div>
-          <div><b>V / ПКМ</b> Оттолкнуть врага</div>
+          <div><b>V / ПКМ</b> Нож / оттолкнуть</div>
           <div><b>F</b> Тактический фонарь</div>
-          <div><b>E</b> Осмотр / взаимодействие</div>
-          <div><b>TAB / R / H</b> Рюкзак / Перез. / Аптечка</div>
+          <div><b>E</b> Осмотр (требует времени!)</div>
+          <div><b>TAB / R / H</b> Планшет / Перез. / Аптечка</div>
         </div>
         <div class="controls-grid mobile-only-grid">
-          <div><b>◀ / ▶</b> Ходьба (можно перекатывать палец)</div>
-          <div><b>ОГОНЬ (удерж.)</b> Прицел-стик с лазером, отпусти = выстрел</div>
-          <div><b>✕ ОТМЕНА</b> Уведи палец с «ОГОНЬ», чтобы не тратить пулю</div>
-          <div><b>ОСМОТР / ТОЛЧОК</b> Улики, укрытие и ближний бой</div>
+          <div><b>◀ / ▶</b> Ходьба (перекат пальца)</div>
+          <div><b>ОГОНЬ (удерж.)</b> Лазер-прицел, отпусти = выстрел</div>
+          <div><b>✕ ОТМЕНА</b> Сдвиг с «ОГОНЬ» экономит патрон</div>
+          <div><b>НОЖ / ОСМОТР</b> Добивание и обыск (1–2 сек)</div>
         </div>
         <div class="btn-row">
           <button id="btn-start-game" class="btn-primary" type="button">ВЫЙТИ НА ТРАССУ</button>
@@ -173,18 +173,18 @@
     </div>
   </div>
 
-  <script src="./js/vendor/three.min.js?v=s10"></script>
-  <script src="./js/render/weapons_art.js?v=s10"></script>
-  <script src="./js/core/input.js?v=s10"></script>
-  <script src="./js/core/audio.js?v=s10"></script>
-  <script src="./js/world/world_data.js?v=s10"></script>
-  <script src="./js/systems/vfx.js?v=s10"></script>
-  <script src="./js/systems/zombies.js?v=s10"></script>
-  <script src="./js/systems/player.js?v=s10"></script>
-  <script src="./js/render/webgl_stage.js?v=s10"></script>
-  <script src="./js/render/dqs_rig.js?v=s10"></script>
-  <script src="./js/render/world_render.js?v=s10"></script>
-  <script src="./js/ui/hud.js?v=s10"></script>
-  <script src="./js/main.js?v=s10"></script>
+  <script src="./js/vendor/three.min.js?v=s11"></script>
+  <script src="./js/render/weapons_art.js?v=s11"></script>
+  <script src="./js/core/input.js?v=s11"></script>
+  <script src="./js/core/audio.js?v=s11"></script>
+  <script src="./js/world/world_data.js?v=s11"></script>
+  <script src="./js/systems/vfx.js?v=s11"></script>
+  <script src="./js/systems/zombies.js?v=s11"></script>
+  <script src="./js/systems/player.js?v=s11"></script>
+  <script src="./js/render/webgl_stage.js?v=s11"></script>
+  <script src="./js/render/dqs_rig.js?v=s11"></script>
+  <script src="./js/render/world_render.js?v=s11"></script>
+  <script src="./js/ui/hud.js?v=s11"></script>
+  <script src="./js/main.js?v=s11"></script>
 </body>
 </html>

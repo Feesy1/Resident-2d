@@ -162,11 +162,31 @@
       const notes = [293.66, 329.63, 349.23, 261.63, 220.0, 246.94];
       let idx = 0;
       this._chimeTimer = setInterval(() => {
-        if (!this._canPlay() || Math.random() > 0.55) return;
-        const now = this.ctx.currentTime;
-        const fq = notes[(idx++) % notes.length];
-        this._tone(fq, fq * 0.996, 3.0, 'sine', 0.036, now, this.ambGain, 620);
-      }, 4800);
+        if (!this._canPlay()) return;
+        const r = Math.random();
+        // Silence IS part of the horror: ~30% chance of dead quiet, otherwise sparse metal creak / distant groan / lone dark note
+        if (r < 0.28) {
+          this.setSilenceDip(2.4);
+        } else if (r < 0.50) {
+          this.playMetalCreak();
+        } else if (r < 0.68) {
+          this.playDistantWoodGroan();
+        } else if (r < 0.82) {
+          const now = this.ctx.currentTime;
+          const fq = notes[(idx++) % notes.length];
+          this._tone(fq, fq * 0.996, 3.2, 'sine', 0.028, now, this.ambGain, 560);
+        }
+      }, 6200);
+    },
+
+    // Intentional horror silence dip (before an off-screen wave emerges or during tense stillness)
+    setSilenceDip(durSec) {
+      if (!this.ctx || !this.ambGain || this.muted) return;
+      const t = this.ctx.currentTime;
+      const d = Math.max(0.8, durSec || 1.8);
+      this.ambGain.gain.cancelScheduledValues(t);
+      this.ambGain.gain.setTargetAtTime(0.14, t, 0.25);
+      this.ambGain.gain.setTargetAtTime(0.65, t + d, 0.45);
     },
 
     setInteriorMuffle(isInterior) {
@@ -428,9 +448,82 @@
     },
 
     playDistantWoodGroan() {
-      if (!this._canPlay()) return;
+      if (!this._canPlay() || !this._throttle('wgroan', 2800)) return;
       // Muffled ominous zombie groan from deep behind the pine fence
-      this._playBuf('z_groan_1', 0.34, 0.78);
+      this._playBuf('z_groan_1', 0.28, 0.74 + Math.random() * 0.08);
+    },
+
+    playMetalCreak() {
+      if (!this._canPlay() || !this._throttle('mcreak', 3500)) return;
+      const t = this.ctx.currentTime;
+      // Rusty chain-link gate / highway guardrail groaning in night wind
+      this._tone(195 + Math.random() * 45, 138, 1.35, 'sawtooth', 0.042, t, this.ambGain, 520);
+      this._tone(410 + Math.random() * 60, 290, 1.05, 'triangle', 0.026, t + 0.14, this.ambGain, 780);
+    },
+
+    _playPannedBuf(key, vol, rate, panVal) {
+      if (!this._canPlay() || !this.buffers[key]) return false;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.buffers[key];
+      src.playbackRate.value = rate || 1.0;
+      const g = this.ctx.createGain();
+      g.gain.value = vol !== undefined ? vol : 0.55;
+      src.connect(g);
+      if (this.ctx.createStereoPanner) {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.max(-0.9, Math.min(0.9, panVal || 0));
+        g.connect(pan);
+        pan.connect(this.sfxGain);
+      } else {
+        g.connect(this.sfxGain);
+      }
+      src.start();
+      return true;
+    },
+
+    playOffscreenGroan(panDir, isBrute) {
+      if (!this._canPlay() || !this._throttle('osgroan', 700)) return;
+      const k = Math.random() < 0.5 ? 'z_groan_1' : 'z_groan_2';
+      const rate = isBrute ? 0.64 : (0.86 + Math.random() * 0.12);
+      this._playPannedBuf(k, isBrute ? 0.62 : 0.48, rate, (panDir || 1) * 0.82);
+    },
+
+    playOffscreenStep(panDir, isBrute) {
+      if (!this._canPlay() || !this._throttle('osstep', 220)) return;
+      const idx = 1 + Math.floor(Math.random() * 12);
+      const key = 'step_' + (idx < 10 ? '0' + idx : idx);
+      this._playPannedBuf(key, isBrute ? 0.48 : 0.34, isBrute ? 0.66 : 0.94, (panDir || 1) * 0.80);
+      if (isBrute) {
+        const t = this.ctx.currentTime;
+        this._tone(74, 34, 0.16, 'sine', 0.24, t, this.sfxGain, 160);
+      }
+    },
+
+    // Sharp horror stinger the exact instant an off-screen zombie steps into frame!
+    playRevealStinger(isBrute) {
+      if (!this._canPlay() || !this._throttle('stinger', 1600)) return;
+      const t = this.ctx.currentTime;
+      this._tone(isBrute ? 78 : 112, 32, 0.48, 'sawtooth', 0.36, t, this.sfxGain, 340);
+      this._tone(isBrute ? 460 : 620, isBrute ? 290 : 390, 0.28, 'triangle', 0.16, t, this.sfxGain, 1450);
+      this._noise(0.18, 280, 1900, 0.26, t);
+    },
+
+    playKnifeSlash(hit) {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Crisp tactical blade/shove whoosh + wet heavy finisher impact
+      this._noise(0.09, 1400, 5200, 0.22, t);
+      if (hit) {
+        this._tone(160, 52, 0.14, 'sawtooth', 0.32, t + 0.02, this.sfxGain, 480);
+        this._noise(0.11, 220, 1400, 0.28, t + 0.02);
+      }
+    },
+
+    playTrunkWork() {
+      if (!this._canPlay() || !this._throttle('twork', 350)) return;
+      const t = this.ctx.currentTime;
+      this._tone(340, 210, 0.07, 'square', 0.11, t, this.sfxGain, 950);
+      this._noise(0.10, 500, 2200, 0.12, t + 0.04);
     }
   };
 

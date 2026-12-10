@@ -892,7 +892,10 @@
       const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
       const sx = p.x - sp._cameraX;
       const sy = (sp.worldH || 720) - p.y;
-      const baseOrd = 1200 + (++sp._drawSeq) * 30;
+      // Clean Z-Order: crouched hero in cover sits BEHIND vehicles/barriers (500 < 650),
+      // while standing hero & living zombies ALWAYS stay IN FRONT of vehicles (1200+)!
+      const inCoverNow = !!(global.WorldData && global.WorldData.isPlayerInCover(p));
+      const baseOrd = inCoverNow ? 500 : (1200 + (++sp._drawSeq) * 30);
 
       rec.root.position.set(sx, sy, 0);
       rec.root.rotation.z = 0;
@@ -1286,7 +1289,11 @@
 
       const sx = z.x - sp._cameraX;
       const sy = (sp.worldH || 720) - z.y;
-      const baseOrd = 1200 + (++sp._drawSeq) * 30;
+      // Dead corpses lie on wet asphalt (820..980): ABOVE blood puddles (740) and
+      // BELOW living zombies & standing hero (1200+) so living feet step over corpses!
+      const baseOrd = z.dead
+        ? (820 + ((z.id || 1) % 6) * 26)
+        : (1200 + (++sp._drawSeq) * 30);
 
       // ZERO cardboard root rotation on death — articulated bone collapse lies flat on asphalt!
       rec.root.position.set(sx, sy, 0);
@@ -1351,6 +1358,18 @@
           tr *= (isT ? 1.08 : 1.02); tg *= (isT ? 0.72 : 0.86); tb *= (isT ? 0.70 : 0.84);
         } else if (wStage === 1 && ln === 'torso') {
           tr *= 1.05; tg *= 0.85; tb *= 0.83;
+        }
+        // Recolor dead corpses smoothly into the cool wet-asphalt night scene palette (#1E2736)
+        // so corpses blend naturally into the road and never steal focus from living threats!
+        if (z.dead) {
+          const dMix = Math.min(1, (z.deadT || 0) / 0.65);
+          const lum = tr * 0.30 + tg * 0.56 + tb * 0.14;
+          const coldR = lum * 0.62;
+          const coldG = lum * 0.68;
+          const coldB = lum * 0.82;
+          tr = tr * (1 - dMix * 0.78) + coldR * (dMix * 0.78);
+          tg = tg * (1 - dMix * 0.78) + coldG * (dMix * 0.78);
+          tb = tb * (1 - dMix * 0.78) + coldB * (dMix * 0.78);
         }
         if (lm.mat.uniforms) {
           lm.mat.uniforms.uMap.value = activeTex;
