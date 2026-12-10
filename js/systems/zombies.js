@@ -86,6 +86,8 @@
         pouncePhase: 'none',
         pounceT: 0,
         pounceCd: 1.5,
+        jumpY: 0,
+        lostSightT: 0,
         attackLunge: 0,
         attackCd: 0,
         flinch: 0,
@@ -456,37 +458,65 @@
           continue;
         }
 
-        // 4. AGGRO CHASE, POUNCE LEAP & BITE/CLAW ATTACK!
+        // 4. AGGRO CHASE, STEALTH LOSE-SIGHT, TELEGRAPHED POUNCE ARC & ATTACK!
+        // True Stealth: if Alex hides crouched in cover WITHOUT flashlight and hasn't just fired,
+        // zombies lose line-of-sight after 2.3s and revert to stalking patrol past the car!
+        if (hiddenCover && !p.flashlightOn && (p.muzzleFlash || 0) <= 0 && absDx > 78 && z.pouncePhase === 'none') {
+          z.lostSightT = (z.lostSightT || 0) + dt;
+          if (z.lostSightT >= 2.3) {
+            z.aiState = 'calm';
+            z.awareness = 0.28;
+            z.lostSightT = 0;
+            z.beh = 'patrol';
+            z.patrolMinX = Math.max(80, z.x - 210);
+            z.patrolMaxX = Math.min(wd.worldWidth - 90, z.x + 210);
+            z.patrolDir = (p.x >= z.x) ? 1 : -1;
+            if (global.HudSys && absDx < 320) {
+              global.HudSys.showWhisper('Замер за укрытием… он тебя потерял. Не включай фонарь!', 2.8);
+            }
+            continue;
+          }
+        } else {
+          z.lostSightT = 0;
+        }
+
         if (z.pouncePhase !== 'none') {
           z.pounceT += dt;
           if (z.pouncePhase === 'windup') {
             z._isMoving = false;
-            if (z.pounceT >= 0.16) {
+            z.jumpY = 0;
+            if (z.pounceT >= 0.28) {
               z.pouncePhase = 'leap';
               z.pounceT = 0;
               if (global.AudioSys) global.AudioSys.playZombieRoar();
             }
           } else if (z.pouncePhase === 'leap') {
-            const leapSpd = (z.arch === 'runner' ? 410 : 335) * (z.crippleTimer > 0 ? 0.55 : 1.0);
+            const leapDur = 0.38;
+            const u = Math.max(0, Math.min(1, z.pounceT / leapDur));
+            z.jumpY = Math.sin(u * Math.PI) * 38;
+            const leapSpd = (z.arch === 'runner' ? 395 : 325) * (z.crippleTimer > 0 ? 0.55 : 1.0);
             const prevX = z.x;
             z.x = wd.resolveEntityX(prevX, z.x + z.facing * leapSpd * dt);
             z._isMoving = true;
             if (Math.abs(p.x - z.x) < 58 && z.attackCd <= 0) {
               z.attackCd = 1.05;
-              global.PlayerSys.damage(z.arch === 'armored' ? 28 : 22, game, z.facing);
+              global.PlayerSys.damage(z.dmg || 20, game, z.facing);
             }
-            if (z.pounceT >= 0.36) { z.pouncePhase = 'land'; z.pounceT = 0; }
+            if (z.pounceT >= leapDur) { z.pouncePhase = 'land'; z.pounceT = 0; z.jumpY = 0; }
           } else {
             z._isMoving = false;
-            if (z.pounceT >= 0.18) { z.pouncePhase = 'none'; z.pounceCd = 3.2; }
+            z.jumpY = 0;
+            if (z.pounceT >= 0.20) { z.pouncePhase = 'none'; z.pounceCd = 3.4; }
           }
           continue;
         }
+        z.jumpY = 0;
 
         if (z.canPounce && z.crippleTimer <= 0 && z.pounceCd <= 0 && absDx >= 115 && absDx <= 230) {
           z.facing = dirToHero;
           z.pouncePhase = 'windup';
           z.pounceT = 0;
+          if (global.AudioSys) global.AudioSys.playPounceWindup();
           continue;
         }
 
@@ -509,6 +539,25 @@
         z._isMoving = Math.abs(z.x - prevX) > 0.05;
         z._actualSpeed = spd;
         if (Math.random() < dt * 0.22 && absDx < 480 && global.AudioSys) global.AudioSys.playZombieGroan();
+      }
+
+      // 5. PHYSICAL CROWD SEPARATION — living zombies never stack inside the same pixel!
+      for (let i = 0; i < this.zombies.length; i++) {
+        const a = this.zombies[i];
+        if (a.dead || a.offscreenCue) continue;
+        for (let j = i + 1; j < this.zombies.length; j++) {
+          const b = this.zombies[j];
+          if (b.dead || b.offscreenCue) continue;
+          const minSep = (a.arch === 'brute' || b.arch === 'brute') ? 66 : 48;
+          const diff = b.x - a.x;
+          const ad = Math.abs(diff);
+          if (ad < minSep) {
+            const push = (minSep - ad) * 0.5 * Math.min(1, dt * 11);
+            const sgn = diff >= 0 ? 1 : -1;
+            a.x = wd.resolveEntityX(a.x, a.x - sgn * push);
+            b.x = wd.resolveEntityX(b.x, b.x + sgn * push);
+          }
+        }
       }
     }
   };

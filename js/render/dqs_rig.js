@@ -82,6 +82,71 @@
     });
   }
 
+  function loadSimpleTex(url) {
+    const T = global.THREE;
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.onload = function () {
+        const tex = new T.Texture(img);
+        tex.minFilter = T.LinearFilter;
+        tex.magFilter = T.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        resolve(tex);
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = url + VER;
+    });
+  }
+
+  function buildTacticalKnifeTex() {
+    const T = global.THREE;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 48;
+    const g = c.getContext('2d');
+    g.fillStyle = '#181e28';
+    g.strokeStyle = '#070b12';
+    g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(6, 18, 36, 13, 4);
+    else g.rect(6, 18, 36, 13);
+    g.fill(); g.stroke();
+    g.strokeStyle = '#334155';
+    g.lineWidth = 2;
+    for (let x = 14; x <= 34; x += 6) { g.beginPath(); g.moveTo(x, 20); g.lineTo(x, 29); g.stroke(); }
+    g.fillStyle = '#475569';
+    g.strokeStyle = '#070b12';
+    g.lineWidth = 2.5;
+    g.fillRect(40, 12, 8, 25);
+    g.strokeRect(40, 12, 8, 25);
+    const gr = g.createLinearGradient(48, 13, 120, 32);
+    gr.addColorStop(0, '#64748b');
+    gr.addColorStop(0.55, '#cbd5e1');
+    gr.addColorStop(1, '#f8fafc');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(48, 15);
+    g.lineTo(106, 15);
+    g.lineTo(122, 23);
+    g.lineTo(104, 32);
+    g.lineTo(48, 30);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#070b12';
+    g.lineWidth = 2.6;
+    g.stroke();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(52, 27.5); g.lineTo(104, 29); g.lineTo(118, 23.5);
+    g.stroke();
+    const tex = new T.CanvasTexture(c);
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function makeDqsMaterial(tex) {
     if (global.StageWebGL && global.StageWebGL.createDqsMaterial) {
       return global.StageWebGL.createDqsMaterial(tex);
@@ -549,9 +614,17 @@
         });
       });
 
-      this._loadPromise = Promise.all([loadHero(), loadWalker()]).then(([hero, walker]) => {
+      this._loadPromise = Promise.all([
+        loadHero(),
+        loadWalker(),
+        loadSimpleTex('./assets/slice/brute_helmet.webp'),
+        loadSimpleTex('./assets/slice/brute_vest.webp')
+      ]).then(([hero, walker, helmTex, vestTex]) => {
         this.heroAsset = hero;
         this.walkerAsset = walker;
+        this.bruteHelmTex = helmTex;
+        this.bruteVestTex = vestTex;
+        this.knifeTex = buildTacticalKnifeTex();
         this.ready = true;
         if (onProgress) onProgress(1);
       });
@@ -582,8 +655,11 @@
 
       let weapMesh = null;
       let supMesh = null;
+      let knifeMesh = null;
+      let bruteVestMesh = null;
+      let bruteHelmMesh = null;
+      if (!_sharedPlaneGeo) _sharedPlaneGeo = new T.PlaneGeometry(1, 1);
       if (!asset.isZombie) {
-        if (!_sharedPlaneGeo) _sharedPlaneGeo = new T.PlaneGeometry(1, 1);
         weapMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
         weapMesh.frustumCulled = false; weapMesh.visible = false;
         root.add(weapMesh);
@@ -591,11 +667,27 @@
         supMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
         supMesh.frustumCulled = false; supMesh.visible = false;
         root.add(supMesh);
+
+        knifeMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.knifeTex || null));
+        knifeMesh.frustumCulled = false; knifeMesh.visible = false;
+        root.add(knifeMesh);
+      } else {
+        bruteVestMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.bruteVestTex || null));
+        bruteVestMesh.frustumCulled = false; bruteVestMesh.visible = false;
+        root.add(bruteVestMesh);
+
+        bruteHelmMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.bruteHelmTex || null));
+        bruteHelmMesh.frustumCulled = false; bruteHelmMesh.visible = false;
+        root.add(bruteHelmMesh);
       }
 
       const sp = global.StageWebGL;
       if (sp && sp.scene) sp.scene.add(root);
-      return { asset: asset, root: root, layers: layers, weapMesh: weapMesh, supMesh: supMesh };
+      return {
+        asset: asset, root: root, layers: layers,
+        weapMesh: weapMesh, supMesh: supMesh, knifeMesh: knifeMesh,
+        bruteVestMesh: bruteVestMesh, bruteHelmMesh: bruteHelmMesh
+      };
     },
 
     _acquire(kind) {
@@ -909,6 +1001,7 @@
       for (const k in rec.layers) rec.layers[k].mesh.visible = false;
       if (rec.weapMesh) rec.weapMesh.visible = false;
       if (rec.supMesh) rec.supMesh.visible = false;
+      if (rec.knifeMesh) rec.knifeMesh.visible = false;
 
       const order = this._getPoliceRenderOrder(rec, pistolVisible, holsterFrontOver, magVisible, !useNativePistol);
       let extWeapOrd = baseOrd + 7;
@@ -951,6 +1044,26 @@
         }
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = true;
+      }
+
+      // Render crisp tactical police knife blade right in Alex's hand during melee slash!
+      if (meleeSwing > 0.04 && rec.knifeMesh && this.knifeTex && fk.forearm_R) {
+        const hand = fk.forearm_R.worldTail || fk.forearm_R.worldHead;
+        const kx = (hand[0] - footX) * scalePx * flipSign;
+        const ky = (footY - hand[1]) * scalePx;
+        const tn = 1 - meleeSwing;
+        const slashRot = (0.78 - tn * 1.75) * flipSign;
+        rec.knifeMesh.position.set(kx + Math.cos(slashRot) * 14 * flipSign, ky + Math.sin(slashRot) * 14, 0);
+        rec.knifeMesh.rotation.z = slashRot;
+        rec.knifeMesh.scale.set(42 * scaleMult * flipSign, 16 * scaleMult, 1);
+        if (rec.knifeMesh.material.uniforms) {
+          rec.knifeMesh.material.uniforms.uMap.value = this.knifeTex;
+          rec.knifeMesh.material.uniforms.uTint.value.set(1.05, 1.05, 1.08);
+          rec.knifeMesh.material.uniforms.uOpacity.value = blinkAlpha;
+          rec.knifeMesh.material.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
+        }
+        rec.knifeMesh.renderOrder = baseOrd + 19;
+        rec.knifeMesh.visible = true;
       }
 
       // Compute exact muzzle world position + visible suppressor / shotgun / crowbar!
@@ -1288,7 +1401,7 @@
       const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
 
       const sx = z.x - sp._cameraX;
-      const sy = (sp.worldH || 720) - z.y;
+      const sy = (sp.worldH || 720) - (z.y - (z.jumpY || 0));
       // Dead corpses lie on wet asphalt (820..980): ABOVE blood puddles (740) and
       // BELOW living zombies & standing hero (1200+) so living feet step over corpses!
       const baseOrd = z.dead
@@ -1327,6 +1440,8 @@
       }
 
       for (const k in rec.layers) rec.layers[k].mesh.visible = false;
+      if (rec.bruteVestMesh) rec.bruteVestMesh.visible = false;
+      if (rec.bruteHelmMesh) rec.bruteHelmMesh.visible = false;
 
       const L = opts.light || { r: 1, g: 1, b: 1 };
       const tint = z.tint || null;
@@ -1382,6 +1497,50 @@
         }
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = fadeAlpha > 0.01;
+      }
+
+      // DISTINCT ARMORED RIOT BRUTE EQUIPMENT — Cracked SWAT Helmet (translucent shattered visor)
+      // + Heavy Tactical Armor Vest anchored 1:1 to live FK head/chest bones in the SAME GPU lighting!
+      if (z.arch === 'brute' && fadeAlpha > 0.01) {
+        const dMix = z.dead ? Math.min(1, (z.deadT || 0) / 0.65) : 0;
+        const gr = 1.0 * (1 - dMix * 0.42);
+        const gg = 1.0 * (1 - dMix * 0.36);
+        const gb = 1.0 * (1 - dMix * 0.24);
+        const toLoc = (rx, ry) => [(rx - footX) * scalePx * flipSign, (footY - ry) * scalePx];
+
+        if (rec.bruteVestMesh && this.bruteVestTex && fk.chest) {
+          const cx = (fk.chest.worldHead[0] + fk.chest.worldTail[0]) * 0.5;
+          const cy = (fk.chest.worldHead[1] + fk.chest.worldTail[1]) * 0.5 + 10;
+          const loc = toLoc(cx, cy);
+          rec.bruteVestMesh.position.set(loc[0], loc[1], 0);
+          rec.bruteVestMesh.rotation.z = fk.chest.rad * flipSign;
+          rec.bruteVestMesh.scale.set(48 * scaleMult * flipSign, 60 * scaleMult, 1);
+          if (rec.bruteVestMesh.material.uniforms) {
+            rec.bruteVestMesh.material.uniforms.uMap.value = this.bruteVestTex;
+            rec.bruteVestMesh.material.uniforms.uTint.value.set(gr, gg, gb);
+            rec.bruteVestMesh.material.uniforms.uOpacity.value = fadeAlpha;
+            rec.bruteVestMesh.material.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
+          }
+          rec.bruteVestMesh.renderOrder = baseOrd + 7.5;
+          rec.bruteVestMesh.visible = true;
+        }
+
+        if (rec.bruteHelmMesh && this.bruteHelmTex && fk.head) {
+          const hx = (fk.head.worldHead[0] * 0.45 + fk.head.worldTail[0] * 0.55);
+          const hy = (fk.head.worldHead[1] * 0.45 + fk.head.worldTail[1] * 0.55) - 6;
+          const loc = toLoc(hx, hy);
+          rec.bruteHelmMesh.position.set(loc[0] + 1 * scaleMult * flipSign, loc[1], 0);
+          rec.bruteHelmMesh.rotation.z = fk.head.rad * flipSign;
+          rec.bruteHelmMesh.scale.set(58 * scaleMult * flipSign, 60 * scaleMult, 1);
+          if (rec.bruteHelmMesh.material.uniforms) {
+            rec.bruteHelmMesh.material.uniforms.uMap.value = this.bruteHelmTex;
+            rec.bruteHelmMesh.material.uniforms.uTint.value.set(gr, gg, gb);
+            rec.bruteHelmMesh.material.uniforms.uOpacity.value = fadeAlpha;
+            rec.bruteHelmMesh.material.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
+          }
+          rec.bruteHelmMesh.renderOrder = baseOrd + order.length + 2;
+          rec.bruteHelmMesh.visible = true;
+        }
       }
       return true;
     }

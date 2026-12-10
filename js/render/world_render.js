@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s7';
+  const VER = '?v=s13';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
@@ -44,6 +44,9 @@
     flare:         './assets/slice/prop_road_flare.webp',
     flare_nrm:     './assets/slice/prop_road_flare_nrm.webp',
     flare_ems:     './assets/slice/prop_road_flare_ems.webp',
+    gate:          './assets/slice/prop_quarantine_gate.webp',
+    gate_nrm:      './assets/slice/prop_quarantine_gate_nrm.webp',
+    gate_ems:      './assets/slice/prop_quarantine_gate_ems.webp',
     blood_0:       './assets/slice/blood_splat_0.webp',
     blood_1:       './assets/slice/blood_splat_1.webp',
     blood_2:       './assets/slice/blood_splat_2.webp'
@@ -137,8 +140,9 @@
       makeMesh('sawhorse',   'sawhorse',  'sawhorse_nrm',  null,            52, 0.85);
       makeMesh('barrier',    'barrier',   'barrier_nrm',   null,            56, 0.80);
       makeMesh('partnerGear','gear',      'gear_nrm',      null,            50, 0.90);
-      makeMesh('sedan',      'sedan',     'sedan_nrm',     'sedan_ems',     55, 1.00);
-      makeMesh('roadFlare',  'flare',     'flare_nrm',     'flare_ems',     60, 0.95);
+      makeMesh('sedan',      'sedan',     'sedan_nrm',     'sedan_ems',     650, 1.00);
+      makeMesh('gate',       'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
+      makeMesh('roadFlare',  'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
 
       // Wet specular GPU blood pool meshes (24 pooled quads!)
       this.bloodMeshes = [];
@@ -307,7 +311,8 @@
       ctx.fillRect(0, 0, w, vh);
       ctx.translate(0, -camY);
 
-      // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline (natural 16:9 aspect — zero ultra-wide stretch!)
+      // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline
+      // Alternating mirrored tiles guarantee ZERO vertical cloud seam at any width or camera position!
       const sky = this.imgs.sky_city;
       const skyTileW = Math.round(h * (16 / 9) * 1.18);
       const skyW = Math.max(w * 1.16, skyTileW);
@@ -315,8 +320,17 @@
       if (sky && sky.complete && sky.naturalWidth) {
         const natAspect = sky.naturalWidth / Math.max(1, sky.naturalHeight);
         const drawH = Math.max(h + 40, Math.round(skyTileW / natAspect));
-        for (let sxTile = skyShift; sxTile < w + 64; sxTile += skyTileW) {
-          ctx.drawImage(sky, sxTile, -36, skyTileW + 2, drawH);
+        let tileIdx = 0;
+        for (let sxTile = skyShift; sxTile < w + 64; sxTile += skyTileW, tileIdx++) {
+          ctx.save();
+          if (tileIdx % 2 === 1) {
+            ctx.translate(sxTile + skyTileW + 2, -36);
+            ctx.scale(-1, 1);
+            ctx.drawImage(sky, 0, 0, skyTileW + 2, drawH);
+          } else {
+            ctx.drawImage(sky, sxTile, -36, skyTileW + 2, drawH);
+          }
+          ctx.restore();
         }
       }
 
@@ -419,8 +433,9 @@
       // ----------------------------------------------------------------------
       sp.clearLights();
       if (sp.sharedUniforms) {
-        // Unified deep stormy night ambient (dark enough for real mood, clear silhouettes)
-        sp.sharedUniforms.uAmbient.value.set(0.24, 0.30, 0.44);
+        // Genuine horror night darkness in unlit dead-lamp gaps so [F] Flashlight truly matters!
+        // Lit zones (Lamps 1/2/4, Siren, Headlight, Flare) stay richly illuminated!
+        sp.sharedUniforms.uAmbient.value.set(0.11, 0.15, 0.23);
       }
 
       const lp0 = wd.streetlamps[0];
@@ -565,6 +580,23 @@
         }
       }
 
+      // Locked Quarantine Checkpoint Steel Gate (blocks «АЗС 24» exit until Quarantine Pass is scanned!)
+      const mGate = this.meshes.gate;
+      if (mGate) {
+        const gMeta = this.glMeta.gate || { w: 472, h: 384 };
+        const gh = Math.round(h * 0.258);
+        const gw = Math.round(gh * (gMeta.w / gMeta.h));
+        const gx = wd.wx(1, 0.922);
+        this._placeQuad(mGate, gx, gy + 3, gw, gh, camX, h, false);
+        mGate.renderOrder = 655;
+        if (wd.gateUnlocked) {
+          mGate.material.uniforms.uEmsColR.value.set(0.20, 2.25, 0.72);
+        } else {
+          const blink = Math.sin(t * 5.2) > -0.25 ? 1.0 : 0.25;
+          mGate.material.uniforms.uEmsColR.value.set(2.2 * blink, 0.18 * blink, 0.15 * blink);
+        }
+      }
+
       // Burning Emergency Road Flare
       const mFl = this.meshes.roadFlare;
       if (mFl) {
@@ -668,6 +700,54 @@
         const rr = 2 + u * s.maxR;
         oc.strokeStyle = 'rgba(186, 214, 255, ' + ((1 - u) * 0.24).toFixed(3) + ')';
         oc.beginPath(); oc.ellipse(s.x, s.y, rr, rr * 0.24, 0, 0, Math.PI * 2); oc.stroke();
+      }
+      oc.restore();
+
+      // Grounded Contact Shadows (AO ovals under Alex & every Zombie — shrink during mid-air pounce leap!)
+      oc.save();
+      if (p) {
+        const px = p.x;
+        const prx = p.crouching ? 28 : 24;
+        const sgP = oc.createRadialGradient(px, gy + 3, 2, px, gy + 3, prx);
+        sgP.addColorStop(0, 'rgba(2, 4, 9, 0.72)');
+        sgP.addColorStop(0.65, 'rgba(2, 4, 9, 0.34)');
+        sgP.addColorStop(1, 'rgba(2, 4, 9, 0)');
+        oc.fillStyle = sgP;
+        oc.beginPath(); oc.ellipse(px, gy + 3, prx, 6.5, 0, 0, Math.PI * 2); oc.fill();
+      }
+      const zsAll = global.ZombieSys ? global.ZombieSys.zombies : [];
+      for (let i = 0; i < zsAll.length; i++) {
+        const z = zsAll[i];
+        if (z.x < camL || z.x > camR) continue;
+        const jumpFrac = Math.min(1, (z.jumpY || 0) / 42);
+        const rx = z.dead ? 46 : ((z.arch === 'brute' ? 32 : 24) * (1 - jumpFrac * 0.35));
+        const ry = z.dead ? 8.5 : (6.5 * (1 - jumpFrac * 0.35));
+        const sa = z.dead ? 0.56 : (0.72 * (1 - jumpFrac * 0.45));
+        const zsx = z.x + (z.dead ? (z.deadDir || 1) * 14 : 0);
+        const sgZ = oc.createRadialGradient(zsx, gy + 3, 2, zsx, gy + 3, rx);
+        sgZ.addColorStop(0, 'rgba(2, 4, 9, ' + sa.toFixed(2) + ')');
+        sgZ.addColorStop(0.68, 'rgba(2, 4, 9, ' + (sa * 0.45).toFixed(2) + ')');
+        sgZ.addColorStop(1, 'rgba(2, 4, 9, 0)');
+        oc.fillStyle = sgZ;
+        oc.beginPath(); oc.ellipse(zsx, gy + 3, rx, ry, 0, 0, Math.PI * 2); oc.fill();
+
+        // Eerie faint eye glints on living zombies in deep shadow or during pounce windup!
+        if (!z.dead && !z.offscreenCue && z._hitboxes && z._hitboxes.head) {
+          const isWindup = z.pouncePhase === 'windup';
+          const isBrute = z.arch === 'brute';
+          // Strongest in dark dead-lamp gaps (around barrier & sedan) or when winding up a pounce!
+          const inDarkGap = z.x > wd.wx(0, 0.84) && z.x < wd.wx(1, 0.44);
+          if (isWindup || inDarkGap || isBrute) {
+            const hx = z._hitboxes.head.x + (z.facing || -1) * (isBrute ? 6 : 5);
+            const hy = z._hitboxes.head.y - 2 - (z.jumpY || 0);
+            const ga = isWindup ? 0.92 : (inDarkGap ? 0.62 : 0.44);
+            const col = isWindup ? '255, 88, 66' : (isBrute ? '250, 204, 80' : '190, 235, 110');
+            oc.fillStyle = 'rgba(' + col + ', ' + ga.toFixed(2) + ')';
+            oc.beginPath(); oc.arc(hx, hy, isWindup ? 2.6 : 1.7, 0, Math.PI * 2); oc.fill();
+            oc.fillStyle = 'rgba(' + col + ', ' + (ga * 0.28).toFixed(2) + ')';
+            oc.beginPath(); oc.arc(hx, hy, isWindup ? 8.5 : 5.2, 0, Math.PI * 2); oc.fill();
+          }
+        }
       }
       oc.restore();
 
@@ -839,18 +919,78 @@
       oc.stroke();
       oc.restore();
 
-      // Subtle atmospheric vignette + damage edge pulse + smooth fade
+      // FOREGROUND DEPTH PARALLAX LAYER (1.18x speed — subtle cinematic dark edge silhouettes like Inside!)
       oc.save();
-      const vg = oc.createRadialGradient(w * 0.5, h * 0.48, w * 0.36, w * 0.5, h * 0.5, w * 0.76);
+      const fgShift = -(camX * 1.18);
+      const fgItems = [
+        { x: 420,  kind: 'bollard', h: 64 },
+        { x: 1180, kind: 'cone',    h: 48 },
+        { x: 1860, kind: 'bollard', h: 68 },
+        { x: 2560, kind: 'debris',  h: 52 }
+      ];
+      for (let i = 0; i < fgItems.length; i++) {
+        const fg = fgItems[i];
+        const fx = fgShift + fg.x;
+        if (fx < -120 || fx > w + 120) continue;
+        oc.fillStyle = 'rgba(4, 6, 12, 0.86)';
+        if (fg.kind === 'bollard') {
+          oc.fillRect(fx - 8, h - fg.h, 16, fg.h + 10);
+          oc.fillStyle = 'rgba(148, 163, 184, 0.16)';
+          oc.fillRect(fx - 7, h - fg.h + 10, 14, 7);
+        } else if (fg.kind === 'cone') {
+          oc.beginPath();
+          oc.moveTo(fx - 20, h + 4);
+          oc.lineTo(fx - 5, h - fg.h);
+          oc.lineTo(fx + 5, h - fg.h);
+          oc.lineTo(fx + 20, h + 4);
+          oc.closePath();
+          oc.fill();
+          oc.fillStyle = 'rgba(230, 154, 66, 0.18)';
+          oc.fillRect(fx - 9, h - fg.h * 0.58, 18, 6);
+        } else {
+          oc.beginPath();
+          oc.moveTo(fx - 34, h + 4);
+          oc.lineTo(fx - 14, h - fg.h * 0.72);
+          oc.lineTo(fx + 18, h - fg.h * 0.45);
+          oc.lineTo(fx + 38, h + 4);
+          oc.closePath();
+          oc.fill();
+        }
+      }
+      // Subtle top-corner dark wet pine silhouettes scrolling gently in foreground
+      const bShift = -(camX * 1.12);
+      oc.fillStyle = 'rgba(3, 6, 11, 0.72)';
+      const bAnchors = [140, 1080, 2120];
+      for (let i = 0; i < bAnchors.length; i++) {
+        const bx = bShift + bAnchors[i];
+        if (bx < -220 || bx > w + 220) continue;
+        oc.beginPath();
+        oc.moveTo(bx - 110, -4);
+        oc.lineTo(bx - 42, 34);
+        oc.lineTo(bx - 10, 18);
+        oc.lineTo(bx + 36, 42);
+        oc.lineTo(bx + 120, -4);
+        oc.closePath();
+        oc.fill();
+      }
+      oc.restore();
+
+      // Subtle atmospheric vignette + low-HP heartbeat danger pulse + damage edge flash + smooth fade
+      oc.save();
+      const vg = oc.createRadialGradient(w * 0.5, h * 0.48, w * 0.34, w * 0.5, h * 0.5, w * 0.76);
       vg.addColorStop(0, 'rgba(3, 6, 12, 0)');
-      vg.addColorStop(1, 'rgba(2, 5, 11, 0.42)');
+      vg.addColorStop(1, 'rgba(2, 4, 9, 0.50)');
       oc.fillStyle = vg;
       oc.fillRect(0, 0, w, h);
 
-      if (p && p.hurtFlash > 0.02) {
-        const hv = oc.createRadialGradient(w * 0.5, h * 0.5, w * 0.26, w * 0.5, h * 0.5, w * 0.65);
+      const lowHpPulse = (p && p.hp <= 42 && !game.ended)
+        ? ((1 - p.hp / 42) * (0.20 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 2)))
+        : 0;
+      const redEdge = Math.max(lowHpPulse, p ? (p.hurtFlash * 0.46) : 0);
+      if (redEdge > 0.02) {
+        const hv = oc.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.65);
         hv.addColorStop(0, 'rgba(153, 27, 27, 0)');
-        hv.addColorStop(1, 'rgba(153, 27, 27, ' + (p.hurtFlash * 0.46).toFixed(3) + ')');
+        hv.addColorStop(1, 'rgba(153, 27, 27, ' + Math.min(0.60, redEdge).toFixed(3) + ')');
         oc.fillStyle = hv;
         oc.fillRect(0, 0, w, h);
       }

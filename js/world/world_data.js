@@ -29,6 +29,7 @@
     sedanAlarmTimer: 0,
     sedanAlarmTriggeredEver: false,
     breachInspected: false,
+    gateUnlocked: false,
 
     streetlamps: [],
     interactables: [],
@@ -95,6 +96,7 @@
       this.sedanAlarmTimer = 0;
       this.sedanAlarmTriggeredEver = false;
       this.breachInspected = false;
+      this.gateUnlocked = false;
 
       // Compact diegetic hotspot prompts anchored right on the actual physical part!
       this.interactables = [
@@ -104,7 +106,7 @@
         { id: 'sedan_trunk',    zone: 1, u: 0.185, radius: 66, used: false, reusable: true, kind: 'sedan_trunk', label: 'Багажник', pyOff: -90 },
         { id: 'sedan_hood',     zone: 1, u: 0.305, radius: 66, used: false, kind: 'sedan_hood',     label: 'Клемма АКБ', pyOff: -96 },
         { id: 'breach_flare',   zone: 1, u: 0.505, radius: 78, used: false, kind: 'breach_flare',   label: 'Шашка',      pyOff: -42 },
-        { id: 'checkpoint_end', zone: 1, u: 0.900, radius: 95, used: false, reusable: true, kind: 'checkpoint_end', label: 'К «АЗС 24»', pyOff: -112 }
+        { id: 'checkpoint_end', zone: 1, u: 0.875, radius: 98, used: false, reusable: true, kind: 'checkpoint_end', label: 'Замок «АЗС 24»', pyOff: -116 }
       ];
     },
 
@@ -129,10 +131,11 @@
       return false;
     },
 
-    resolveEntityX(prevX, nextX) {
+    resolveEntityX(prevX, nextX, isHero) {
       const margin = 52;
-      const maxX = this.worldWidth - 68;
-      return Math.max(margin, Math.min(maxX, nextX));
+      // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
+      const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.885) : (this.worldWidth - 68);
+      return Math.max(margin, Math.min(gateStop, nextX));
     },
 
     isSeparatedByWall() {

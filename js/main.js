@@ -229,6 +229,19 @@
       const p = this.player;
       if (!it || !p || p.actionTask) return false;
 
+      // Locked Quarantine Checkpoint Gate — cannot sprint past without Quarantine Pass from Red Sedan!
+      if (it.kind === 'checkpoint_end') {
+        if (!p.evidence.includes('sedan_pass')) {
+          if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
+          global.HudSys.showWhisper('Калитка кордона на электронном замке! Нужен пропуск карантина — ищи в багажнике красного седана.', 4.8);
+          return true;
+        }
+        p.reloading = false;
+        p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА...', t: 0, dur: 1.4, targetIt: it };
+        if (global.AudioSys) global.AudioSys.playTrunkWork();
+        return true;
+      }
+
       // Actions with real-time survival cost (1.1-1.8s — zombies keep closing in!)
       const TIMED = {
         cruiser_trunk: { dur: 1.5, label: 'ОБЫСК БАГАЖНИКА...' },
@@ -333,6 +346,9 @@
       }
 
       if (it.kind === 'checkpoint_end') {
+        wd.gateUnlocked = true;
+        if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
+        if (global.AudioSys && global.AudioSys.playGateMotor) global.AudioSys.playGateMotor();
         this.finish(true);
         return true;
       }
@@ -419,8 +435,12 @@
         const p = this.player;
         let bestIt = null;
         let bestD = 9999;
+        // Update Quarantine Gate prompt dynamically once player holds the Quarantine Pass!
         for (let i = 0; i < wd.interactables.length; i++) {
           const it = wd.interactables[i];
+          if (it.kind === 'checkpoint_end') {
+            it.label = p.evidence.includes('sedan_pass') ? 'Открыть кордон' : 'Замок (нужен пропуск)';
+          }
           if (it.used && !it.reusable) continue;
           const d = Math.abs(p.x - wd.getInteractableX(it));
           if (d <= it.radius && d < bestD) {

@@ -54,6 +54,7 @@
         meleeCd: 0,
         doorReach: 0,
         actionTask: null,
+        _heartbeatTimer: 0,
 
         // Inventory & Case Evidence
         silencerAttached: false,
@@ -158,14 +159,58 @@
         p.stamina = Math.min(p.maxStamina, p.stamina + dt * (mx === 0 ? 24 : 13));
       }
 
-      const baseSpd = p.crouching ? 102 : (p.reloading ? 116 : (wantSprint ? 242 : 162));
+      const injuryDrag = p.hp <= 34 ? 0.84 : 1.0;
+      const baseSpd = (p.crouching ? 102 : (p.reloading ? 116 : (wantSprint ? 242 : 162))) * injuryDrag;
       const targetVx = mx * baseSpd;
       p.vx += (targetVx - p.vx) * Math.min(1, dt * 15);
       if (Math.abs(p.vx) < 3 && mx === 0) p.vx = 0;
 
       const prevX = p.x;
-      p.x = wd.resolveEntityX(prevX, p.x + p.vx * dt);
+      let nextX = wd.resolveEntityX(prevX, p.x + p.vx * dt, true);
+
+      // Soft physical body blocking by standing living zombies (Brutes block walking through unless crippled or sprinting past!)
+      if (!p.crouching && global.ZombieSys) {
+        const zs = global.ZombieSys.zombies;
+        for (let i = 0; i < zs.length; i++) {
+          const z = zs[i];
+          if (z.dead || z.offscreenCue || z.aiState === 'dormant') continue;
+          const isBrute = z.arch === 'brute';
+          // Can sprint past regular zombies or crippled/staggered Brutes; standing Brute holds the lane!
+          const blocks = isBrute ? (z.crippleTimer <= 0 && z.flinch <= 0.18) : !wantSprint;
+          if (!blocks) continue;
+          const minBody = isBrute ? 52 : 34;
+          const dPrev = prevX - z.x;
+          const dNext = nextX - z.x;
+          if (Math.abs(dNext) < minBody && Math.abs(dNext) < Math.abs(dPrev)) {
+            nextX = z.x + (dPrev >= 0 ? minBody : -minBody);
+          }
+        }
+      }
+
+      p.x = wd.resolveEntityX(prevX, nextX, true);
       if (Math.abs(p.x - prevX) < 0.02 && mx !== 0) p.vx = 0;
+
+      // Dynamic Heartbeat Tension: pulses when HP <= 42 OR when crouched in cover as a zombie stalks nearby!
+      let beatStress = p.hp <= 42 ? (1 - p.hp / 42) : 0;
+      if (wd.isPlayerInCover(p) && global.ZombieSys) {
+        for (let i = 0; i < global.ZombieSys.zombies.length; i++) {
+          const z = global.ZombieSys.zombies[i];
+          if (z.dead || z.offscreenCue) continue;
+          const dz = Math.abs(z.x - p.x);
+          if (dz < 240) beatStress = Math.max(beatStress, (1 - dz / 240) * 0.85);
+        }
+      }
+      if (beatStress > 0.14) {
+        p._heartbeatTimer -= dt;
+        if (p._heartbeatTimer <= 0) {
+          p._heartbeatTimer = Math.max(0.56, 1.18 - beatStress * 0.56);
+          if (global.AudioSys && global.AudioSys.playHeartbeat) {
+            global.AudioSys.playHeartbeat(beatStress);
+          }
+        }
+      } else {
+        p._heartbeatTimer = 0.25;
+      }
 
       // Dynamic Reticle Bloom (standing still / crouched = pinpoint headshot!)
       const moveBloom = Math.abs(p.vx) > 20 ? (wantSprint ? 15 : 7) : 0;
@@ -282,22 +327,31 @@
       p.actionTask = null;
 
       let hitAny = false;
+      let hitFinisher = false;
       const zs = global.ZombieSys.zombies;
       for (let i = 0; i < zs.length; i++) {
         const z = zs[i];
         if (z.dead) continue;
         const dx = (z.x - p.x) * p.facing;
-        if (dx >= -20 && dx <= 96) {
+        if (dx >= -20 && dx <= 98) {
           hitAny = true;
           z.pouncePhase = 'none';
           // Tactical knife/shove finisher deals extra damage to already wounded or crippled enemies!
-          const isFinish = (z.hp <= 48 || z.crippleTimer > 0);
-          const dmg = isFinish ? 52 : 32;
-          global.ZombieSys.damageZombie(z, dmg, 'torso', p.facing, 52, game);
+          const isFinish = (z.hp <= 52 || z.crippleTimer > 0);
+          if (isFinish) hitFinisher = true;
+          const dmg = isFinish ? 56 : 34;
+          global.ZombieSys.damageZombie(z, dmg, 'torso', p.facing, 54, game);
         }
       }
+      if (global.VfxSys && global.VfxSys.addSlashArc) {
+        const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
+        global.VfxSys.addSlashArc(p.x + p.facing * 26 * sc, p.y - (p.crouching ? 56 : 86) * sc, p.facing, hitFinisher);
+      }
       if (global.AudioSys) global.AudioSys.playKnifeSlash(hitAny);
-      if (hitAny) game.addShake(4.6, 0.12);
+      if (hitAny) {
+        game.hitstop = Math.max(game.hitstop, hitFinisher ? 0.055 : 0.030);
+        game.addShake(hitFinisher ? 6.2 : 4.6, 0.13);
+      }
     },
 
     useMedkit(p) {

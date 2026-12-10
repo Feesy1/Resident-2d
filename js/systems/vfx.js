@@ -12,6 +12,7 @@
     particles: [],
     shells: [],
     tracers: [],
+    slashArcs: [],
     bloodPools: [],
     bloodImgs: [],
 
@@ -33,7 +34,16 @@
       this.particles = [];
       this.shells = [];
       this.tracers = [];
+      this.slashArcs = [];
       this.bloodPools = [];
+    },
+
+    addSlashArc(x, y, dir, isFinisher) {
+      this.slashArcs.push({
+        x, y, dir: dir >= 0 ? 1 : -1,
+        isFinisher: !!isFinisher,
+        life: 0.19, maxLife: 0.19
+      });
     },
 
     addTracer(x0, y0, x1, y1, color, width) {
@@ -111,6 +121,10 @@
       for (let i = this.tracers.length - 1; i >= 0; i--) {
         this.tracers[i].life -= dt;
         if (this.tracers[i].life <= 0) this.tracers.splice(i, 1);
+      }
+      for (let i = this.slashArcs.length - 1; i >= 0; i--) {
+        this.slashArcs[i].life -= dt;
+        if (this.slashArcs[i].life <= 0) this.slashArcs.splice(i, 1);
       }
       for (let i = 0; i < this.bloodPools.length; i++) {
         const b = this.bloodPools[i];
@@ -190,6 +204,29 @@
       const camL = camX - 80;
       const camR = camX + viewW + 80;
       ctx.save();
+      // Crisp dark-comic tactical knife slash arcs (steel edge + crimson streak on finisher!)
+      for (let i = 0; i < this.slashArcs.length; i++) {
+        const s = this.slashArcs[i];
+        const a = Math.max(0, s.life / s.maxLife);
+        const prog = 1 - a;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(s.dir, 1);
+        const r = s.isFinisher ? 54 : 42;
+        const a0 = -1.25 + prog * 0.45;
+        const a1 = 0.85 + prog * 0.25;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = s.isFinisher
+          ? ('rgba(220, 38, 38, ' + (a * 0.86).toFixed(3) + ')')
+          : ('rgba(186, 214, 245, ' + (a * 0.65).toFixed(3) + ')');
+        ctx.lineWidth = (s.isFinisher ? 11.5 : 7.5) * a;
+        ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(248, 250, 252, ' + (a * 0.94).toFixed(3) + ')';
+        ctx.lineWidth = (s.isFinisher ? 3.4 : 2.2) * a;
+        ctx.beginPath(); ctx.arc(2, 0, r + 2, a0 + 0.14, a1 - 0.10); ctx.stroke();
+        ctx.restore();
+      }
       // Ejected brass shell casings on wet asphalt
       for (let i = 0; i < this.shells.length; i++) {
         const s = this.shells[i];

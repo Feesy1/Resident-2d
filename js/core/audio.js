@@ -524,6 +524,39 @@
       const t = this.ctx.currentTime;
       this._tone(340, 210, 0.07, 'square', 0.11, t, this.sfxGain, 950);
       this._noise(0.10, 500, 2200, 0.12, t + 0.04);
+    },
+
+    // Authentic low-HP / stealth proximity double-thump heartbeat (lub-dub)
+    playHeartbeat(intensity) {
+      if (!this._canPlay() || !this._throttle('hbeat', 420)) return;
+      const t = this.ctx.currentTime;
+      const v = Math.max(0.10, Math.min(0.42, (intensity || 0.5) * 0.42));
+      this._tone(62, 34, 0.11, 'sine', v, t, this.sfxGain, 130);
+      this._tone(54, 30, 0.13, 'sine', v * 0.78, t + 0.17, this.sfxGain, 120);
+      if (intensity > 0.55) {
+        this._noise(0.24, 320, 1100, v * 0.22, t + 0.24);
+      }
+    },
+
+    // Sharp eerie inhale/hiss telegraph before a zombie pounces
+    playPounceWindup() {
+      if (!this._canPlay() || !this._throttle('pwind', 380)) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.16, 1200, 4200, 0.18, t);
+      this._tone(260, 420, 0.18, 'sawtooth', 0.10, t, this.sfxGain, 920);
+    },
+
+    // Quarantine checkpoint electronic keycard terminal beep (locked buzz vs unlock chime)
+    playKeycardBeep(ok) {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      if (ok) {
+        this._tone(880, 880, 0.08, 'sine', 0.16, t, this.sfxGain, 2400);
+        this._tone(1320, 1320, 0.14, 'sine', 0.18, t + 0.10, this.sfxGain, 2800);
+      } else {
+        this._tone(240, 210, 0.11, 'square', 0.16, t, this.sfxGain, 700);
+        this._tone(190, 165, 0.15, 'square', 0.16, t + 0.13, this.sfxGain, 650);
+      }
     }
   };
 
