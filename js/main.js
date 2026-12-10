@@ -28,9 +28,15 @@
     _bgCtx: null,
     _fxCanvas: null,
     _fxCtx: null,
+    _rootEl: null,
+    _lastCssW: 0,
+    _lastCssH: 0,
+    _lastDpr: 0,
+    _isPortrait: false,
     _lastTs: 0,
 
     init() {
+      this._rootEl = document.getElementById('game-root');
       this._bgCanvas = document.getElementById('bg-canvas');
       this._bgCtx = this._bgCanvas.getContext('2d', { alpha: false });
       this._fxCanvas = document.getElementById('fx-canvas');
@@ -40,8 +46,21 @@
       global.InputSys.init(this._bgCanvas);
       global.HudSys.init();
 
-      this._resize();
-      window.addEventListener('resize', () => this._resize());
+      this._resize(true);
+      const scheduleResize = () => {
+        this._resize(false);
+        setTimeout(() => this._resize(false), 120);
+        setTimeout(() => this._resize(false), 380);
+      };
+      window.addEventListener('resize', scheduleResize);
+      window.addEventListener('orientationchange', scheduleResize);
+      if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+        window.screen.orientation.addEventListener('change', scheduleResize);
+      }
+      if (window.visualViewport && window.visualViewport.addEventListener) {
+        window.visualViewport.addEventListener('resize', scheduleResize);
+      }
+      document.addEventListener('fullscreenchange', scheduleResize);
 
       const progEl = document.getElementById('load-progress');
       const startBtn = document.getElementById('btn-start-game');
@@ -66,12 +85,67 @@
       requestAnimationFrame((ts) => this._loop(ts));
     },
 
-    _resize() {
-      const rw = Math.max(320, window.innerWidth || 1280);
-      const rh = Math.max(320, window.innerHeight || 720);
+    _measureCssViewport() {
+      const rect = this._rootEl && this._rootEl.getBoundingClientRect ? this._rootEl.getBoundingClientRect() : null;
+      const vv = window.visualViewport;
+      const w = (rect && rect.width > 50) ? rect.width : ((vv && vv.width) || window.innerWidth || 1280);
+      const h = (rect && rect.height > 50) ? rect.height : ((vv && vv.height) || window.innerHeight || 720);
+      return { w: Math.max(160, Math.round(w)), h: Math.max(160, Math.round(h)) };
+    },
+
+    requestLandscapeFullscreen() {
+      const el = document.documentElement;
+      const lockOri = () => {
+        try {
+          if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+            window.screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (_) {}
+      };
+      try {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          const p = req.call(el);
+          if (p && p.then) p.then(() => { lockOri(); this._resize(true); }).catch(() => lockOri());
+          else lockOri();
+        } else {
+          lockOri();
+        }
+      } catch (_) {
+        lockOri();
+      }
+    },
+
+    toggleFullscreen() {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) ex.call(document);
+        } else {
+          this.requestLandscapeFullscreen();
+        }
+      } catch (_) {}
+    },
+
+    _resize(force) {
+      const vp = this._measureCssViewport();
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+      const isPortrait = vp.h > vp.w + 20;
+      this._isPortrait = isPortrait;
+      if (document.body) {
+        document.body.classList.toggle('is-portrait', isPortrait);
+      }
+
+      if (!force && Math.abs(vp.w - this._lastCssW) <= 1 && Math.abs(vp.h - this._lastCssH) <= 1 && dpr === this._lastDpr) {
+        return;
+      }
+      this._lastCssW = vp.w;
+      this._lastCssH = vp.h;
+      this._lastDpr = dpr;
+
+      // Exact 1:1 aspect ratio match to rendered CSS box -> ZERO horizontal/vertical stretching!
       this.viewH = 720;
-      this.viewW = Math.round(720 * (rw / rh));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.viewW = Math.max(240, Math.round(720 * (vp.w / vp.h)));
 
       [this._bgCanvas, this._fxCanvas].forEach((c) => {
         c.width = Math.round(this.viewW * dpr);
@@ -88,6 +162,10 @@
       global.AudioSys.unlock();
       global.AudioSys.startAmbience();
       global.AudioSys.setInteriorMuffle(false);
+      if (global.InputSys && global.InputSys.isTouch) {
+        this.requestLandscapeFullscreen();
+      }
+      this._resize(true);
 
       document.getElementById('screen-title').classList.add('hidden');
       document.getElementById('modal-debrief').classList.add('hidden');
@@ -110,8 +188,12 @@
       global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
     },
 
+    isPortraitBlocked() {
+      return !!(this._isPortrait && global.InputSys && global.InputSys.isTouch);
+    },
+
     isUiBlocked() {
-      return !this.running || this.ended || global.HudSys.isModalOpen();
+      return !this.running || this.ended || this.isPortraitBlocked() || global.HudSys.isModalOpen();
     },
 
     addShake(mag, dur) {
@@ -224,6 +306,8 @@
     },
 
     _loop(ts) {
+      // Self-healing every-frame viewport sync: rotating phone or toggling URL bar NEVER stretches canvas!
+      this._resize(false);
       const rawDt = Math.min(0.05, Math.max(0.001, (ts - this._lastTs) / 1000));
       this._lastTs = ts;
       this._update(rawDt);
@@ -253,7 +337,7 @@
       }
 
       this.time += dt;
-      if (this.running && !this.ended && !global.HudSys.isModalOpen()) {
+      if (!this.isUiBlocked()) {
         this.elapsed += dt;
         // Organic automatic intro radio crackle after 4.2s introducing partner Orlov naturally!
         if (!wd.introRadioPlayed && this.elapsed >= 4.2) {
@@ -285,7 +369,7 @@
 
       global.WorldRender.updateWeather(dt, this);
 
-      if (this.running && !this.ended && !global.HudSys.isModalOpen()) {
+      if (!this.isUiBlocked()) {
         global.PlayerSys.update(dt, this);
         global.ZombieSys.update(dt, this);
         global.VfxSys.update(dt);

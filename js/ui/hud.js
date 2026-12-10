@@ -27,6 +27,8 @@
       bind('btn-retry', () => global.Game && global.Game.startNew());
       bind('btn-open-bag', () => this.toggleBackpack());
       bind('btn-close-bag', () => this.closeModals());
+      bind('btn-fullscreen', () => global.Game && global.Game.toggleFullscreen());
+      bind('btn-lock-landscape', () => global.Game && global.Game.requestLandscapeFullscreen());
       bind('btn-mute', () => {
         if (!global.AudioSys) return;
         global.AudioSys.setMuted(!global.AudioSys.muted);

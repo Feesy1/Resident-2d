@@ -303,12 +303,17 @@
       ctx.fillStyle = '#060a14';
       ctx.fillRect(0, 0, w, h);
 
-      // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline
+      // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline (natural 16:9 aspect — zero ultra-wide stretch!)
       const sky = this.imgs.sky_city;
-      const skyW = Math.max(w * 1.24, Math.round(h * (16 / 9) * 1.22));
+      const skyTileW = Math.round(h * (16 / 9) * 1.18);
+      const skyW = Math.max(w * 1.16, skyTileW);
       const skyShift = -Math.round(camX * 0.14);
       if (sky && sky.complete && sky.naturalWidth) {
-        ctx.drawImage(sky, skyShift, -36, skyW, h);
+        const natAspect = sky.naturalWidth / Math.max(1, sky.naturalHeight);
+        const drawH = Math.max(h + 40, Math.round(skyTileW / natAspect));
+        for (let sxTile = skyShift; sxTile < w + 64; sxTile += skyTileW) {
+          ctx.drawImage(sky, sxTile, -36, skyTileW + 2, drawH);
+        }
       }
 
       // Subtle living fire glow on the clouds above distant city skyline
