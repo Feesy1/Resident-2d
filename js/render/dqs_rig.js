@@ -16,15 +16,22 @@
   const CANVAS_H = 1200.0;
   const POT_W = 1024.0;
   const POT_H = 2048.0;
-  const VER = '?v=s4';
+  // WebP DQS layers are pre-scaled 0.5x (448x600) and blitted 1:1 into 512x1024 POT
+  // -> 4x less mobile GPU RAM & 4x faster upload, while staying 2.5x supersampled on screen!
+  const TEX_DRAW_W = 448;
+  const TEX_DRAW_H = 600;
+  const TEX_POT_W = 512;
+  const TEX_POT_H = 1024;
+  const VER = '?v=s7';
 
   const HERO_BASE = './assets/dqs/police/';
   const WALKER_BASE = './assets/dqs/walker/';
 
-  const WALKER_HEAD_EXPRESSIONS = [
-    'neutral', 'blink', 'tense', 'combat', 'combat_dart',
-    'aggro', 'aggro_idle', 'roar', 'roar_mid', 'roar_max',
-    'roar_glow', 'scream_mid', 'scream_apex', 'pain', 'dead'
+  const WALKER_CORE_HEADS = ['neutral', 'aggro', 'pain', 'dead'];
+  const WALKER_LAZY_HEADS = [
+    'blink', 'tense', 'combat', 'combat_dart',
+    'aggro_idle', 'roar', 'roar_mid', 'roar_max',
+    'roar_glow', 'scream_mid', 'scream_apex'
   ];
 
   const POLICE_LOWER_BONES = {
@@ -51,14 +58,14 @@
     return new Promise(function (resolve, reject) {
       const img = new Image();
       img.onload = function () {
-        // Blit 896x1200 at 1:1 NATIVE PIXELS (zero aspect squash, zero load-time resampling!)
-        // into 1024x2048 POT canvas so WebGL generates razor-crisp mipmaps + max anisotropy.
+        // Blit 448x600 WebP at 1:1 NATIVE PIXELS into 512x1024 POT canvas (exact 0.5x of 896x1200/1024x2048)
+        // -> razor-crisp mipmaps, 4x less VRAM & instant mobile GPU upload!
         const pot = document.createElement('canvas');
-        pot.width = POT_W;
-        pot.height = POT_H;
+        pot.width = TEX_POT_W;
+        pot.height = TEX_POT_H;
         const g = pot.getContext('2d');
-        g.clearRect(0, 0, POT_W, POT_H);
-        g.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+        g.clearRect(0, 0, TEX_POT_W, TEX_POT_H);
+        g.drawImage(img, 0, 0, TEX_DRAW_W, TEX_DRAW_H);
 
         const tex = new T.CanvasTexture(pot);
         tex.generateMipmaps = true;
@@ -460,7 +467,7 @@
     preloadAll(onProgress) {
       if (this.ready) { if (onProgress) onProgress(1); return Promise.resolve(); }
       if (this._loadPromise) return this._loadPromise;
-      const totalSteps = 56;
+      const totalSteps = 45;
       let doneSteps = 0;
       const tick = function () {
         doneSteps++;
@@ -476,9 +483,9 @@
         const layerTextures = {};
         const layerProms = layerNames.map((ln) => {
           layerTemplates[ln] = buildStaticLayerTemplate(rig.layers[ln]);
-          return loadDqsTexture(HERO_BASE + 'layers/' + ln + '.png').then((tex) => { layerTextures[ln] = tex; tick(); });
+          return loadDqsTexture(HERO_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
         });
-        const swapProm = loadDqsTexture(HERO_BASE + 'layers/leg_right_empty.png').then((tex) => { tick(); return { leg_right_empty: tex }; });
+        const swapProm = loadDqsTexture(HERO_BASE + 'layers/leg_right_empty.webp').then((tex) => { tick(); return { leg_right_empty: tex }; });
         return Promise.all([Promise.all(animProms), Promise.all(layerProms), swapProm]).then(([animEntries, , swapTextures]) => {
           const animations = {};
           for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
@@ -517,15 +524,21 @@
           }
           if (!desc) return Promise.resolve();
           layerTemplates[ln] = buildStaticLayerTemplate(desc);
-          return loadDqsTexture(WALKER_BASE + 'layers/' + ln + '.png').then((tex) => { layerTextures[ln] = tex; tick(); });
+          return loadDqsTexture(WALKER_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
         });
         const headTextures = {};
-        const headProms = WALKER_HEAD_EXPRESSIONS.map((expr) =>
-          loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.png').then((tex) => { headTextures[expr] = tex; tick(); })
+        const headProms = WALKER_CORE_HEADS.map((expr) =>
+          loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.webp').then((tex) => { headTextures[expr] = tex; tick(); })
         );
         return Promise.all([Promise.all(animProms), Promise.all(layerProms), Promise.all(headProms)]).then(([animEntries]) => {
           const animations = {};
           for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
+          // Stream secondary facial expression textures in background so game boots immediately!
+          WALKER_LAZY_HEADS.forEach((expr) => {
+            loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.webp')
+              .then((tex) => { headTextures[expr] = tex; })
+              .catch(() => {});
+          });
           return {
             id: 'walker', isZombie: true, nativeFacing: -1,
             footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 162.0,

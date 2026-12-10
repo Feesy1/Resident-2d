@@ -12,41 +12,41 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s4';
+  const VER = '?v=s7';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
-    mid_pines: './assets/slice/bg_mid_pines.png'
+    mid_pines: './assets/slice/bg_mid_pines.webp'
   };
 
   const GL_TEX_PATHS = {
-    road_a:        './assets/slice/bg_road_a.png',
-    road_a_nrm:    './assets/slice/bg_road_a_nrm.png',
-    road_a_ems:    './assets/slice/bg_road_a_ems.png',
-    road_b:        './assets/slice/bg_road_b.png',
-    road_b_nrm:    './assets/slice/bg_road_b_nrm.png',
-    road_b_ems:    './assets/slice/bg_road_b_ems.png',
-    cruiser:       './assets/world/prop_police_cruiser.png',
-    cruiser_nrm:   './assets/slice/prop_cruiser_nrm.png',
-    cruiser_ems:   './assets/slice/prop_cruiser_ems.png',
-    cruiser_o:     './assets/slice/prop_cruiser_open.png',
-    cruiser_o_nrm: './assets/slice/prop_cruiser_open_nrm.png',
-    cruiser_o_ems: './assets/slice/prop_cruiser_open_ems.png',
-    sedan:         './assets/world/prop_crashed_sedan.png',
-    sedan_nrm:     './assets/slice/prop_sedan_nrm.png',
-    sedan_ems:     './assets/slice/prop_sedan_ems.png',
-    barrier:       './assets/slice/prop_jersey_barrier.png',
-    barrier_nrm:   './assets/slice/prop_jersey_barrier_nrm.png',
-    sawhorse:      './assets/slice/prop_police_sawhorse.png',
-    sawhorse_nrm:  './assets/slice/prop_police_sawhorse_nrm.png',
-    gear:          './assets/slice/prop_partner_gear.png',
-    gear_nrm:      './assets/slice/prop_partner_gear_nrm.png',
-    flare:         './assets/slice/prop_road_flare.png',
-    flare_nrm:     './assets/slice/prop_road_flare_nrm.png',
-    flare_ems:     './assets/slice/prop_road_flare_ems.png',
-    blood_0:       './assets/slice/blood_splat_0.png',
-    blood_1:       './assets/slice/blood_splat_1.png',
-    blood_2:       './assets/slice/blood_splat_2.png'
+    road_a:        './assets/slice/bg_road_a.webp',
+    road_a_nrm:    './assets/slice/bg_road_a_nrm.webp',
+    road_a_ems:    './assets/slice/bg_road_a_ems.webp',
+    road_b:        './assets/slice/bg_road_b.webp',
+    road_b_nrm:    './assets/slice/bg_road_b_nrm.webp',
+    road_b_ems:    './assets/slice/bg_road_b_ems.webp',
+    cruiser:       './assets/world/prop_police_cruiser.webp',
+    cruiser_nrm:   './assets/slice/prop_cruiser_nrm.webp',
+    cruiser_ems:   './assets/slice/prop_cruiser_ems.webp',
+    cruiser_o:     './assets/slice/prop_cruiser_open.webp',
+    cruiser_o_nrm: './assets/slice/prop_cruiser_open_nrm.webp',
+    cruiser_o_ems: './assets/slice/prop_cruiser_open_ems.webp',
+    sedan:         './assets/world/prop_crashed_sedan.webp',
+    sedan_nrm:     './assets/slice/prop_sedan_nrm.webp',
+    sedan_ems:     './assets/slice/prop_sedan_ems.webp',
+    barrier:       './assets/slice/prop_jersey_barrier.webp',
+    barrier_nrm:   './assets/slice/prop_jersey_barrier_nrm.webp',
+    sawhorse:      './assets/slice/prop_police_sawhorse.webp',
+    sawhorse_nrm:  './assets/slice/prop_police_sawhorse_nrm.webp',
+    gear:          './assets/slice/prop_partner_gear.webp',
+    gear_nrm:      './assets/slice/prop_partner_gear_nrm.webp',
+    flare:         './assets/slice/prop_road_flare.webp',
+    flare_nrm:     './assets/slice/prop_road_flare_nrm.webp',
+    flare_ems:     './assets/slice/prop_road_flare_ems.webp',
+    blood_0:       './assets/slice/blood_splat_0.webp',
+    blood_1:       './assets/slice/blood_splat_1.webp',
+    blood_2:       './assets/slice/blood_splat_2.webp'
   };
 
   const WorldRender = {

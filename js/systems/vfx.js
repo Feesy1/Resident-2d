@@ -17,15 +17,15 @@
 
     preload() {
       const paths = [
-        './assets/slice/blood_splat_0.png',
-        './assets/slice/blood_splat_1.png',
-        './assets/slice/blood_splat_2.png'
+        './assets/slice/blood_splat_0.webp',
+        './assets/slice/blood_splat_1.webp',
+        './assets/slice/blood_splat_2.webp'
       ];
       return Promise.all(paths.map((src, idx) => new Promise((resolve) => {
         const img = new Image();
         img.onload = () => { this.bloodImgs[idx] = img; resolve(); };
         img.onerror = () => resolve();
-        img.src = src + '?v=s2';
+        img.src = src + '?v=s7';
       })));
     },
 

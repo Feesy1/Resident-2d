@@ -8,12 +8,12 @@
   // ============================================================================
 
   const ICON = {
-    pistol:     './assets/slice/icon_pistol.png?v=s2',
-    ammo:       './assets/slice/icon_ammo.png?v=s2',
-    medkit:     './assets/slice/icon_medkit.png?v=s2',
-    flashlight: './assets/slice/icon_flashlight.png?v=s2',
-    clipboard:  './assets/slice/icon_clipboard.png?v=s2',
-    radio_tape: './assets/slice/icon_radio_tape.png?v=s2'
+    pistol:     './assets/slice/icon_pistol.webp?v=s7',
+    ammo:       './assets/slice/icon_ammo.webp?v=s7',
+    medkit:     './assets/slice/icon_medkit.webp?v=s7',
+    flashlight: './assets/slice/icon_flashlight.webp?v=s7',
+    clipboard:  './assets/slice/icon_clipboard.webp?v=s7',
+    radio_tape: './assets/slice/icon_radio_tape.webp?v=s7'
   };
 
   const HudSys = {

@@ -152,17 +152,17 @@
     ${GLSL_LIGHTS_DECL}
 
     void main() {
-      // Negative LOD bias (-0.90) + gentle edge-preserving unsharp contrast
-      // eliminates WebGL mipmap softness while keeping smooth zero-shimmer ink outlines!
-      vec4 c0 = texture2D(uMap, vUv, -0.90);
+      // Negative LOD bias (-0.60) + gentle edge-preserving unsharp contrast
+      // keeps 512x1024 DQS textures razor-crisp with smooth zero-shimmer ink outlines!
+      vec4 c0 = texture2D(uMap, vUv, -0.60);
       if (c0.a < 0.02) discard;
 
-      vec3 n1 = texture2D(uMap, vUv + vec2(uTexel.x, 0.0), -0.90).rgb;
-      vec3 n2 = texture2D(uMap, vUv - vec2(uTexel.x, 0.0), -0.90).rgb;
-      vec3 n3 = texture2D(uMap, vUv + vec2(0.0, uTexel.y), -0.90).rgb;
-      vec3 n4 = texture2D(uMap, vUv - vec2(0.0, uTexel.y), -0.90).rgb;
+      vec3 n1 = texture2D(uMap, vUv + vec2(uTexel.x, 0.0), -0.60).rgb;
+      vec3 n2 = texture2D(uMap, vUv - vec2(uTexel.x, 0.0), -0.60).rgb;
+      vec3 n3 = texture2D(uMap, vUv + vec2(0.0, uTexel.y), -0.60).rgb;
+      vec3 n4 = texture2D(uMap, vUv - vec2(0.0, uTexel.y), -0.60).rgb;
       vec3 blurAvg = (n1 + n2 + n3 + n4) * 0.25;
-      vec3 sharpRgb = clamp(c0.rgb + (c0.rgb - blurAvg) * 0.42, 0.0, 1.0);
+      vec3 sharpRgb = clamp(c0.rgb + (c0.rgb - blurAvg) * 0.28, 0.0, 1.0);
 
       // Smooth cylindrical character normal so streetlamps & siren wrap around head/shoulders/vest!
       float nx = clamp(vLocalPos.x / 34.0, -0.75, 0.75);
@@ -491,7 +491,7 @@
           uTint:      { value: new T.Vector3(1, 1, 1) },
           uOpacity:   { value: 1.0 },
           uFlash:     { value: 0.0 },
-          uTexel:     { value: new T.Vector2(1.0 / 1024.0, 1.0 / 2048.0) },
+          uTexel:     { value: new T.Vector2(1.0 / 512.0, 1.0 / 1024.0) },
           uLightPos:  su.uLightPos,
           uLightCol:  su.uLightCol,
           uLightDir:  su.uLightDir,
