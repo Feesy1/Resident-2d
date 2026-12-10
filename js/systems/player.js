@@ -95,7 +95,8 @@
         }
       }
 
-      // 1. Free Mouse Aiming
+      // 1. Free Mouse / Mobile Aim-Stick Aiming
+      if (inp.syncTouchAim) inp.syncTouchAim(game);
       const sc = wd.getEntityScaleMult();
       const shoulderY = p.y - (p.crouching ? 62 : 98) * sc;
       p.aimWorldX = inp.mouseScreenX + game.cameraX;
@@ -185,7 +186,10 @@
         } else {
           p.fireCd = 0.28;
           if (global.AudioSys) global.AudioSys.playDryClick();
-          if (global.HudSys) global.HudSys.showWhisper('Обойма пуста. Оттолкни заражённого [V / ПКМ] или обыщи машины.', 2.6);
+          if (global.HudSys) {
+            const shoveHint = (global.InputSys && global.InputSys.isTouch) ? 'ТОЛЧОК' : '[V / ПКМ]';
+            global.HudSys.showWhisper('Обойма пуста. Оттолкни заражённого (' + shoveHint + ') или обыщи машины.', 2.6);
+          }
         }
         return;
       }

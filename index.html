@@ -10,7 +10,7 @@
   <title>Resident 2D — 911: Последняя смена</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090d16'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='110' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s9" />
+  <link rel="stylesheet" href="./css/style.css?v=s10" />
 </head>
 <body>
   <div id="game-root">
@@ -77,19 +77,22 @@
             <button id="tc-crouch" class="tc-btn tc-mini" type="button">ПРИСЕД</button>
             <button id="tc-sprint" class="tc-btn tc-mini" type="button">БЕГ</button>
           </div>
-          <div class="tc-row-move">
+          <div id="tc-move-pad" class="tc-row-move">
             <button id="tc-left" class="tc-btn tc-move" type="button">◀</button>
             <button id="tc-right" class="tc-btn tc-move" type="button">▶</button>
           </div>
         </div>
         <div class="tc-right">
+          <div id="tc-cancel" class="tc-cancel" aria-hidden="true">✕ ОТМЕНА</div>
           <div class="tc-row-mini">
             <button id="tc-reload" class="tc-btn tc-mini" type="button">ПЕРЕЗ.</button>
             <button id="tc-shove" class="tc-btn tc-mini" type="button">ТОЛЧОК</button>
           </div>
           <div class="tc-row-act">
             <button id="tc-interact" class="tc-btn tc-act" type="button">ОСМОТР</button>
-            <button id="tc-fire" class="tc-btn tc-fire" type="button">ОГОНЬ</button>
+            <button id="tc-fire" class="tc-btn tc-fire" type="button">
+              <span id="tc-fire-knob" class="tc-fire-knob">ОГОНЬ</span>
+            </button>
           </div>
         </div>
       </div>
@@ -114,10 +117,10 @@
           <div><b>TAB / R / H</b> Рюкзак / Перез. / Аптечка</div>
         </div>
         <div class="controls-grid mobile-only-grid">
-          <div><b>◀ / ▶</b> Движение</div>
-          <div><b>ОГОНЬ / ТАП</b> Авто-прицел или выстрел в тап</div>
-          <div><b>БЕГ / ПРИСЕД</b> Рывок и укрытие</div>
-          <div><b>ОСМОТР / ТОЛЧОК</b> Улики и ближний бой</div>
+          <div><b>◀ / ▶</b> Ходьба (можно перекатывать палец)</div>
+          <div><b>ОГОНЬ (удерж.)</b> Прицел-стик с лазером, отпусти = выстрел</div>
+          <div><b>✕ ОТМЕНА</b> Уведи палец с «ОГОНЬ», чтобы не тратить пулю</div>
+          <div><b>ОСМОТР / ТОЛЧОК</b> Улики, укрытие и ближний бой</div>
         </div>
         <div class="btn-row">
           <button id="btn-start-game" class="btn-primary" type="button">ВЫЙТИ НА ТРАССУ</button>
@@ -170,18 +173,18 @@
     </div>
   </div>
 
-  <script src="./js/vendor/three.min.js?v=s9"></script>
-  <script src="./js/render/weapons_art.js?v=s9"></script>
-  <script src="./js/core/input.js?v=s9"></script>
-  <script src="./js/core/audio.js?v=s9"></script>
-  <script src="./js/world/world_data.js?v=s9"></script>
-  <script src="./js/systems/vfx.js?v=s9"></script>
-  <script src="./js/systems/zombies.js?v=s9"></script>
-  <script src="./js/systems/player.js?v=s9"></script>
-  <script src="./js/render/webgl_stage.js?v=s9"></script>
-  <script src="./js/render/dqs_rig.js?v=s9"></script>
-  <script src="./js/render/world_render.js?v=s9"></script>
-  <script src="./js/ui/hud.js?v=s9"></script>
-  <script src="./js/main.js?v=s9"></script>
+  <script src="./js/vendor/three.min.js?v=s10"></script>
+  <script src="./js/render/weapons_art.js?v=s10"></script>
+  <script src="./js/core/input.js?v=s10"></script>
+  <script src="./js/core/audio.js?v=s10"></script>
+  <script src="./js/world/world_data.js?v=s10"></script>
+  <script src="./js/systems/vfx.js?v=s10"></script>
+  <script src="./js/systems/zombies.js?v=s10"></script>
+  <script src="./js/systems/player.js?v=s10"></script>
+  <script src="./js/render/webgl_stage.js?v=s10"></script>
+  <script src="./js/render/dqs_rig.js?v=s10"></script>
+  <script src="./js/render/world_render.js?v=s10"></script>
+  <script src="./js/ui/hud.js?v=s10"></script>
+  <script src="./js/main.js?v=s10"></script>
 </body>
 </html>

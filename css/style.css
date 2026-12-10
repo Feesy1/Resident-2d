@@ -777,161 +777,274 @@ body.is-touch #touch-controls {
 .tc-left {
   position: absolute;
   left: max(14px, env(safe-area-inset-left));
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   pointer-events: none;
 }
 
 .tc-right {
   position: absolute;
   right: max(14px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
   pointer-events: none;
 }
 
 .tc-row-move, .tc-row-act, .tc-row-mini {
   display: flex;
-  gap: 7px;
+  align-items: flex-end;
+  gap: 8px;
   pointer-events: auto;
 }
 
+/* Unified ◀ / ▶ rocker pad for effortless thumb rolling without lifting */
+.tc-row-move {
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(6, 10, 18, 0.36);
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  touch-action: none;
+}
+
 .tc-btn {
-  border: 1px solid rgba(203, 213, 225, 0.30);
-  background: rgba(8, 13, 22, 0.62);
-  color: rgba(241, 245, 249, 0.92);
-  border-radius: 10px;
+  border: 1.5px solid rgba(203, 213, 225, 0.34);
+  background: rgba(8, 13, 22, 0.68);
+  color: rgba(248, 250, 252, 0.95);
+  border-radius: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  backdrop-filter: blur(4px);
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(5px);
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
 }
 
 .tc-move {
-  width: clamp(50px, 12.5vh, 62px);
-  height: clamp(46px, 11.5vh, 56px);
-  font-size: clamp(18px, 4.5vh, 22px);
+  width: clamp(72px, 19vh, 92px);
+  height: clamp(60px, 16.5vh, 76px);
+  font-size: clamp(24px, 6.2vh, 30px);
+  border-radius: 10px;
 }
 
 .tc-mini {
-  height: clamp(28px, 7.2vh, 35px);
-  padding: 0 10px;
-  font-size: 10px;
-  border-radius: 7px;
+  min-width: clamp(74px, 19.5vh, 94px);
+  height: clamp(38px, 10.5vh, 48px);
+  padding: 0 12px;
+  font-size: clamp(11.5px, 2.9vh, 13px);
+  border-radius: 9px;
 }
 
 .tc-act {
-  min-width: clamp(64px, 15vh, 76px);
-  height: clamp(46px, 11.5vh, 56px);
-  padding: 0 10px;
-  font-size: 10.5px;
-  opacity: 0.58;
+  min-width: clamp(82px, 20vh, 98px);
+  height: clamp(58px, 15.5vh, 72px);
+  padding: 0 12px;
+  font-size: clamp(12px, 3vh, 13.5px);
+  opacity: 0.62;
 }
 
 .tc-act.is-ready {
   opacity: 1;
-  border-color: rgba(251, 191, 36, 0.85);
-  background: rgba(120, 53, 15, 0.78);
+  border-color: rgba(251, 191, 36, 0.90);
+  background: rgba(146, 64, 14, 0.84);
   color: #fef3c7;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.42);
 }
 
+/* Circular Aim-Stick Fire Trigger with movable inner thumb nub */
 .tc-fire {
-  width: clamp(64px, 16vh, 78px);
-  height: clamp(46px, 11.5vh, 56px);
-  font-size: 11.5px;
-  border-color: rgba(239, 68, 68, 0.65);
-  background: rgba(153, 27, 27, 0.72);
+  position: relative;
+  width: clamp(82px, 22vh, 102px);
+  height: clamp(82px, 22vh, 102px);
+  border-radius: 50%;
+  border: 2px solid rgba(239, 68, 68, 0.72);
+  background: radial-gradient(circle, rgba(153, 27, 27, 0.42) 0%, rgba(15, 23, 42, 0.62) 100%);
+  padding: 0;
+  overflow: visible;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.tc-fire-knob {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #dc2626, #991b1b);
+  border: 1.5px solid rgba(254, 202, 202, 0.75);
   color: #fff;
+  font-size: clamp(11.5px, 2.9vh, 13.5px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  transition: background 0.1s ease, border-color 0.1s ease;
+}
+
+.tc-fire.is-aiming {
+  border-color: #ff4d4d;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.34) 0%, rgba(12, 18, 30, 0.78) 100%);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.48);
+}
+
+.tc-fire.is-aiming .tc-fire-knob {
+  background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c);
+  border-color: #ffffff;
+}
+
+.tc-fire.is-cancel {
+  border-color: rgba(148, 163, 184, 0.6);
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: none;
+}
+
+.tc-fire.is-cancel .tc-fire-knob {
+  background: #475569;
+  border-color: #cbd5e1;
+}
+
+/* Floating Cancel Pill — sits cleanly ABOVE «ПЕРЕЗ. / ТОЛЧОК» (zero overlap!) */
+.tc-cancel {
+  position: absolute;
+  right: 2px;
+  bottom: calc(100% + 10px);
+  z-index: 25;
+  height: clamp(38px, 10vh, 46px);
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.62);
+  background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0;
+  font-size: clamp(12px, 3vh, 13.5px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(8px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.12s ease, transform 0.12s ease, background 0.1s ease, border-color 0.1s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.68);
+}
+
+.tc-cancel.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.tc-cancel.is-hot {
+  background: rgba(185, 28, 28, 0.96);
+  border-color: #fecaca;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.65);
 }
 
 .tc-btn.is-pressed {
-  transform: scale(0.94);
-  background: rgba(51, 65, 85, 0.85);
-  border-color: rgba(248, 250, 252, 0.75);
-}
-
-.tc-fire.is-pressed {
-  background: rgba(220, 38, 38, 0.92);
+  transform: scale(0.95);
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(248, 250, 252, 0.80);
 }
 
 .tc-btn.is-active {
-  border-color: rgba(56, 189, 248, 0.80);
-  background: rgba(12, 74, 110, 0.75);
+  border-color: rgba(56, 189, 248, 0.85);
+  background: rgba(12, 74, 110, 0.82);
   color: #e0f2fe;
 }
 
-/* Mobile landscape HUD: safe-area aware, crisp & legible even on short Safari screens */
+/* Enlarged, crisp Mobile Landscape HUD (readable & effortless to tap on real phones) */
 body.is-touch .hud-top-left {
-  top: max(6px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
+  top: max(8px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
 }
 
 body.is-touch .zone-tag {
-  font-size: 10px;
-  padding: 3px 8px;
+  font-size: 11px;
+  padding: 4px 10px;
 }
 
 body.is-touch .hud-top-right {
-  top: max(6px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  gap: 6px;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  gap: 8px;
 }
 
 body.is-touch .icon-btn {
-  font-size: 11px;
-  padding: 5px 9px;
+  font-size: 12.5px;
+  padding: 7px 12px;
+  min-height: 34px;
+  border-radius: 6px;
 }
 
 body.is-touch .hud-bottom-left {
-  top: calc(max(6px, env(safe-area-inset-top)) + 26px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 30px);
   bottom: auto;
-  left: max(12px, env(safe-area-inset-left));
-  padding: 5px 10px;
-  gap: 10px;
+  left: max(14px, env(safe-area-inset-left));
+  padding: 7px 12px;
+  gap: 12px;
+  border-radius: 6px;
 }
 
 body.is-touch .vitals-col {
-  min-width: 112px;
-}
-
-body.is-touch .weapon-col {
-  min-width: 82px;
-  padding-left: 10px;
-}
-
-body.is-touch .weapon-name {
-  font-size: 10px;
-}
-
-body.is-touch .ammo-readout {
-  font-size: 19px;
-}
-
-body.is-touch .hud-bottom-right {
-  top: calc(max(6px, env(safe-area-inset-top)) + 30px);
-  bottom: auto;
-  right: max(12px, env(safe-area-inset-right));
+  min-width: 136px;
   gap: 6px;
 }
 
+body.is-touch .bar-label {
+  font-size: 11px;
+  width: 30px;
+}
+
+body.is-touch .bar-track {
+  height: 9px;
+}
+
+body.is-touch .bar-val {
+  font-size: 12.5px;
+  width: 32px;
+}
+
+body.is-touch .weapon-col {
+  min-width: 96px;
+  padding-left: 12px;
+}
+
+body.is-touch .weapon-name {
+  font-size: 11px;
+}
+
+body.is-touch .ammo-readout {
+  font-size: 23px;
+}
+
+body.is-touch .hud-bottom-right {
+  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  bottom: auto;
+  right: max(14px, env(safe-area-inset-right));
+  gap: 7px;
+}
+
 body.is-touch .quick-slot {
-  padding: 5px 9px;
-  min-width: 50px;
+  padding: 7px 12px;
+  min-width: 58px;
+  min-height: 36px;
+  border-radius: 6px;
 }
 
 body.is-touch .qs-val {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 body.is-touch .qs-key {
@@ -939,11 +1052,11 @@ body.is-touch .qs-key {
 }
 
 body.is-touch #whisper-bar {
-  bottom: max(14px, env(safe-area-inset-bottom));
-  max-width: min(46vw, 430px);
-  font-size: 11.5px;
-  line-height: 1.35;
-  padding: 4px 10px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  max-width: min(44vw, 420px);
+  font-size: 12.5px;
+  line-height: 1.38;
+  padding: 5px 12px;
 }
 
 @media (max-width: 900px), (max-height: 520px) {

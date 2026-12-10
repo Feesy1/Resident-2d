@@ -12,6 +12,29 @@
     rightJustPressed: false,
     wheelDelta: 0,
     hasMovedMouse: false,
+    isTouch: false,
+    touchAiming: false,
+    touchAimCancel: false,
+    _aimDragged: false,
+    _aimFacing: 1,
+    _aimPitchDeg: 0,
+
+    syncTouchAim(game) {
+      if (!this.touchAiming || this.touchAimCancel || !game || !game.player) return;
+      const p = game.player;
+      if (!this._aimDragged) {
+        this._aimAutoForTouch(p.facing);
+        return;
+      }
+      const pitchRad = this._aimPitchDeg * (Math.PI / 180);
+      const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
+      const shoulderY = p.y - (p.crouching ? 62 : 98) * sc;
+      const aimDist = 300;
+      const aimWX = p.x + this._aimFacing * Math.cos(pitchRad) * aimDist;
+      const aimWY = shoulderY - Math.sin(pitchRad) * aimDist;
+      this.mouseScreenX = aimWX - game.cameraX;
+      this.mouseScreenY = aimWY - (game.cameraY || 0);
+    },
 
     init(canvasEl) {
       this._canvas = canvasEl;
@@ -49,6 +72,7 @@
       window.addEventListener('mousemove', (e) => updateMouse(e.clientX, e.clientY));
 
       window.addEventListener('mousedown', (e) => {
+        if (this.isTouch) return;
         if (e.target && e.target.closest && e.target.closest('.ui-panel, .modal-card, .title-overlay, button')) return;
         updateMouse(e.clientX, e.clientY);
         if (global.AudioSys && global.AudioSys.unlock) global.AudioSys.unlock();
@@ -119,7 +143,7 @@
       }
     },
 
-    _initTouchControls(updateMouse) {
+    _initTouchControls() {
       const forceTouch = /[?&]touch=1\b/.test(window.location.search || '');
       const coarse = forceTouch ||
                      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
@@ -127,7 +151,84 @@
                      (navigator.maxTouchPoints > 0);
       if (coarse) this._enableTouchMode();
 
-      const bindHold = (id, keyCode, onStartExtra) => {
+      // Any touch anywhere turns on touch mode (but NEVER shoots on accidental canvas taps!)
+      window.addEventListener('touchstart', () => this._enableTouchMode(), { passive: true });
+
+      const pointAimForward = (dir) => {
+        const game = global.Game;
+        if (!game || !game.player || this.touchAiming) return;
+        const p = game.player;
+        const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
+        this.mouseScreenX = (p.x - game.cameraX) + dir * 240;
+        this.mouseScreenY = (p.y - (p.crouching ? 62 : 98) * sc) - (game.cameraY || 0);
+      };
+
+      // 1. Unified ◀ / ▶ Rocker Pad — roll thumb smoothly left <-> right without lifting!
+      const movePad = document.getElementById('tc-move-pad');
+      const leftBtn = document.getElementById('tc-left');
+      const rightBtn = document.getElementById('tc-right');
+      let moveTouchId = null;
+
+      const applyMoveFromX = (clientX) => {
+        if (!movePad) return;
+        const r = movePad.getBoundingClientRect();
+        const mid = r.left + r.width * 0.5;
+        const goLeft = clientX < mid;
+        this.keys.KeyA = goLeft;
+        this.keys.KeyD = !goLeft;
+        if (leftBtn) leftBtn.classList.toggle('is-pressed', goLeft);
+        if (rightBtn) rightBtn.classList.toggle('is-pressed', !goLeft);
+        pointAimForward(goLeft ? -1 : 1);
+      };
+
+      const releaseMove = () => {
+        moveTouchId = null;
+        this.keys.KeyA = false;
+        this.keys.KeyD = false;
+        if (leftBtn) leftBtn.classList.remove('is-pressed');
+        if (rightBtn) rightBtn.classList.remove('is-pressed');
+      };
+
+      if (movePad) {
+        movePad.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this._enableTouchMode();
+          if (global.AudioSys && global.AudioSys.unlock) global.AudioSys.unlock();
+          const t = e.changedTouches && e.changedTouches[0];
+          if (!t) return;
+          moveTouchId = t.identifier;
+          applyMoveFromX(t.clientX);
+        }, { passive: false });
+
+        movePad.addEventListener('touchmove', (e) => {
+          if (moveTouchId === null) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === moveTouchId) {
+              e.preventDefault();
+              e.stopPropagation();
+              applyMoveFromX(t.clientX);
+              break;
+            }
+          }
+        }, { passive: false });
+
+        const onMoveEnd = (e) => {
+          if (moveTouchId === null) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === moveTouchId) {
+              e.preventDefault();
+              releaseMove();
+              break;
+            }
+          }
+        };
+        movePad.addEventListener('touchend', onMoveEnd, { passive: false });
+        movePad.addEventListener('touchcancel', onMoveEnd, { passive: false });
+      }
+
+      const bindHold = (id, keyCode) => {
         const el = document.getElementById(id);
         if (!el) return;
         const down = (e) => {
@@ -138,7 +239,6 @@
           if (!this.keys[keyCode]) this.justPressed[keyCode] = true;
           this.keys[keyCode] = true;
           el.classList.add('is-pressed');
-          if (onStartExtra) onStartExtra();
         };
         const up = (e) => {
           e.preventDefault();
@@ -170,86 +270,141 @@
         el.addEventListener('touchcancel', release, { passive: false });
       };
 
-      bindHold('tc-left', 'KeyA', () => {
-        const game = global.Game;
-        if (game && game.player) {
-          this.mouseScreenX = (game.player.x - game.cameraX) - 220;
-          this.mouseScreenY = (game.player.y - (game.player.crouching ? 62 : 98)) - (game.cameraY || 0);
-        }
-      });
-      bindHold('tc-right', 'KeyD', () => {
-        const game = global.Game;
-        if (game && game.player) {
-          this.mouseScreenX = (game.player.x - game.cameraX) + 220;
-          this.mouseScreenY = (game.player.y - (game.player.crouching ? 62 : 98)) - (game.cameraY || 0);
-        }
-      });
       bindHold('tc-sprint', 'ShiftLeft');
       bindTap('tc-crouch', 'KeyC');
       bindTap('tc-reload', 'KeyR');
       bindTap('tc-shove', 'KeyV');
       bindTap('tc-interact', 'KeyE');
 
+      // 2. AIM-STICK ON «ОГОНЬ» BUTTON:
+      //    - Hold & drag = live laser sight (head / chest / legs, left or right)
+      //    - Drag onto «✕ ОТМЕНА» pill = cancel shot without wasting a bullet!
+      //    - Release finger = fire 1 exact shot along the aimed laser!
+      //    - Accidental touches on the open game canvas NEVER shoot!
       const fireBtn = document.getElementById('tc-fire');
+      const fireKnob = document.getElementById('tc-fire-knob');
+      const cancelEl = document.getElementById('tc-cancel');
+      let fireTouchId = null;
+      let fireOriginX = 0;
+      let fireOriginY = 0;
+      let fireDragged = false;
+      let aimFacing = 1;
+
+      const setAimVisual = (active, cancelled, kx, ky) => {
+        this.touchAiming = active;
+        this.touchAimCancel = cancelled;
+        if (fireBtn) {
+          fireBtn.classList.toggle('is-aiming', active && !cancelled);
+          fireBtn.classList.toggle('is-cancel', active && cancelled);
+        }
+        if (fireKnob) {
+          fireKnob.style.transform = active ? ('translate(' + kx.toFixed(1) + 'px,' + ky.toFixed(1) + 'px)') : '';
+          fireKnob.textContent = active ? (cancelled ? '✕' : 'ЦЕЛЬ') : 'ОГОНЬ';
+        }
+        if (cancelEl) {
+          cancelEl.classList.toggle('is-visible', active);
+          cancelEl.classList.toggle('is-hot', active && cancelled);
+        }
+      };
+
+      const updateAimFromTouch = (clientX, clientY) => {
+        const dx = clientX - fireOriginX;
+        const dy = clientY - fireOriginY;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= 11) fireDragged = true;
+
+        // Check if thumb entered «✕ ОТМЕНА» cancel zone (generous +18px hit pad)
+        let inCancel = false;
+        if (cancelEl) {
+          const cr = cancelEl.getBoundingClientRect();
+          const pad = 18;
+          if (clientX >= cr.left - pad && clientX <= cr.right + pad &&
+              clientY >= cr.top - pad && clientY <= cr.bottom + pad) {
+            inCancel = true;
+          }
+        }
+
+        const maxR = 28;
+        const clampScale = dist > maxR ? (maxR / dist) : 1;
+        setAimVisual(true, inCancel, dx * clampScale, dy * clampScale);
+
+        if (inCancel) return;
+
+        const game = global.Game;
+        const p = game && game.player;
+        if (!game || !p) return;
+
+        if (!fireDragged) {
+          this._aimDragged = false;
+          this._aimAutoForTouch(p.facing);
+          aimFacing = p.facing || 1;
+          this._aimFacing = aimFacing;
+          return;
+        }
+
+        // Only flip facing horizontally if user deliberately pulls left/right (> 18px)
+        // so tiny vertical head/leg adjustments never accidentally spin the hero around!
+        if (dx < -18) aimFacing = -1;
+        else if (dx > 18) aimFacing = 1;
+
+        this._aimDragged = true;
+        this._aimFacing = aimFacing;
+        this._aimPitchDeg = Math.max(-42, Math.min(44, (-dy / 44) * 44));
+        this.syncTouchAim(game);
+      };
+
       if (fireBtn) {
         fireBtn.addEventListener('touchstart', (e) => {
           e.preventDefault();
           e.stopPropagation();
           this._enableTouchMode();
           if (global.AudioSys && global.AudioSys.unlock) global.AudioSys.unlock();
-          this._aimAutoForTouch();
-          this.mouseJustPressed = true;
-          this.mouseDown = true;
-          fireBtn.classList.add('is-pressed');
+          const t = e.changedTouches && e.changedTouches[0];
+          if (!t) return;
+          const game = global.Game;
+          fireTouchId = t.identifier;
+          fireOriginX = t.clientX;
+          fireOriginY = t.clientY;
+          fireDragged = false;
+          aimFacing = (game && game.player && game.player.facing) || 1;
+          setAimVisual(true, false, 0, 0);
+          this._aimAutoForTouch(aimFacing);
         }, { passive: false });
-        const stopFire = (e) => {
-          e.preventDefault();
-          this.mouseDown = false;
-          fireBtn.classList.remove('is-pressed');
+
+        fireBtn.addEventListener('touchmove', (e) => {
+          if (fireTouchId === null) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === fireTouchId) {
+              e.preventDefault();
+              e.stopPropagation();
+              updateAimFromTouch(t.clientX, t.clientY);
+              break;
+            }
+          }
+        }, { passive: false });
+
+        const finishFire = (e, forceCancel) => {
+          if (fireTouchId === null) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === fireTouchId) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!forceCancel) updateAimFromTouch(t.clientX, t.clientY);
+              const cancelled = forceCancel || this.touchAimCancel;
+              fireTouchId = null;
+              setAimVisual(false, false, 0, 0);
+              if (!cancelled) {
+                this.mouseJustPressed = true;
+              }
+              break;
+            }
+          }
         };
-        fireBtn.addEventListener('touchend', stopFire, { passive: false });
-        fireBtn.addEventListener('touchcancel', stopFire, { passive: false });
+        fireBtn.addEventListener('touchend', (e) => finishFire(e, false), { passive: false });
+        fireBtn.addEventListener('touchcancel', (e) => finishFire(e, true), { passive: false });
       }
-
-      // Direct tap-to-aim & shoot anywhere on the open game canvas
-      let aimTouchId = null;
-      window.addEventListener('touchstart', (e) => {
-        this._enableTouchMode();
-        if (e.target && e.target.closest && e.target.closest('.ui-panel, .modal-card, .title-overlay, button, #touch-controls')) return;
-        const t = e.changedTouches && e.changedTouches[0];
-        if (!t) return;
-        e.preventDefault();
-        if (global.AudioSys && global.AudioSys.unlock) global.AudioSys.unlock();
-        aimTouchId = t.identifier;
-        updateMouse(t.clientX, t.clientY);
-        this.mouseJustPressed = true;
-        this.mouseDown = true;
-      }, { passive: false });
-
-      window.addEventListener('touchmove', (e) => {
-        if (aimTouchId === null) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          if (t.identifier === aimTouchId) {
-            e.preventDefault();
-            updateMouse(t.clientX, t.clientY);
-            break;
-          }
-        }
-      }, { passive: false });
-
-      const endAimTouch = (e) => {
-        if (aimTouchId === null) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === aimTouchId) {
-            aimTouchId = null;
-            this.mouseDown = false;
-            break;
-          }
-        }
-      };
-      window.addEventListener('touchend', endAimTouch, { passive: true });
-      window.addEventListener('touchcancel', endAimTouch, { passive: true });
     },
 
     consume(code) {

@@ -672,6 +672,52 @@
       // Bullet tracers, blood droplets & ejecting brass shell casings
       if (global.VfxSys) global.VfxSys.renderOverlay(oc, camX, w);
 
+      // LIVE TACTICAL LASER SIGHT WHILE HOLDING MOBILE AIM-STICK («ОГОНЬ»)
+      const inp = global.InputSys;
+      if (inp && inp.touchAiming && !inp.touchAimCancel && p && game.running && !game.ended && !global.HudSys.isModalOpen() && !p.reloading) {
+        const muz = global.StageWebGL && global.StageWebGL.lastHeroMuzzle;
+        const sc = wd.getEntityScaleMult();
+        const muzOk = !!(muz && ((muz.worldX - p.x) * p.facing >= -6));
+        const ox = muzOk ? muz.worldX : (p.x + p.facing * 42 * sc);
+        const oy = muzOk ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
+        const ang = Math.atan2(p.aimWorldY - oy, p.aimWorldX - ox);
+        const ldx = Math.cos(ang);
+        const ldy = Math.sin(ang);
+        const wallHit = wd.raycastSolidBlocker(ox, oy, ldx, ldy, 880);
+        let endT = wallHit.t;
+        let endX = wallHit.x;
+        let endY = wallHit.y;
+        const zHit = global.ZombieSys ? global.ZombieSys.raycastHit(ox, oy, ldx, ldy, endT) : null;
+        if (zHit) { endT = zHit.t; endX = zHit.x; endY = zHit.y; }
+        const onHead = !!(zHit && zHit.zone === 'head');
+        const onBody = !!(zHit && !onHead);
+
+        oc.save();
+        // Outer soft laser bloom
+        oc.strokeStyle = onHead
+          ? 'rgba(239, 68, 68, 0.44)'
+          : (onBody ? 'rgba(251, 146, 60, 0.34)' : 'rgba(239, 68, 68, 0.22)');
+        oc.lineWidth = onHead ? 5.0 : 3.2;
+        oc.beginPath(); oc.moveTo(ox, oy); oc.lineTo(endX, endY); oc.stroke();
+
+        // Crisp inner beam core
+        oc.strokeStyle = onHead
+          ? 'rgba(255, 110, 110, 0.95)'
+          : (onBody ? 'rgba(253, 186, 116, 0.85)' : 'rgba(252, 165, 165, 0.62)');
+        oc.lineWidth = onHead ? 1.7 : 1.15;
+        oc.beginPath(); oc.moveTo(ox, oy); oc.lineTo(endX, endY); oc.stroke();
+
+        // Target lock indicator dot (+ crisp headshot ring when locked on skull!)
+        oc.fillStyle = onHead ? '#ff3b3b' : (onBody ? '#fb923c' : '#fca5a5');
+        oc.beginPath(); oc.arc(endX, endY, onHead ? 4.2 : 2.6, 0, Math.PI * 2); oc.fill();
+        if (onHead) {
+          oc.strokeStyle = 'rgba(255, 72, 72, 0.92)';
+          oc.lineWidth = 1.8;
+          oc.beginPath(); oc.arc(endX, endY, 10.5 + Math.sin(t * 16) * 1.4, 0, Math.PI * 2); oc.stroke();
+        }
+        oc.restore();
+      }
+
       // Subtle low foreground mist wisps passing ankles
       for (let i = 0; i < this.fogWisps.length; i++) {
         const f = this.fogWisps[i];
