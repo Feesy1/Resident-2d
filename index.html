@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>911: Последняя смена — Шоссе 41</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3E9%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s4" />
+  <link rel="stylesheet" href="./css/style.css?v=s6" />
 </head>
 <body>
   <div id="game-root">
@@ -62,6 +62,30 @@
           <span class="qs-key">[TAB]</span>
           <span class="qs-val">РЮКЗАК</span>
         </button>
+      </div>
+
+      <!-- Mobile Touch Controls (auto-shown ONLY on touch devices) -->
+      <div id="touch-controls" aria-hidden="true">
+        <div class="tc-left">
+          <div class="tc-row-mini">
+            <button id="tc-crouch" class="tc-btn tc-mini" type="button">ПРИСЕД</button>
+            <button id="tc-sprint" class="tc-btn tc-mini" type="button">БЕГ</button>
+          </div>
+          <div class="tc-row-move">
+            <button id="tc-left" class="tc-btn tc-move" type="button">◀</button>
+            <button id="tc-right" class="tc-btn tc-move" type="button">▶</button>
+          </div>
+        </div>
+        <div class="tc-right">
+          <div class="tc-row-mini">
+            <button id="tc-reload" class="tc-btn tc-mini" type="button">ПЕРЕЗ.</button>
+            <button id="tc-shove" class="tc-btn tc-mini" type="button">ТОЛЧОК</button>
+          </div>
+          <div class="tc-row-act">
+            <button id="tc-interact" class="tc-btn tc-act" type="button">ОСМОТР</button>
+            <button id="tc-fire" class="tc-btn tc-fire" type="button">ОГОНЬ</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -125,7 +149,7 @@
 
   <script src="./js/vendor/three.min.js?v=s4"></script>
   <script src="./js/render/weapons_art.js?v=s4"></script>
-  <script src="./js/core/input.js?v=s4"></script>
+  <script src="./js/core/input.js?v=s6"></script>
   <script src="./js/core/audio.js?v=s4"></script>
   <script src="./js/world/world_data.js?v=s4"></script>
   <script src="./js/systems/vfx.js?v=s4"></script>
@@ -134,7 +158,7 @@
   <script src="./js/render/webgl_stage.js?v=s5"></script>
   <script src="./js/render/dqs_rig.js?v=s5"></script>
   <script src="./js/render/world_render.js?v=s5"></script>
-  <script src="./js/ui/hud.js?v=s4"></script>
-  <script src="./js/main.js?v=s4"></script>
+  <script src="./js/ui/hud.js?v=s6"></script>
+  <script src="./js/main.js?v=s6"></script>
 </body>
 </html>

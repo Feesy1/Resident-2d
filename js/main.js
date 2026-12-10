@@ -67,8 +67,8 @@
     },
 
     _resize() {
-      const rw = Math.max(640, window.innerWidth || 1280);
-      const rh = Math.max(360, window.innerHeight || 720);
+      const rw = Math.max(320, window.innerWidth || 1280);
+      const rh = Math.max(320, window.innerHeight || 720);
       this.viewH = 720;
       this.viewW = Math.round(720 * (rw / rh));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);

@@ -255,6 +255,21 @@
       const qMedV = document.getElementById('qs-medkit-val');
       if (qMed) qMed.classList.toggle('is-empty', p.medkits <= 0);
       if (qMedV) qMedV.textContent = '×' + p.medkits;
+
+      // Sync mobile touch button states (no-op on desktop)
+      const tcCrouch = document.getElementById('tc-crouch');
+      if (tcCrouch) tcCrouch.classList.toggle('is-active', !!p.crouching);
+      const tcInt = document.getElementById('tc-interact');
+      if (tcInt) {
+        const it = game.activeInteract;
+        tcInt.classList.toggle('is-ready', !!it);
+        tcInt.textContent = it ? (it.shortLabel || 'ОСМОТР').toUpperCase() : 'ОСМОТР';
+      }
+      const tcRel = document.getElementById('tc-reload');
+      if (tcRel) {
+        const needRel = !p.reloading && (p.mag.pistol || 0) < (p.magCap.pistol || 8) && (p.reserve.pistol || 0) > 0;
+        tcRel.classList.toggle('is-active', needRel);
+      }
     },
 
     // Razor-clean minimal aiming crosshair (ZERO yellow reload circle!)
