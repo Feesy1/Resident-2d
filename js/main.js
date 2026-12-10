@@ -62,7 +62,14 @@
       if (window.visualViewport && window.visualViewport.addEventListener) {
         window.visualViewport.addEventListener('resize', scheduleResize);
       }
-      document.addEventListener('fullscreenchange', scheduleResize);
+      document.addEventListener('fullscreenchange', () => {
+        scheduleResize();
+        if (global.HudSys && global.HudSys.syncFullscreenBtn) global.HudSys.syncFullscreenBtn();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        scheduleResize();
+        if (global.HudSys && global.HudSys.syncFullscreenBtn) global.HudSys.syncFullscreenBtn();
+      });
 
       const progEl = document.getElementById('load-progress');
       const startBtn = document.getElementById('btn-start-game');
@@ -97,7 +104,9 @@
 
     requestLandscapeFullscreen() {
       const el = document.documentElement;
+      const isTouch = !!(global.InputSys && global.InputSys.isTouch);
       const lockOri = () => {
+        if (!isTouch) return;
         try {
           if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
             window.screen.orientation.lock('landscape').catch(() => {});
@@ -227,32 +236,33 @@
     tryInteract() {
       const it = this.activeInteract;
       const p = this.player;
+      const wd = global.WorldData;
       if (!it || !p || p.actionTask) return false;
+      const targetX = wd.getInteractableX(it);
 
       // Locked Quarantine Checkpoint Gate — cannot sprint past without Quarantine Pass from Red Sedan!
       if (it.kind === 'checkpoint_end') {
         if (!p.evidence.includes('sedan_pass')) {
           if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
-          global.HudSys.showWhisper('Калитка кордона на электронном замке! Нужен пропуск карантина — ищи в багажнике красного седана.', 4.8);
+          global.HudSys.showWhisper('Калитка кордона на электронном замке — нужен пропуск карантина из красного седана.', 4.6);
           return true;
         }
         p.reloading = false;
-        p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА...', t: 0, dur: 1.4, targetIt: it };
+        p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА', t: 0, dur: 1.35, targetIt: it, targetX: targetX, pose: 'stand_work' };
         if (global.AudioSys) global.AudioSys.playTrunkWork();
         return true;
       }
 
-      // Actions with real-time survival cost (1.1-1.8s — zombies keep closing in!)
+      // Actions with physical animation + real-time survival tension (zombies keep closing in!)
       const TIMED = {
-        cruiser_trunk: { dur: 1.5, label: 'ОБЫСК БАГАЖНИКА...' },
-        partner_gear:  { dur: 1.1, label: 'ОСМОТР СНАРЯЖЕНИЯ...' },
-        sedan_hood:    { dur: 1.8, label: 'СБРОС КЛЕММЫ АКБ...' },
-        sedan_trunk:   { dur: 1.6, label: 'ВЗЛОМ БАГАЖНИКА...' }
+        cruiser_trunk: { dur: 1.45, label: 'ОТКРЫТИЕ БАГАЖНИКА', pose: 'stand_work' },
+        partner_gear:  { dur: 1.15, label: 'ОСМОТР СУМКИ',        pose: 'kneel_inspect' },
+        sedan_trunk:   { dur: 1.55, label: 'ВСКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' }
       };
       const spec = TIMED[it.kind];
       if (spec && !it.used) {
         p.reloading = false;
-        p.actionTask = { kind: it.kind, label: spec.label, t: 0, dur: spec.dur, targetIt: it };
+        p.actionTask = { kind: it.kind, label: spec.label, t: 0, dur: spec.dur, targetIt: it, targetX: targetX, pose: spec.pose };
         if (global.AudioSys) global.AudioSys.playTrunkWork();
         return true;
       }
@@ -263,22 +273,12 @@
       const p = this.player;
       const wd = global.WorldData;
       if (!it || !p) return false;
-      const ix = wd.getInteractableX(it);
       p.doorReach = 0.75;
-
-      if (it.kind === 'cruiser_radio') {
-        wd.cruiserRadioHeard = true;
-        wd.knowsOrlov = true;
-        if (global.AudioSys) global.AudioSys.playRadioStatic();
-        global.HudSys.showWhisper('РАЦИЯ 911: «…Орлов пошёл проверить красный седан три минуты назад… в лесу за сеткой кто-то есть… [помехи]»', 6.0);
-        return true;
-      }
 
       if (it.kind === 'cruiser_trunk' && !it.used) {
         it.used = true;
         wd.cruiserTrunkOpen = true;
         wd.knowsOrlov = true;
-        // Strict ammo scarcity: 5 starting rounds vs 7+ enemies! Partner already took the spare ammo box.
         p.medkits += 1;
         if (!p.evidence.includes('dispatch_clipboard')) p.evidence.push('dispatch_clipboard');
         if (global.AudioSys) global.AudioSys.playDoor(false);
@@ -296,52 +296,19 @@
           wd.horrorBeatTriggered = true;
           wd.lamp2BlackoutTimer = 2.6;
         }
-        global.HudSys.showWhisper('Фуражка и разбитая рация Орлова… на кассете осталась запись. Тихо — впереди кто-то идёт!', 5.4);
+        global.HudSys.showWhisper('Сумка и разбитая рация Орлова… на плёнке запись о красном седане. Тихо — впереди шаги!', 5.2);
         return true;
       }
 
-      if (it.kind === 'sedan_hood' && !it.used) {
+      if (it.kind === 'sedan_trunk' && !it.used) {
         it.used = true;
-        wd.sedanBatteryCut = true;
-        if (global.AudioSys) global.AudioSys.playBatterySpark();
-        if (global.VfxSys) global.VfxSys.spawnSparks(ix, wd.groundY - 96, 0, 14, '#7dd3fc');
-        global.HudSys.showWhisper('Клемма АКБ сброшена — сигнализация седана обесточена. Багажник можно вскрыть тихо.', 4.8);
-        return true;
-      }
-
-      if (it.kind === 'sedan_trunk') {
-        if (!it.used) {
-          it.used = true;
-          wd.sedanTrunkOpen = true;
-          // Scarce risky loot: ONLY +2 rounds (still fewer bullets than enemies + Brutes!)
-          p.reserve.pistol += 2;
-          p.medkits += 1;
-          if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
-          if (!wd.sedanBatteryCut) {
-            wd.sedanAlarmTimer = 6.5;
-            wd.sedanAlarmTriggeredEver = true;
-            if (global.AudioSys) global.AudioSys.playCarAlarmPulse();
-            global.ZombieSys.alertBySound(ix, 750, true);
-            global.ZombieSys.spawnBreachAmbush();
-            this.addShake(4.0, 0.16);
-            global.HudSys.showWhisper('СРАБОТАЛА СИГНАЛИЗАЦИЯ! Нашёл всего +2 патрона и аптечку — беги!', 5.2);
-          } else {
-            if (global.AudioSys) global.AudioSys.playDoor(false);
-            global.HudSys.showWhisper('Багажник открыт тихо: +2 патр. 9мм, аптечка и пропуск карантина.', 4.8);
-          }
-          return true;
-        }
-        return false;
-      }
-
-      if (it.kind === 'breach_flare' && !it.used) {
-        it.used = true;
-        wd.breachInspected = true;
-        if (global.AudioSys) global.AudioSys.playPickup();
-        const msg = wd.knowsOrlov
-          ? 'Отбойник выгнут наружу… шашку бросил Орлов, когда отступал к «АЗС 24».'
-          : 'Отбойник выгнут наружу… свежая полицейская шашка — кто-то отступал к «АЗС 24».';
-        global.HudSys.showWhisper(msg, 5.0);
+        wd.sedanTrunkOpen = true;
+        // Scarce survival loot: +2 rounds, medkit, and the Quarantine Pass for «АЗС 24» gate (NO surprise car alarm!)
+        p.reserve.pistol += 2;
+        p.medkits += 1;
+        if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
+        if (global.AudioSys) global.AudioSys.playDoor(false);
+        global.HudSys.showWhisper('В багажнике седана: +2 патр. 9мм, аптечка и пропуск карантина от ворот «АЗС 24».', 5.0);
         return true;
       }
 
@@ -418,10 +385,6 @@
 
       if (wd.lamp2BlackoutTimer > 0) {
         wd.lamp2BlackoutTimer = Math.max(0, wd.lamp2BlackoutTimer - dt);
-      }
-      if (wd.sedanAlarmTimer > 0) {
-        wd.sedanAlarmTimer = Math.max(0, wd.sedanAlarmTimer - dt);
-        if (global.AudioSys) global.AudioSys.playCarAlarmPulse();
       }
 
       global.WorldRender.updateWeather(dt, this);

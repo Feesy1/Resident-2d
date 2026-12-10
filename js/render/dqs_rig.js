@@ -22,10 +22,11 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s7';
+  const VER = '?v=s14';
 
   const HERO_BASE = './assets/dqs/police/';
   const WALKER_BASE = './assets/dqs/walker/';
+  const COP_WALKER_BASE = './assets/dqs/walker_cop/';
 
   const WALKER_CORE_HEADS = ['neutral', 'aggro', 'pain', 'dead'];
   const WALKER_LAZY_HEADS = [
@@ -525,14 +526,15 @@
     ready: false,
     heroAsset: null,
     walkerAsset: null,
-    _pools: { hero: [], walker: [] },
-    _used: { hero: 0, walker: 0 },
+    copWalkerAsset: null,
+    _pools: { hero: [], walker: [], walker_cop: [] },
+    _used: { hero: 0, walker: 0, walker_cop: 0 },
     _heroState: null,
 
     preloadAll(onProgress) {
       if (this.ready) { if (onProgress) onProgress(1); return Promise.resolve(); }
       if (this._loadPromise) return this._loadPromise;
-      const totalSteps = 45;
+      const totalSteps = 56;
       let doneSteps = 0;
       const tick = function () {
         doneSteps++;
@@ -614,20 +616,40 @@
         });
       });
 
+      const loadCopWalker = (baseWalker) => fetchJson(COP_WALKER_BASE + 'rig_cop.json').then((copRig) => {
+        tick();
+        const layerTemplates = {};
+        const layerTextures = {};
+        const names = Object.keys(copRig.layers);
+        const lProms = names.map((ln) => {
+          layerTemplates[ln] = buildStaticLayerTemplate(copRig.layers[ln]);
+          return loadDqsTexture(COP_WALKER_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
+        });
+        const headTextures = {};
+        const copHeads = ['neutral', 'aggro', 'dead'];
+        const hProms = copHeads.map((expr) =>
+          loadDqsTexture(COP_WALKER_BASE + 'layers/heads/head_' + expr + '.webp').then((tex) => { headTextures[expr] = tex; tick(); })
+        );
+        return Promise.all([Promise.all(lProms), Promise.all(hProms)]).then(() => ({
+          id: 'walker_cop', isZombie: true, isCopZombie: true, nativeFacing: -1,
+          footPivot: baseWalker.footPivot, pixelHeight: baseWalker.pixelHeight, targetPx: baseWalker.targetPx,
+          bones: baseWalker.bones, renderOrder: copRig.render_order,
+          layerTemplates: layerTemplates, layerTextures: layerTextures, headTextures: headTextures,
+          animations: baseWalker.animations
+        }));
+      });
+
       this._loadPromise = Promise.all([
         loadHero(),
-        loadWalker(),
-        loadSimpleTex('./assets/slice/brute_helmet.webp'),
-        loadSimpleTex('./assets/slice/brute_vest.webp')
-      ]).then(([hero, walker, helmTex, vestTex]) => {
+        loadWalker()
+      ]).then(([hero, walker]) => loadCopWalker(walker).then((copWalker) => {
         this.heroAsset = hero;
         this.walkerAsset = walker;
-        this.bruteHelmTex = helmTex;
-        this.bruteVestTex = vestTex;
+        this.copWalkerAsset = copWalker;
         this.knifeTex = buildTacticalKnifeTex();
         this.ready = true;
         if (onProgress) onProgress(1);
-      });
+      }));
       return this._loadPromise;
     },
 
@@ -656,8 +678,6 @@
       let weapMesh = null;
       let supMesh = null;
       let knifeMesh = null;
-      let bruteVestMesh = null;
-      let bruteHelmMesh = null;
       if (!_sharedPlaneGeo) _sharedPlaneGeo = new T.PlaneGeometry(1, 1);
       if (!asset.isZombie) {
         weapMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
@@ -671,29 +691,20 @@
         knifeMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.knifeTex || null));
         knifeMesh.frustumCulled = false; knifeMesh.visible = false;
         root.add(knifeMesh);
-      } else {
-        bruteVestMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.bruteVestTex || null));
-        bruteVestMesh.frustumCulled = false; bruteVestMesh.visible = false;
-        root.add(bruteVestMesh);
-
-        bruteHelmMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.bruteHelmTex || null));
-        bruteHelmMesh.frustumCulled = false; bruteHelmMesh.visible = false;
-        root.add(bruteHelmMesh);
       }
 
       const sp = global.StageWebGL;
       if (sp && sp.scene) sp.scene.add(root);
       return {
         asset: asset, root: root, layers: layers,
-        weapMesh: weapMesh, supMesh: supMesh, knifeMesh: knifeMesh,
-        bruteVestMesh: bruteVestMesh, bruteHelmMesh: bruteHelmMesh
+        weapMesh: weapMesh, supMesh: supMesh, knifeMesh: knifeMesh
       };
     },
 
     _acquire(kind) {
       const sp = global.StageWebGL;
       if (!sp || !sp._activeFrame || !sp.scene) return null;
-      const asset = kind === 'hero' ? this.heroAsset : this.walkerAsset;
+      const asset = kind === 'hero' ? this.heroAsset : (kind === 'walker_cop' ? this.copWalkerAsset : this.walkerAsset);
       if (!asset) return null;
       const pool = this._pools[kind];
       const idx = this._used[kind]++;
@@ -710,7 +721,7 @@
     },
 
     beginFrame() {
-      ['hero', 'walker'].forEach((kind) => {
+      ['hero', 'walker', 'walker_cop'].forEach((kind) => {
         const pool = this._pools[kind];
         for (let i = 0; i < pool.length; i++) pool[i].root.visible = false;
         this._used[kind] = 0;
@@ -933,9 +944,10 @@
       }
 
       // TRUE SMOOTH MOUSE FREE-AIM PITCH (chest + head + arms track exact mouse cursor!)
-      const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0)
+      const activePose = p.actionPose || null;
+      const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0 && !activePose)
         ? Math.max(-46, Math.min(48, p.aimPitchDeg || 0))
-        : 0;
+        : (activePose === 'kneel_inspect' ? -32 : (activePose === 'stand_work' ? -18 : 0));
       st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 18);
       if (Math.abs(st.smoothPitch) > 0.15) {
         const pd = st.smoothPitch;
@@ -947,8 +959,8 @@
         _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + pd * 0.28;
       }
 
-      // Grounded Tactical Crouch
-      const wantCrouch = p.crouching ? 1 : 0;
+      // Grounded Tactical Crouch (also smoothly kneels during low-ground inspections & bandaging!)
+      const wantCrouch = (p.crouching || activePose === 'kneel_inspect') ? 1 : 0;
       st.crouchBlend += (wantCrouch - st.crouchBlend) * Math.min(1, dt * 13);
       if (st.crouchBlend > 0.01) {
         const cb = st.crouchBlend;
@@ -962,12 +974,25 @@
         _tgtOffA.pelvis = [prevPelv[0], prevPelv[1] + 136 * cb];
       }
 
-      // Door reach gesture
-      if ((p.doorReach || 0) > 0.01) {
+      // Physical inspection / trunk-working hand animation (replaces stiff mannequin!)
+      if (activePose) {
+        const workWig = Math.sin(time * 9.5);
+        if (activePose === 'kneel_inspect') {
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 18 + workWig * 2.5;
+          _tgtAngA.head = (_tgtAngA.head || 0) + 16;
+          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) - 36 + workWig * 12;
+          _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) - 24 - workWig * 10;
+        } else {
+          _tgtAngA.chest = (_tgtAngA.chest || 0) + 11 + workWig * 2.0;
+          _tgtAngA.head = (_tgtAngA.head || 0) + 6;
+          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 34 + workWig * 10;
+          _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + 18 - workWig * 8;
+        }
+      } else if ((p.doorReach || 0) > 0.01) {
         const da = Math.min(1, p.doorReach);
         _tgtAngA.chest = (_tgtAngA.chest || 0) + 10 * da;
-        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 48 * da;
-        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 24 * da;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 34 * da;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 16 * da;
       }
 
       // Hurt flinch
@@ -1179,15 +1204,16 @@
     },
 
     // ========================================================================
-    // 2. ZOMBIE WALKER (INTACT walker_v6 + LIVE FK HEAD/TORSO/LEG HITBOXES!)
+    // 2. ZOMBIE WALKER & FULL ZOMBIE POLICE OFFICER (walker_v6 + walker_cop!)
     // ========================================================================
     queueZombie(z, opts) {
       const sp = global.StageWebGL;
       if (!sp || !sp._activeFrame || !this.ready || !this.walkerAsset || !z) return false;
-      const rec = this._acquire('walker');
+      const useCop = (z.arch === 'brute' && !!this.copWalkerAsset);
+      const rec = this._acquire(useCop ? 'walker_cop' : 'walker');
       if (!rec) return false;
 
-      const asset = this.walkerAsset;
+      const asset = rec.asset;
       const time = opts.time || 0;
       const moving = !!z._isMoving;
       const speedMult = z.crippleTimer > 0 ? 0.52 : 1.0;
@@ -1250,22 +1276,21 @@
 
       let faceName = st.faceName || 'neutral';
       if (st.state === 'dead') {
-        // True 4-stage articulated skeletal collapse onto wet asphalt (zero cardboard spin,
-        // eyes close ONLY after body hits the road, zero neck/head tearing!).
+        // Mathematically grounded 4-stage articulated skeletal collapse onto wet asphalt:
+        // Knees buckle -> heavy slam flat -> ALL limbs (head, torso, arms, boots) rest flush on y=1110..1165
+        // (ZERO legs sticking into the air, ZERO floating heels, ZERO cartoon X eyes!).
         const dtDead = Math.max(0, z.deadT || 0);
         const fallBack = ((z.deadDir || 1) * (z.facing || -1)) <= 0;
         const keys = fallBack ? [
-          { t: 0.00, p: [8, 22],   a: { pelvis: -6,  spine_lower: -8,  chest: -10, neck: -4, head: -14, upper_arm_R: -34, forearm_R: -18, upper_arm_L: -26, forearm_L: -14, thigh_R: -12, shin_R: 22, thigh_L: -8,  shin_L: 20 } },
-          { t: 0.18, p: [34, 148], a: { pelvis: -26, spine_lower: -10, chest: -8,  neck: -4, head: -10, upper_arm_R: -58, forearm_R: -24, upper_arm_L: -42, forearm_L: -20, thigh_R: -44, shin_R: 72, thigh_L: -32, shin_L: 64 } },
-          { t: 0.48, p: [80, 314], a: { pelvis: -78, spine_lower: 6,   chest: 8,   neck: 5,  head: 10,  upper_arm_R: -76, forearm_R: -22, upper_arm_L: 16,  forearm_L: -32, thigh_R: 12,  shin_R: 28, thigh_L: -6,  shin_L: 38 } },
-          { t: 0.72, p: [92, 336], a: { pelvis: -84, spine_lower: 8,   chest: 10,  neck: 7,  head: 14,  upper_arm_R: -82, forearm_R: -18, upper_arm_L: 22,  forearm_L: -28, thigh_R: 16,  shin_R: 20, thigh_L: -4,  shin_L: 32 } },
-          { t: 0.94, p: [94, 338], a: { pelvis: -82, spine_lower: 7,   chest: 9,   neck: 6,  head: 12,  upper_arm_R: -80, forearm_R: -20, upper_arm_L: 20,  forearm_L: -30, thigh_R: 15,  shin_R: 22, thigh_L: -5,  shin_L: 34 } }
+          { t: 0.00, p: [10, 18],  a: { pelvis: -8,  spine_lower: -8, chest: -10, neck: -4, head: -14, upper_arm_R: -18, forearm_R: -10, upper_arm_L: -14, forearm_L: -8,  thigh_R: -14, shin_R: 26, foot_R: 0,   thigh_L: -10, shin_L: 24, foot_L: 0 } },
+          { t: 0.20, p: [42, 168], a: { pelvis: -34, spine_lower: -6, chest: -6,  neck: -4, head: -16, upper_arm_R: 12,  forearm_R: 8,   upper_arm_L: -24, forearm_L: -10, thigh_R: -18, shin_R: 54, foot_R: 6,   thigh_L: -28, shin_L: 52, foot_L: -4 } },
+          { t: 0.48, p: [90, 336], a: { pelvis: -82, spine_lower: -2, chest: -2,  neck: -2, head: -16, upper_arm_R: 52,  forearm_R: 18,  upper_arm_L: -48, forearm_L: -12, thigh_R: 22,  shin_R: -14, foot_R: 10, thigh_L: -16, shin_L: 12, foot_L: -6 } },
+          { t: 0.72, p: [96, 344], a: { pelvis: -86, spine_lower: -2, chest: -2,  neck: -2, head: -16, upper_arm_R: 58,  forearm_R: 22,  upper_arm_L: -52, forearm_L: -14, thigh_R: 26,  shin_R: -16, foot_R: 10, thigh_L: -18, shin_L: 12, foot_L: -6 } }
         ] : [
-          { t: 0.00, p: [-8, 28],  a: { pelvis: 8,   spine_lower: 12,  chest: 14,  neck: 5,  head: -8,  upper_arm_R: 22,  forearm_R: -26, upper_arm_L: 18,  forearm_L: -22, thigh_R: -16, shin_R: 32, thigh_L: -10, shin_L: 28 } },
-          { t: 0.20, p: [-32, 162],a: { pelvis: 34,  spine_lower: 12,  chest: 10,  neck: 5,  head: -6,  upper_arm_R: 48,  forearm_R: -18, upper_arm_L: 38,  forearm_L: -14, thigh_R: -48, shin_R: 82, thigh_L: -36, shin_L: 74 } },
-          { t: 0.50, p: [-76, 320],a: { pelvis: 78,  spine_lower: -6,  chest: -8,  neck: -4, head: -12, upper_arm_R: 62,  forearm_R: -26, upper_arm_L: 32,  forearm_L: -24, thigh_R: -14, shin_R: 38, thigh_L: 8,   shin_L: 26 } },
-          { t: 0.74, p: [-86, 338],a: { pelvis: 84,  spine_lower: -8,  chest: -10, neck: -5, head: -15, upper_arm_R: 68,  forearm_R: -22, upper_arm_L: 36,  forearm_L: -20, thigh_R: -10, shin_R: 30, thigh_L: 12,  shin_L: 22 } },
-          { t: 0.95, p: [-88, 340],a: { pelvis: 82,  spine_lower: -7,  chest: -9,  neck: -4, head: -13, upper_arm_R: 66,  forearm_R: -24, upper_arm_L: 34,  forearm_L: -22, thigh_R: -11, shin_R: 32, thigh_L: 11,  shin_L: 24 } }
+          { t: 0.00, p: [-10, 22], a: { pelvis: 10,  spine_lower: 10, chest: 12,  neck: 4,  head: -8,  upper_arm_R: 18,  forearm_R: -12, upper_arm_L: -14, forearm_L: 8,   thigh_R: -16, shin_R: 30, foot_R: 0,   thigh_L: -12, shin_L: 26, foot_L: 0 } },
+          { t: 0.20, p: [-40, 174],a: { pelvis: 38,  spine_lower: 6,  chest: 6,   neck: 2,  head: -10, upper_arm_R: 42,  forearm_R: -10, upper_arm_L: -32, forearm_L: 10,  thigh_R: -10, shin_R: 42, foot_R: 6,   thigh_L: -24, shin_L: 48, foot_L: 6 } },
+          { t: 0.48, p: [-86, 336],a: { pelvis: 82,  spine_lower: -2, chest: -2,  neck: -2, head: -12, upper_arm_R: 60,  forearm_R: -8,  upper_arm_L: -46, forearm_L: 12,  thigh_R: 24,  shin_R: -14, foot_R: 12, thigh_L: -16, shin_L: 12, foot_L: 10 } },
+          { t: 0.72, p: [-92, 344],a: { pelvis: 86,  spine_lower: -2, chest: -2,  neck: -2, head: -12, upper_arm_R: 64,  forearm_R: -8,  upper_arm_L: -48, forearm_L: 12,  thigh_R: 26,  shin_R: -16, foot_R: 12, thigh_L: -18, shin_L: 12, foot_L: 10 } }
         ];
         let kA = keys[0], kB = keys[keys.length - 1];
         for (let ki = 0; ki < keys.length - 1; ki++) {
@@ -1284,7 +1309,7 @@
           kA.p[0] * (1 - sm) + kB.p[0] * sm,
           kA.p[1] * (1 - sm) + kB.p[1] * sm
         ];
-        faceName = dtDead < 0.30 ? 'pain' : (dtDead < 0.56 ? 'blink' : 'dead');
+        faceName = dtDead < 0.22 ? 'pain' : 'dead';
       } else if (st.state === 'dormant') {
         // Anatomically clean low-crouch shadow stalker / feeder pose (zero neck distortion!)
         sampleClipInto(asset, 'idle', 0.25, _tgtAngA, _tgtOffA);
@@ -1440,8 +1465,6 @@
       }
 
       for (const k in rec.layers) rec.layers[k].mesh.visible = false;
-      if (rec.bruteVestMesh) rec.bruteVestMesh.visible = false;
-      if (rec.bruteHelmMesh) rec.bruteHelmMesh.visible = false;
 
       const L = opts.light || { r: 1, g: 1, b: 1 };
       const tint = z.tint || null;
@@ -1459,8 +1482,14 @@
         lm.geo.attributes.position.needsUpdate = true;
 
         let activeTex = asset.layerTextures[ln];
-        if (ln === 'head' && asset.headTextures && asset.headTextures[faceName]) {
-          activeTex = asset.headTextures[faceName];
+        if (ln === 'head' && asset.headTextures) {
+          if (asset.isCopZombie) {
+            const copKey = faceName === 'dead' ? 'dead'
+              : ((faceName === 'neutral' || faceName === 'blink' || faceName === 'tense') ? 'neutral' : 'aggro');
+            activeTex = asset.headTextures[copKey] || activeTex;
+          } else if (asset.headTextures[faceName]) {
+            activeTex = asset.headTextures[faceName];
+          }
         }
         let tr = 1, tg = 1, tb = 1;
         if (tint) {
@@ -1497,50 +1526,6 @@
         }
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = fadeAlpha > 0.01;
-      }
-
-      // DISTINCT ARMORED RIOT BRUTE EQUIPMENT — Cracked SWAT Helmet (translucent shattered visor)
-      // + Heavy Tactical Armor Vest anchored 1:1 to live FK head/chest bones in the SAME GPU lighting!
-      if (z.arch === 'brute' && fadeAlpha > 0.01) {
-        const dMix = z.dead ? Math.min(1, (z.deadT || 0) / 0.65) : 0;
-        const gr = 1.0 * (1 - dMix * 0.42);
-        const gg = 1.0 * (1 - dMix * 0.36);
-        const gb = 1.0 * (1 - dMix * 0.24);
-        const toLoc = (rx, ry) => [(rx - footX) * scalePx * flipSign, (footY - ry) * scalePx];
-
-        if (rec.bruteVestMesh && this.bruteVestTex && fk.chest) {
-          const cx = (fk.chest.worldHead[0] + fk.chest.worldTail[0]) * 0.5;
-          const cy = (fk.chest.worldHead[1] + fk.chest.worldTail[1]) * 0.5 + 10;
-          const loc = toLoc(cx, cy);
-          rec.bruteVestMesh.position.set(loc[0], loc[1], 0);
-          rec.bruteVestMesh.rotation.z = fk.chest.rad * flipSign;
-          rec.bruteVestMesh.scale.set(48 * scaleMult * flipSign, 60 * scaleMult, 1);
-          if (rec.bruteVestMesh.material.uniforms) {
-            rec.bruteVestMesh.material.uniforms.uMap.value = this.bruteVestTex;
-            rec.bruteVestMesh.material.uniforms.uTint.value.set(gr, gg, gb);
-            rec.bruteVestMesh.material.uniforms.uOpacity.value = fadeAlpha;
-            rec.bruteVestMesh.material.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
-          }
-          rec.bruteVestMesh.renderOrder = baseOrd + 7.5;
-          rec.bruteVestMesh.visible = true;
-        }
-
-        if (rec.bruteHelmMesh && this.bruteHelmTex && fk.head) {
-          const hx = (fk.head.worldHead[0] * 0.45 + fk.head.worldTail[0] * 0.55);
-          const hy = (fk.head.worldHead[1] * 0.45 + fk.head.worldTail[1] * 0.55) - 6;
-          const loc = toLoc(hx, hy);
-          rec.bruteHelmMesh.position.set(loc[0] + 1 * scaleMult * flipSign, loc[1], 0);
-          rec.bruteHelmMesh.rotation.z = fk.head.rad * flipSign;
-          rec.bruteHelmMesh.scale.set(58 * scaleMult * flipSign, 60 * scaleMult, 1);
-          if (rec.bruteHelmMesh.material.uniforms) {
-            rec.bruteHelmMesh.material.uniforms.uMap.value = this.bruteHelmTex;
-            rec.bruteHelmMesh.material.uniforms.uTint.value.set(gr, gg, gb);
-            rec.bruteHelmMesh.material.uniforms.uOpacity.value = fadeAlpha;
-            rec.bruteHelmMesh.material.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
-          }
-          rec.bruteHelmMesh.renderOrder = baseOrd + order.length + 2;
-          rec.bruteHelmMesh.visible = true;
-        }
       }
       return true;
     }

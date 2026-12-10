@@ -98,15 +98,12 @@
       this.breachInspected = false;
       this.gateUnlocked = false;
 
-      // Compact diegetic hotspot prompts anchored right on the actual physical part!
+      // 4 crisp, grounded, meaningful interactions — ZERO awkward window prompts or surprise alarms!
       this.interactables = [
-        { id: 'cruiser_trunk',  zone: 0, u: 0.102, radius: 72, used: false, kind: 'cruiser_trunk',  label: 'Багажник',   pyOff: -96 },
-        { id: 'cruiser_radio',  zone: 0, u: 0.210, radius: 70, used: false, reusable: true, kind: 'cruiser_radio', label: 'Рация', pyOff: -124 },
-        { id: 'partner_gear',   zone: 0, u: 0.815, radius: 74, used: false, kind: 'partner_gear',   label: 'Снаряжение', pyOff: -54 },
-        { id: 'sedan_trunk',    zone: 1, u: 0.185, radius: 66, used: false, reusable: true, kind: 'sedan_trunk', label: 'Багажник', pyOff: -90 },
-        { id: 'sedan_hood',     zone: 1, u: 0.305, radius: 66, used: false, kind: 'sedan_hood',     label: 'Клемма АКБ', pyOff: -96 },
-        { id: 'breach_flare',   zone: 1, u: 0.505, radius: 78, used: false, kind: 'breach_flare',   label: 'Шашка',      pyOff: -42 },
-        { id: 'checkpoint_end', zone: 1, u: 0.875, radius: 98, used: false, reusable: true, kind: 'checkpoint_end', label: 'Замок «АЗС 24»', pyOff: -116 }
+        { id: 'cruiser_trunk',  zone: 0, u: 0.095, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',       shortLabel: 'БАГАЖНИК', pyOff: -86,  pose: 'stand_work' },
+        { id: 'partner_gear',   zone: 0, u: 0.858, radius: 76, used: false, kind: 'partner_gear',   label: 'Сумка и рация Орлова',   shortLabel: 'СУМКА',    pyOff: -56,  pose: 'kneel_inspect' },
+        { id: 'sedan_trunk',    zone: 1, u: 0.180, radius: 74, used: false, kind: 'sedan_trunk',    label: 'Обыскать багажник',      shortLabel: 'БАГАЖНИК', pyOff: -84,  pose: 'stand_work' },
+        { id: 'checkpoint_end', zone: 1, u: 0.875, radius: 98, used: false, reusable: true, kind: 'checkpoint_end', label: 'Замок «АЗС 24»', shortLabel: 'ЗАМОК', pyOff: -112, pose: 'stand_work' }
       ];
     },
 

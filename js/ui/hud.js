@@ -41,6 +41,15 @@
       });
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
       bind('qs-bag', () => this.toggleBackpack());
+      this.syncFullscreenBtn();
+    },
+
+    syncFullscreenBtn() {
+      const btn = document.getElementById('btn-fullscreen');
+      if (!btn) return;
+      const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      btn.classList.toggle('is-active', active);
+      btn.title = active ? 'Выйти из полного экрана' : 'Полный экран';
     },
 
     showWhisper(text, dur) {
@@ -150,11 +159,11 @@
           badge: 'УЛИКА',
           kind: 'АУДИОЗАПИСЬ • 02:14',
           icon: ICON.radio_tape,
-          desc: '«…если слышишь меня, не подходи к седану с включённым фонарём… оно сидело прямо у бампера… я бросил красную шашку у пролома в сетке и ухожу к заправке… если доберёшься — скинь клемму под капотом, иначе сигналка сгонит сюда всю трассу…»',
+          desc: '«…если слышишь меня, не подходи к красному седану с включённым фонарём… в темноте у бампера кто-то затаился… водитель оставил электронный пропуск карантина в багажнике, без него калитка у "АЗС 24" не откроется… а у заправки ходит наш бывший опер в броне…»',
           actionLabel: 'Прослушать эфир',
           onAction: () => {
             if (global.AudioSys) global.AudioSys.playRadioStatic();
-            this.showWhisper('КАССЕТА ОРЛОВА: «…скинь клемму под капотом седана, иначе сигналка сгонит сюда всю трассу…»', 5.5);
+            this.showWhisper('КАССЕТА ОРЛОВА: «…пропуск от ворот "АЗС 24" в багажнике красного седана, берегись твари в броне…»', 5.5);
           }
         });
       }
@@ -321,9 +330,7 @@
         ? 'УЧАСТОК ПРОЙДЕН • ВПЕРЕДИ «АЗС 24»'
         : 'СВЯЗЬ С ПАТРУЛЁМ 4-12 ПРЕРВАНА';
       document.getElementById('debrief-sub').textContent = victory
-        ? (wd.sedanBatteryCut && !wd.sedanAlarmTriggeredEver
-          ? 'Ты прорвался к кордону у «АЗС 24», тихо обесточив сигнализацию седана и собрав зацепки по следу напарника.'
-          : 'Ты добрался до подхода к «АЗС 24». Ночной лес за ограждением всё ещё шевелится — впереди заправка.')
+        ? 'Ты прорвался через кордон к «АЗС 24», собрав улики по следу напарника. Ночной лес за ограждением всё ещё шевелится — впереди заправка.'
         : 'В темноте на Шоссе 41 каждая пуля и каждый луч фонаря имеют цену. Используй укрытия и целься в голову.';
       document.getElementById('stat-kills').textContent = String(game.kills || 0);
       const sec = Math.round(game.elapsed || 0);

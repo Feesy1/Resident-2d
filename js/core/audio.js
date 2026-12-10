@@ -44,6 +44,8 @@
     _chimeTimer: null,
     _interiorMuffled: false,
     _throttles: {},
+    _vocalLockUntil: 0,
+    _activeVocalSrc: null,
 
     unlock() {
       const AC = global.AudioContext || global.webkitAudioContext;
@@ -164,19 +166,18 @@
       this._chimeTimer = setInterval(() => {
         if (!this._canPlay()) return;
         const r = Math.random();
-        // Silence IS part of the horror: ~30% chance of dead quiet, otherwise sparse metal creak / distant groan / lone dark note
-        if (r < 0.28) {
+        // Silence IS part of the horror: ~35% tense silence dip, occasional rusty fence creak or lone dark note
+        // (NO looping zombie groan in the ambient timer!)
+        if (r < 0.34) {
           this.setSilenceDip(2.4);
-        } else if (r < 0.50) {
+        } else if (r < 0.58) {
           this.playMetalCreak();
-        } else if (r < 0.68) {
-          this.playDistantWoodGroan();
-        } else if (r < 0.82) {
+        } else if (r < 0.76) {
           const now = this.ctx.currentTime;
           const fq = notes[(idx++) % notes.length];
-          this._tone(fq, fq * 0.996, 3.2, 'sine', 0.028, now, this.ambGain, 560);
+          this._tone(fq, fq * 0.996, 3.2, 'sine', 0.026, now, this.ambGain, 540);
         }
-      }, 6200);
+      }, 7400);
     },
 
     // Intentional horror silence dip (before an off-screen wave emerges or during tense stillness)
@@ -307,15 +308,66 @@
       }
     },
 
+    _playVocalSlice(key, vol, rate, maxDur, panVal, lpFreq, cooldownMs, forceInterrupt) {
+      if (!this._canPlay() || !this.buffers[key]) return false;
+      const nowMs = performance.now();
+      if (!forceInterrupt && nowMs < this._vocalLockUntil) return false;
+      if (forceInterrupt && this._activeVocalSrc) {
+        try { this._activeVocalSrc.stop(); } catch (_) {}
+        this._activeVocalSrc = null;
+      }
+      const buf = this.buffers[key];
+      const playRate = rate || 1.0;
+      const dur = Math.min(maxDur || 1.7, (buf.duration / playRate) - 0.12);
+      const maxOffset = Math.max(0, buf.duration - dur * playRate - 0.15);
+      const offset = maxOffset > 0.2 ? Math.random() * Math.min(1.25, maxOffset) : 0;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = playRate;
+
+      const t = this.ctx.currentTime;
+      const g = this.ctx.createGain();
+      const targetVol = vol !== undefined ? vol : 0.45;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(targetVol, t + 0.06);
+      g.gain.setValueAtTime(targetVol, t + Math.max(0.12, dur - 0.34));
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      let node = src;
+      if (lpFreq) {
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(lpFreq, t);
+        node.connect(flt);
+        node = flt;
+      }
+      node.connect(g);
+      if (panVal && this.ctx.createStereoPanner) {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.max(-0.9, Math.min(0.9, panVal));
+        g.connect(pan);
+        pan.connect(this.sfxGain);
+      } else {
+        g.connect(this.sfxGain);
+      }
+
+      src.onended = () => { if (this._activeVocalSrc === src) this._activeVocalSrc = null; };
+      this._activeVocalSrc = src;
+      this._vocalLockUntil = nowMs + Math.max(dur * 1000 + 600, cooldownMs || 3000);
+      src.start(t, offset, dur * playRate);
+      return true;
+    },
+
     playZombieRoar() {
-      if (!this._canPlay() || !this._throttle('zroar', 350)) return;
-      this._playBuf('z_roar', 0.88, 0.94 + Math.random() * 0.12);
+      if (!this._canPlay() || !this._throttle('zroar', 3400)) return;
+      this._playVocalSlice('z_roar', 0.72, 0.92 + Math.random() * 0.14, 1.35, 0, 2600, 3200, true);
     },
 
     playZombieGroan() {
-      if (!this._canPlay() || !this._throttle('zgroan', 900)) return;
+      if (!this._canPlay() || !this._throttle('zgroan', 9500)) return;
       const k = Math.random() < 0.5 ? 'z_groan_1' : 'z_groan_2';
-      this._playBuf(k, 0.52, 0.92 + Math.random() * 0.16);
+      this._playVocalSlice(k, 0.34, 0.86 + Math.random() * 0.22, 1.55, 0, 1450, 9000, false);
     },
 
     playFootstep(isHero, distPx, isInterior) {
@@ -482,10 +534,10 @@
     },
 
     playOffscreenGroan(panDir, isBrute) {
-      if (!this._canPlay() || !this._throttle('osgroan', 700)) return;
+      if (!this._canPlay() || !this._throttle('osgroan', 5000)) return;
       const k = Math.random() < 0.5 ? 'z_groan_1' : 'z_groan_2';
-      const rate = isBrute ? 0.64 : (0.86 + Math.random() * 0.12);
-      this._playPannedBuf(k, isBrute ? 0.62 : 0.48, rate, (panDir || 1) * 0.82);
+      const rate = isBrute ? 0.68 : (0.86 + Math.random() * 0.14);
+      this._playVocalSlice(k, isBrute ? 0.46 : 0.36, rate, 1.65, (panDir || 1) * 0.82, 1150, 4800, false);
     },
 
     playOffscreenStep(panDir, isBrute) {

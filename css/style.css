@@ -123,6 +123,12 @@ canvas.stage-layer {
   color: #fef3c7;
 }
 
+.icon-btn.is-active {
+  border-color: rgba(230, 154, 66, 0.85);
+  background: linear-gradient(180deg, rgba(72, 49, 18, 0.90), rgba(34, 23, 10, 0.95));
+  color: #fef08a;
+}
+
 /* Bottom-left weathered brushed police-metal status plate (riveted steel finish) */
 .hud-bottom-left {
   position: absolute;
@@ -304,10 +310,10 @@ canvas.stage-layer {
 /* High-Contrast Diegetic Police Radio / Report Subtitle Bar (razor-legible over headlights & rain!) */
 #whisper-bar {
   position: absolute;
-  bottom: 74px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 600px;
+  max-width: min(44vw, 540px);
   text-align: center;
   font-size: 14.5px;
   font-weight: 600;

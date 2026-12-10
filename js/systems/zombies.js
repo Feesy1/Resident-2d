@@ -23,11 +23,11 @@
       scale: 0.94, hp: 74, speed: 132, sight: 0.96, dmg: 18, canPounce: true, kbMult: 1.0,
       tint: { torso: [0.48, 0.68, 0.62], legs: [0.52, 0.58, 0.62], skin: [0.82, 0.88, 0.88] }
     },
-    // SECOND DISTINCT ENEMY TYPE: Slow, hulking, bullet-sponge Quarantine Brute!
-    // Cannot be 1-shot or knocked back easily -> shoot legs to cripple & sprint past, or save 2 headshots!
+    // SECOND DISTINCT ENEMY TYPE: Dedicated Full-Body Infected Police SWAT Officer!
+    // Uses its own full walker_cop DQS model (helmet, POLICE vest, gloves, combat boots) — zero tint mud!
     brute: {
-      scale: 1.15, hp: 195, speed: 74, sight: 1.08, dmg: 30, canPounce: false, kbMult: 0.25,
-      tint: { torso: [0.44, 0.54, 0.50], legs: [0.40, 0.46, 0.54], skin: [0.76, 0.84, 0.72] }
+      scale: 1.12, hp: 195, speed: 74, sight: 1.08, dmg: 30, canPounce: false, kbMult: 0.25,
+      tint: { torso: [1.0, 1.0, 1.0], legs: [1.0, 1.0, 1.0], skin: [1.0, 1.0, 1.0] }
     }
   };
 
@@ -488,7 +488,6 @@
             if (z.pounceT >= 0.28) {
               z.pouncePhase = 'leap';
               z.pounceT = 0;
-              if (global.AudioSys) global.AudioSys.playZombieRoar();
             }
           } else if (z.pouncePhase === 'leap') {
             const leapDur = 0.38;
@@ -538,7 +537,7 @@
         z.x = wd.resolveEntityX(prevX, z.x + z.facing * spd * dt);
         z._isMoving = Math.abs(z.x - prevX) > 0.05;
         z._actualSpeed = spd;
-        if (Math.random() < dt * 0.22 && absDx < 480 && global.AudioSys) global.AudioSys.playZombieGroan();
+        if (Math.random() < dt * 0.045 && absDx < 420 && global.AudioSys) global.AudioSys.playZombieGroan();
       }
 
       // 5. PHYSICAL CROWD SEPARATION — living zombies never stack inside the same pixel!

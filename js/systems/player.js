@@ -121,20 +121,26 @@
       const holdCrouch = !!(inp.keys.KeyS || inp.keys.ArrowDown);
       p.crouching = holdCrouch || p.crouchToggled;
 
-      // Active timed action (searching trunk / cutting battery / bandaging — 1.1-1.8s in REAL TIME!)
-      // Zombies keep closing in while you work; moving, shoving, or firing cancels the action!
+      // Active timed action (searching trunk / inspecting bag / bandaging — 1.1-1.6s in REAL TIME!)
+      // Alex turns toward the object and physically kneels or works with his hands while zombies stalk closer!
       if (p.actionTask) {
         const act = p.actionTask;
         const bail = left || right || inp.mouseJustPressed || inp.keys.KeyV || inp.rightJustPressed;
         if (bail) {
           p.actionTask = null;
-          if (global.HudSys) global.HudSys.showWhisper('Действие прервано!', 1.6);
+          p.actionPose = null;
+          if (global.HudSys) global.HudSys.showWhisper('Действие прервано!', 1.5);
         } else {
           p.vx = 0;
-          p.doorReach = 0.65;
+          if (act.targetX !== undefined && Math.abs(act.targetX - p.x) > 4) {
+            p.facing = act.targetX >= p.x ? 1 : -1;
+          }
+          p.actionPose = act.pose || 'stand_work';
+          p.doorReach = 0.85;
           act.t += dt;
           if (act.t >= act.dur) {
             p.actionTask = null;
+            p.actionPose = null;
             if (act.kind === 'medkit') {
               p.medkits = Math.max(0, p.medkits - 1);
               p.hp = Math.min(p.maxHp, p.hp + 55);
@@ -146,6 +152,8 @@
           }
           return;
         }
+      } else {
+        p.actionPose = null;
       }
 
       let mx = 0;
@@ -357,7 +365,7 @@
     useMedkit(p) {
       if (p.medkits <= 0 || p.hp >= p.maxHp || p.actionTask) return false;
       p.reloading = false;
-      p.actionTask = { kind: 'medkit', label: 'ПЕРЕВЯЗКА...', t: 0, dur: 1.45 };
+      p.actionTask = { kind: 'medkit', label: 'ПЕРЕВЯЗКА', t: 0, dur: 1.45, pose: 'kneel_inspect' };
       if (global.AudioSys) global.AudioSys.playTrunkWork();
       return true;
     },

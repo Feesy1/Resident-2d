@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s13';
+  const VER = '?v=s14';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
@@ -479,10 +479,10 @@
         const fx = muz ? muz.worldX : (p.x + p.facing * 38 * sc);
         const fy = muz ? muz.worldY : (p.y - (p.crouching ? 62 : 96) * sc);
         const ang = muz ? muz.aimRad : p.aimRad;
-        sp.setLight(6, fx, fy, 560, 72, 0.90, 0.95, 1.0, 1.85, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
+        sp.setLight(6, fx, fy, 560, 72, 0.90, 0.95, 1.0, 1.50, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
       }
 
-      // Light 7: Muzzle Flash OR Red Sedan Alarm OR Dropped Partner Flashlight
+      // Light 7: Muzzle Flash OR Subtle Radio LED / Patrol Bag Accent near Roadblock
       const sedX = wd.wx(1, 0.255);
       if (p && p.muzzleFlash > 0) {
         const muz = sp.lastHeroMuzzle;
@@ -490,11 +490,10 @@
         const my = muz ? muz.worldY : (p.y - 96);
         const mf = Math.min(1, p.muzzleFlash * 14);
         sp.setLight(7, mx, my, 420, 80, 1.0, 0.76, 0.34, 2.2 * mf, 0, 1, 0, -2, 0.36, 18.0, 1.0);
-      } else if (wd.sedanAlarmTimer > 0 && Math.sin(t * 12.0) > 0) {
-        sp.setLight(7, sedX, gy - 82, 340, 75, 1.0, 0.56, 0.14, 1.55, 0, 1, 0, -2, 0.26, 16.0, 1.0);
       } else if (!wd.partnerGearTaken) {
-        const gx = wd.wx(0, 0.815);
-        sp.setLight(7, gx - 10, gy - 10, 220, 35, 0.82, 0.92, 1.0, 0.95, -0.98, 0.16, 0.90, 0.70, 0.18, 6.0, 10.0);
+        const gx = wd.wx(0, 0.858);
+        const pulse = 0.65 + 0.35 * Math.sin(t * 4.2);
+        sp.setLight(7, gx + 28, gy - 14, 150, 28, 0.92, 0.62, 0.22, 0.62 * pulse, 0, 1, 0, -2, 0.24, 14.0, 1.0);
       }
 
       // ----------------------------------------------------------------------
@@ -535,7 +534,7 @@
         activeCr.material.uniforms.uEmsColG.value.set(1.50, 1.28, 0.85);
       }
 
-      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser!
+      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser! (No surprise car alarm!)
       const mSed = this.meshes.sedan;
       if (mSed) {
         const sMeta = this.glMeta.sedan || { w: 640, h: 298 };
@@ -543,8 +542,7 @@
         const sw = Math.round(sh * (sMeta.w / sMeta.h));
         this._placeQuad(mSed, sedX, gy, sw, sh, camX, h, false);
         mSed.renderOrder = 650;
-        const hazOn = (wd.sedanAlarmTimer > 0 && Math.sin(t * 12.0) > 0) ? 1.45 : 0.0;
-        mSed.material.uniforms.uEmsColG.value.set(1.0 * hazOn, 0.55 * hazOn, 0.10 * hazOn);
+        mSed.material.uniforms.uEmsColG.value.set(0.0, 0.0, 0.0);
       }
 
       // Flat Orthographic Concrete Jersey Barrier + Police Sawhorse (640 / 660)
@@ -566,18 +564,15 @@
         mBar.renderOrder = 660;
       }
 
-      // Partner's Dropped Gear (peaked cap, flashlight & walkie-talkie)
+      // Partner's Grounded Patrol Duffel Bag, Cap & Radio leaned flush beside Concrete Roadblock Barrier!
+      // Stays physically grounded on the asphalt after taking Orlov's cassette/radio (never vanishes into thin air!).
       const mGear = this.meshes.partnerGear;
       if (mGear) {
-        if (wd.partnerGearTaken) {
-          mGear.visible = false;
-        } else {
-          const gm = this.glMeta.gear || { w: 404, h: 265 };
-          const gh = Math.round(h * 0.068);
-          const gw = Math.round(gh * (gm.w / gm.h));
-          this._placeQuad(mGear, wd.wx(0, 0.815), gy - 2, gw, gh, camX, h, false);
-          mGear.renderOrder = 670;
-        }
+        const gm = this.glMeta.gear || { w: 512, h: 224 };
+        const gh = Math.round(h * 0.072);
+        const gw = Math.round(gh * (gm.w / gm.h));
+        this._placeQuad(mGear, wd.wx(0, 0.858), gy + 2, gw, gh, camX, h, false);
+        mGear.renderOrder = 665;
       }
 
       // Locked Quarantine Checkpoint Steel Gate (blocks «АЗС 24» exit until Quarantine Pass is scanned!)
@@ -812,86 +807,119 @@
         oc.beginPath(); oc.ellipse(f.x, fy, f.w * 0.5, f.h * 0.60, 0, 0, Math.PI * 2); oc.fill();
       }
 
-      // DIEGETIC INTERACTION MARKER & TIMED ACTION / RELOAD PROGRESS BAR!
+      // DIEGETIC INTERACTION PROMPT & CIRCULAR RADIAL PROGRESS RING (Resident Evil / Signalis style!)
       const isTouch = !!(inp && inp.isTouch);
       if (p && game.running && !game.ended && !global.HudSys.isModalOpen()) {
         const act = p.actionTask;
-        const showProg = act || p.reloading;
-        if (showProg) {
-          const frac = act
-            ? Math.max(0, Math.min(1, act.t / Math.max(0.1, act.dur)))
-            : Math.max(0, Math.min(1, 1 - (p.reloadTimer / Math.max(0.1, p.reloadTotal))));
-          const label = act ? act.label : 'ПЕРЕЗАРЯДКА';
-          const bx = p.x;
-          const by = p.y - (p.crouching ? 116 : 156);
-          const bw = 96;
-          const bh = 7;
+        if (act) {
+          const frac = Math.max(0, Math.min(1, act.t / Math.max(0.1, act.dur)));
+          const ax = act.targetX !== undefined ? act.targetX : p.x;
+          const ay = (act.targetIt && act.targetIt.pyOff) ? (gy + act.targetIt.pyOff) : (p.y - 122);
+          const cx = Math.max(camX + 54, Math.min(camX + w - 54, ax));
+          const rad = 17;
           oc.save();
-          oc.fillStyle = 'rgba(7, 10, 16, 0.88)';
-          oc.strokeStyle = act ? 'rgba(230, 154, 66, 0.85)' : 'rgba(203, 213, 225, 0.72)';
-          oc.lineWidth = 1.2;
+          // Dark riveted steel ring backdrop
+          oc.fillStyle = 'rgba(7, 10, 16, 0.90)';
+          oc.beginPath(); oc.arc(cx, ay, rad + 3, 0, Math.PI * 2); oc.fill();
+          oc.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          oc.lineWidth = 3.0;
+          oc.beginPath(); oc.arc(cx, ay, rad, 0, Math.PI * 2); oc.stroke();
+          // Crisp amber completion arc
+          oc.strokeStyle = '#e69a42';
+          oc.lineWidth = 3.2;
+          oc.lineCap = 'round';
           oc.beginPath();
-          if (oc.roundRect) oc.roundRect(bx - bw * 0.5, by, bw, bh, 3);
-          else oc.rect(bx - bw * 0.5, by, bw, bh);
-          oc.fill(); oc.stroke();
-
-          oc.fillStyle = act ? '#e69a42' : '#cbd5e1';
-          oc.fillRect(bx - bw * 0.5 + 1.5, by + 1.5, Math.max(0, (bw - 3) * frac), bh - 3);
-
-          oc.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+          oc.arc(cx, ay, rad, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+          oc.stroke();
+          // Percentage / dot in center
+          oc.font = '700 9.5px Consolas, monospace';
+          oc.fillStyle = '#fef3c7';
           oc.textAlign = 'center';
-          oc.textBaseline = 'bottom';
-          oc.shadowColor = 'rgba(0,0,0,0.95)';
-          oc.shadowBlur = 4;
-          oc.fillStyle = act ? '#fde68a' : '#f1f5f9';
-          oc.fillText(label, bx, by - 4);
+          oc.textBaseline = 'middle';
+          oc.fillText(Math.round(frac * 100) + '%', cx, ay + 0.5);
+          // Crisp label pill below ring
+          oc.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+          oc.textBaseline = 'top';
+          oc.shadowColor = 'rgba(0, 0, 0, 0.96)';
+          oc.shadowBlur = 5;
+          oc.fillStyle = '#fde68a';
+          oc.fillText(act.label, cx, ay + rad + 8);
+          oc.restore();
+        } else if (p.reloading) {
+          const frac = Math.max(0, Math.min(1, 1 - (p.reloadTimer / Math.max(0.1, p.reloadTotal))));
+          const bx = p.x;
+          const by = p.y - (p.crouching ? 110 : 146);
+          const bw = 72;
+          const bh = 4.5;
+          oc.save();
+          oc.fillStyle = 'rgba(7, 10, 16, 0.85)';
+          oc.fillRect(bx - bw * 0.5, by, bw, bh);
+          oc.fillStyle = '#cbd5e1';
+          oc.fillRect(bx - bw * 0.5 + 1, by + 1, Math.max(0, (bw - 2) * frac), bh - 2);
           oc.restore();
         }
       }
 
-      // On Desktop: crisp [E] keycap + label. On Touch: NO [E] keycap — sleek amber diamond + label!
+      // Sleek compact horizontal interaction pill on Desktop; clean pulsing amber diamond on Mobile
+      // (mobile bottom-right button already shows the active object name -> zero overlap with left touch pad!)
       const it = game.activeInteract;
       if (it && !(p && p.actionTask) && game.running && !game.ended && !global.HudSys.isModalOpen()) {
         const ix = wd.getInteractableX(it);
-        const py = gy + (it.pyOff || -96) + Math.sin(t * 3.6) * 2.0;
-        const clampedX = Math.max(camX + 46, Math.min(camX + w - 46, ix));
+        const py = gy + (it.pyOff || -88) + Math.sin(t * 3.2) * 1.6;
         oc.save();
-        if (!isTouch) {
-          const ks = 24;
-          oc.fillStyle = 'rgba(9, 13, 22, 0.90)';
-          oc.strokeStyle = 'rgba(230, 154, 66, 0.82)';
-          oc.lineWidth = 1.4;
+        if (isTouch) {
+          const cx = Math.max(camX + 36, Math.min(camX + w - 36, ix));
+          const cy = Math.min(py, gy - 118);
+          oc.fillStyle = 'rgba(230, 154, 66, 0.95)';
+          oc.strokeStyle = 'rgba(7, 10, 16, 0.95)';
+          oc.lineWidth = 1.8;
           oc.beginPath();
-          if (oc.roundRect) oc.roundRect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks, 4);
-          else oc.rect(clampedX - ks * 0.5, py - ks * 0.5, ks, ks);
+          oc.moveTo(cx, cy - 8); oc.lineTo(cx + 8, cy); oc.lineTo(cx, cy + 8); oc.lineTo(cx - 8, cy);
+          oc.closePath();
+          oc.fill(); oc.stroke();
+        } else {
+          oc.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+          const textW = Math.ceil(oc.measureText(it.label).width);
+          const leadW = 24;
+          const padX = 10;
+          const pillW = leadW + textW + padX * 2 + 6;
+          const pillH = 26;
+          const clampedX = Math.max(camX + pillW * 0.5 + 12, Math.min(camX + w - pillW * 0.5 - 12, ix));
+          const px0 = clampedX - pillW * 0.5;
+          const py0 = py - pillH * 0.5;
+
+          oc.fillStyle = 'rgba(10, 14, 22, 0.90)';
+          oc.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+          oc.lineWidth = 1.2;
+          oc.beginPath();
+          if (oc.roundRect) oc.roundRect(px0, py0, pillW, pillH, 4);
+          else oc.rect(px0, py0, pillW, pillH);
           oc.fill(); oc.stroke();
 
-          oc.font = '700 12px "Segoe UI", system-ui, sans-serif';
+          oc.fillStyle = '#e69a42';
+          oc.fillRect(px0, py0 + 2, 3, pillH - 4);
+
+          const kx = px0 + 9;
+          const ky = py0 + 4;
+          oc.fillStyle = 'rgba(30, 41, 59, 0.95)';
+          oc.strokeStyle = 'rgba(230, 154, 66, 0.85)';
+          oc.lineWidth = 1.1;
+          oc.beginPath();
+          if (oc.roundRect) oc.roundRect(kx, ky, 18, 18, 3);
+          else oc.rect(kx, ky, 18, 18);
+          oc.fill(); oc.stroke();
+          oc.font = '800 11px Consolas, monospace';
           oc.fillStyle = '#fde68a';
           oc.textAlign = 'center';
           oc.textBaseline = 'middle';
-          oc.fillText('E', clampedX, py + 0.5);
-        } else {
-          // Clean diegetic amber diamond marker on mobile (NO keyboard "E"!)
-          oc.fillStyle = 'rgba(230, 154, 66, 0.95)';
-          oc.strokeStyle = 'rgba(7, 10, 16, 0.95)';
-          oc.lineWidth = 1.6;
-          oc.beginPath();
-          oc.moveTo(clampedX, py - 8);
-          oc.lineTo(clampedX + 8, py);
-          oc.lineTo(clampedX, py + 8);
-          oc.lineTo(clampedX - 8, py);
-          oc.closePath();
-          oc.fill(); oc.stroke();
-        }
+          oc.fillText('E', kx + 9, ky + 9.5);
 
-        oc.font = isTouch ? '700 12px "Segoe UI", system-ui, sans-serif' : '600 11px "Segoe UI", system-ui, sans-serif';
-        oc.textAlign = 'center';
-        oc.textBaseline = 'middle';
-        oc.shadowColor = 'rgba(0, 0, 0, 0.96)';
-        oc.shadowBlur = 5;
-        oc.fillStyle = '#fef3c7';
-        oc.fillText(it.label, clampedX, py + (isTouch ? 20 : 21));
+          oc.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+          oc.fillStyle = '#f1f5f9';
+          oc.textAlign = 'left';
+          oc.textBaseline = 'middle';
+          oc.fillText(it.label, px0 + leadW + 10, py + 0.5);
+        }
         oc.restore();
       }
 
