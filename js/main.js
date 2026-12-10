@@ -25,6 +25,8 @@
     player: null,
     activeInteract: null,
     fadeAlpha: 0,
+    cutsceneCruiserOffsetX: 0,
+    cutsceneHideHero: false,
 
     _bgCanvas: null,
     _bgCtx: null,
@@ -77,11 +79,12 @@
 
       Promise.all([
         global.DQSRig.preloadAll((u) => {
-          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(u * 50) + '%';
+          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(u * 45) + '%';
         }),
         global.WorldRender.preloadAll((u) => {
-          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(50 + u * 50) + '%';
-        })
+          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(45 + u * 40) + '%';
+        }),
+        global.CutsceneSys ? global.CutsceneSys.preload() : Promise.resolve()
       ]).then(() => {
         if (progEl) progEl.textContent = 'Готово к выходу на смену.';
         if (startBtn) startBtn.disabled = false;
@@ -190,7 +193,7 @@
       global.StageWebGL.resize(this.viewW, this.viewH, this.worldH, this.cameraY);
     },
 
-    startNew() {
+    startNew(playIntro) {
       global.AudioSys.unlock();
       global.AudioSys.startAmbience();
       global.AudioSys.setInteriorMuffle(false);
@@ -201,7 +204,6 @@
 
       document.getElementById('screen-title').classList.add('hidden');
       document.getElementById('modal-debrief').classList.add('hidden');
-      document.getElementById('hud').classList.remove('hidden');
       global.HudSys.closeModals();
 
       global.WorldData.reset(this.worldH);
@@ -215,9 +217,25 @@
       this.elapsed = 0;
       this.kills = 0;
       this.cameraX = 0;
-      this.fadeAlpha = 0.85;
-      global.HudSys._syncCursor();
-      global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
+      this.cutsceneCruiserOffsetX = 0;
+      this.cutsceneHideHero = false;
+
+      if (playIntro && global.CutsceneSys) {
+        this.fadeAlpha = 0;
+        global.WorldData.introRadioPlayed = true;
+        global.WorldData.knowsOrlov = true;
+        global.CutsceneSys.start(this, () => {
+          document.getElementById('hud').classList.remove('hidden');
+          global.HudSys._syncCursor();
+          global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной и найди след Орлова.', 4.6);
+        });
+        global.HudSys._syncCursor();
+      } else {
+        document.getElementById('hud').classList.remove('hidden');
+        this.fadeAlpha = 0.85;
+        global.HudSys._syncCursor();
+        global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
+      }
     },
 
     isPortraitBlocked() {
@@ -225,7 +243,8 @@
     },
 
     isUiBlocked() {
-      return !this.running || this.ended || this.isPortraitBlocked() || global.HudSys.isModalOpen();
+      const inCutscene = !!(global.CutsceneSys && global.CutsceneSys.active);
+      return !this.running || this.ended || inCutscene || this.isPortraitBlocked() || global.HudSys.isModalOpen();
     },
 
     addShake(mag, dur) {
@@ -343,6 +362,16 @@
       const inp = global.InputSys;
       const wd = global.WorldData;
 
+      if (global.CutsceneSys && global.CutsceneSys.active) {
+        this.time += dt;
+        global.CutsceneSys.update(dt, this);
+        if (global.CutsceneSys.isLiveStagePhase()) {
+          global.WorldRender.updateWeather(dt, this);
+        }
+        inp.endFrame();
+        return;
+      }
+
       if (this.running && !this.ended) {
         if (inp.consume('Tab') || inp.consume('KeyI')) {
           global.HudSys.toggleBackpack();
@@ -431,6 +460,14 @@
       const wr = global.WorldRender;
       const p = gamePlayer(this);
 
+      const cs = global.CutsceneSys;
+      if (cs && cs.active && !cs.isLiveStagePhase()) {
+        // Pure 2D comic-noir cutscene shots 1-5 on #fx-canvas (saves WebGL draw work!)
+        this._fxCtx.clearRect(0, 0, this.viewW, this.viewH);
+        cs.renderOverlay(this._fxCtx, this);
+        return;
+      }
+
       // 1. Far parallax sky + burning city smoke + NEW detailed pine forest (#bg-canvas)
       wr.renderFarSkyAndForest(this._bgCtx, this);
 
@@ -440,7 +477,7 @@
         const sc = wd.getEntityScaleMult();
 
         // Queue Hero FIRST so live muzzle world coords are exact for Flashlight/Muzzle GPU lights!
-        if (p) {
+        if (p && !this.cutsceneHideHero) {
           global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: false });
         }
 
@@ -462,7 +499,11 @@
 
       // 3. Lightweight rain, smoke, tracers, compact [E] badge & crisp crosshair (#fx-canvas)
       wr.renderOverlayFx(this._fxCtx, this);
-      global.HudSys.renderCrosshair(this._fxCtx, this);
+      if (cs && cs.active) {
+        cs.renderOverlay(this._fxCtx, this);
+      } else {
+        global.HudSys.renderCrosshair(this._fxCtx, this);
+      }
     }
   };
 

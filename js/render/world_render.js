@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s14';
+  const VER = '?v=s15';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
@@ -452,8 +452,8 @@
       // Light 2: Lamp 4 (cold pale halogen over Quarantine AЗС 24 barrier!)
       sp.setLight(2, lp3.x, lp3.y + 4, lp3.rad, 110, lp3.rgb[0], lp3.rgb[1], lp3.rgb[2], lp3.intensity * p3, 0, 1, 0.72, 0.24, 0.22, 22.0, 5.5);
 
-      // Light 3: Patrol Cruiser Roof Siren (wide alternating crimson/cobalt light illuminating BOTH Hero & Zombies!)
-      const pcX = wd.wx(0, 0.175);
+      // Light 3: Patrol Cruiser Roof Siren (moves seamlessly with cruiser during live intro arrival!)
+      const pcX = wd.wx(0, 0.175) + (game.cutsceneCruiserOffsetX || 0);
       const crH = Math.round(h * 0.242);
       const crMeta = this.glMeta.cruiser || { w: 640, h: 361 };
       const crW = Math.round(crH * (crMeta.w / crMeta.h));
@@ -700,7 +700,7 @@
 
       // Grounded Contact Shadows (AO ovals under Alex & every Zombie — shrink during mid-air pounce leap!)
       oc.save();
-      if (p) {
+      if (p && !game.cutsceneHideHero) {
         const px = p.x;
         const prx = p.crouching ? 28 : 24;
         const sgP = oc.createRadialGradient(px, gy + 3, 2, px, gy + 3, prx);

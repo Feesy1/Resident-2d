@@ -1,10 +1,10 @@
 # Resident 2D — 911: Последняя смена
 
-[![🖥 ИГРАТЬ НА ПК](https://img.shields.io/badge/%F0%9F%96%A5%20%D0%98%D0%93%D0%A0%D0%90%D0%A2%D0%AC_%D0%9D%D0%90_%D0%9F%D0%9A-Resident_2D-b91c1c?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s14&pc=1)
-[![📱 ИГРАТЬ НА ТЕЛЕФОНЕ](https://img.shields.io/badge/%F0%9F%93%B1%20%D0%98%D0%93%D0%A0%D0%90%D0%A2%D0%AC_%D0%9D%D0%90_%D0%A2%D0%95%D0%9B%D0%95%D0%A4%D0%9E%D0%9D%D0%95-Resident_2D-1d4ed8?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s14&touch=1)
+[![🖥 ИГРАТЬ НА ПК](https://img.shields.io/badge/%F0%9F%96%A5%20%D0%98%D0%93%D0%A0%D0%90%D0%A2%D0%AC_%D0%9D%D0%90_%D0%9F%D0%9A-Resident_2D-b91c1c?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s15&pc=1)
+[![📱 ИГРАТЬ НА ТЕЛЕФОНЕ](https://img.shields.io/badge/%F0%9F%93%B1%20%D0%98%D0%93%D0%A0%D0%90%D0%A2%D0%AC_%D0%9D%D0%90_%D0%A2%D0%95%D0%9B%D0%95%D0%A4%D0%9E%D0%9D%D0%95-Resident_2D-1d4ed8?style=for-the-badge)](https://feesy1.github.io/Resident-2d/?v=s15&touch=1)
 
-- **Ссылка для ПК (клавиатура + мышь):** https://feesy1.github.io/Resident-2d/?v=s14&pc=1
-- **Ссылка для телефона (сенсорное управление, горизонтальный экран):** https://feesy1.github.io/Resident-2d/?v=s14&touch=1
+- **Ссылка для ПК (клавиатура + мышь):** https://feesy1.github.io/Resident-2d/?v=s15&pc=1
+- **Ссылка для телефона (сенсорное управление, горизонтальный экран):** https://feesy1.github.io/Resident-2d/?v=s15&touch=1
 
 ---
 

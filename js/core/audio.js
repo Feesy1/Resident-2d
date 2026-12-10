@@ -609,6 +609,112 @@
         this._tone(240, 210, 0.11, 'square', 0.16, t, this.sfxGain, 700);
         this._tone(190, 165, 0.15, 'square', 0.16, t + 0.13, this.sfxGain, 650);
       }
+    },
+
+    // ========================================================================
+    // INTRO CUTSCENE CINEMATIC CAR, PHONE, SIREN & DOOR FOLEY
+    // ========================================================================
+    _engineNodes: null,
+
+    startCarEngine() {
+      this.unlock();
+      if (!this.ctx || this._engineNodes) return;
+      const t = this.ctx.currentTime;
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      o1.type = 'sawtooth'; o1.frequency.setValueAtTime(48, t);
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(96, t);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(145, t);
+      const eg = this.ctx.createGain();
+      eg.gain.setValueAtTime(0.001, t);
+      eg.gain.linearRampToValueAtTime(0.11, t + 0.6);
+      o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(this.sfxGain);
+      o1.start(t); o2.start(t);
+      this._engineNodes = { o1, o2, lp, eg };
+    },
+
+    setCarEngineRpm(mult) {
+      if (!this.ctx || !this._engineNodes) return;
+      const t = this.ctx.currentTime;
+      const m = Math.max(0.55, Math.min(2.1, mult || 1.0));
+      this._engineNodes.o1.frequency.setTargetAtTime(48 * m, t, 0.18);
+      this._engineNodes.o2.frequency.setTargetAtTime(96 * m, t, 0.18);
+      this._engineNodes.lp.frequency.setTargetAtTime(125 + m * 75, t, 0.18);
+    },
+
+    stopCarEngine() {
+      if (!this.ctx || !this._engineNodes) return;
+      const n = this._engineNodes;
+      this._engineNodes = null;
+      const t = this.ctx.currentTime;
+      try {
+        n.o1.frequency.setTargetAtTime(28, t, 0.14);
+        n.o2.frequency.setTargetAtTime(52, t, 0.14);
+        n.eg.gain.cancelScheduledValues(t);
+        n.eg.gain.setTargetAtTime(0.0005, t, 0.14);
+        n.o1.stop(t + 0.55);
+        n.o2.stop(t + 0.55);
+      } catch (_) {}
+    },
+
+    playWiperSwish() {
+      if (!this._canPlay() || !this._throttle('wiper', 900)) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.18, 320, 1150, 0.055, t);
+    },
+
+    playPhoneRing() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Muted dashboard vibration hum + police dispatch mobile double-ring
+      this._tone(138, 132, 0.42, 'sawtooth', 0.075, t, this.sfxGain, 320);
+      this._tone(880, 880, 0.14, 'sine', 0.08, t, this.sfxGain, 2200);
+      this._tone(1174, 1174, 0.16, 'sine', 0.08, t + 0.16, this.sfxGain, 2200);
+      this._tone(880, 880, 0.12, 'sine', 0.06, t + 0.36, this.sfxGain, 2200);
+    },
+
+    playPhonePickup() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(640, 920, 0.045, 'triangle', 0.11, t, this.sfxGain, 1900);
+      this._noise(0.24, 950, 2600, 0.075, t + 0.05);
+    },
+
+    playTireScreechAndSiren() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Wet tire skid + water spray
+      this._noise(0.85, 680, 2400, 0.24, t);
+      this._tone(860, 1280, 0.38, 'sawtooth', 0.07, t, this.sfxGain, 1700);
+      this._tone(1280, 720, 0.44, 'sawtooth', 0.06, t + 0.36, this.sfxGain, 1500);
+      // Brief atmospheric police siren yelp (wail up & down)
+      this._tone(540, 1080, 0.55, 'triangle', 0.13, t + 0.28, this.sfxGain, 1450);
+      this._tone(1080, 620, 0.65, 'triangle', 0.12, t + 0.83, this.sfxGain, 1450);
+      this._tone(620, 1040, 0.45, 'triangle', 0.09, t + 1.48, this.sfxGain, 1300);
+    },
+
+    playCarBrakeStop() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.95, 220, 1300, 0.15, t);
+      this._tone(1120, 940, 0.45, 'sine', 0.032, t + 0.30, this.sfxGain, 1600);
+    },
+
+    playCarDoorOpen() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(420, 240, 0.05, 'square', 0.13, t, this.sfxGain, 1100);
+      this._tone(210, 285, 0.22, 'sawtooth', 0.055, t + 0.06, this.sfxGain, 560);
+    },
+
+    playCarDoorSlam() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      // Weighty steel car door slam
+      this._tone(115, 36, 0.22, 'triangle', 0.42, t, this.sfxGain, 260);
+      this._noise(0.14, 90, 950, 0.34, t);
+      this._tone(340, 180, 0.055, 'square', 0.12, t + 0.02, this.sfxGain, 850);
     }
   };
 

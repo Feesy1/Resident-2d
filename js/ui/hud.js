@@ -23,8 +23,9 @@
 
     init() {
       const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-      bind('btn-start-game', () => global.Game && global.Game.startNew());
-      bind('btn-retry', () => global.Game && global.Game.startNew());
+      bind('btn-start-game', () => global.Game && global.Game.startNew(true));
+      bind('btn-retry', () => global.Game && global.Game.startNew(false));
+      bind('btn-skip-cutscene', () => global.CutsceneSys && global.Game && global.CutsceneSys.skip(global.Game));
       bind('btn-open-bag', () => this.toggleBackpack());
       bind('btn-close-bag', () => this.closeModals());
       bind('btn-fullscreen', () => global.Game && global.Game.toggleFullscreen());
@@ -85,7 +86,8 @@
       const root = document.getElementById('game-root');
       const game = global.Game;
       if (!root || !game) return;
-      const showReticle = game.running && !game.ended && !this.isModalOpen();
+      const inCutscene = !!(global.CutsceneSys && global.CutsceneSys.active);
+      const showReticle = game.running && !game.ended && !inCutscene && !this.isModalOpen();
       root.classList.toggle('playing', showReticle);
     },
 
