@@ -6,9 +6,11 @@
   // ============================================================================
 
   const Game = {
+    worldH: 720,
     viewW: 1280,
     viewH: 720,
     cameraX: 0,
+    cameraY: 0,
     time: 0,
     elapsed: 0,
     running: false,
@@ -76,7 +78,7 @@
       ]).then(() => {
         if (progEl) progEl.textContent = 'Готово к выходу на смену.';
         if (startBtn) startBtn.disabled = false;
-        global.WorldData.reset(this.viewH);
+        global.WorldData.reset(this.worldH);
         this.player = global.PlayerSys.create();
         global.ZombieSys.reset();
       });
@@ -130,22 +132,43 @@
     _resize(force) {
       const vp = this._measureCssViewport();
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+      const isTouch = !!(global.InputSys && global.InputSys.isTouch);
       const isPortrait = vp.h > vp.w + 20;
       this._isPortrait = isPortrait;
       if (document.body) {
         document.body.classList.toggle('is-portrait', isPortrait);
       }
 
-      if (!force && Math.abs(vp.w - this._lastCssW) <= 1 && Math.abs(vp.h - this._lastCssH) <= 1 && dpr === this._lastDpr) {
+      if (!force && Math.abs(vp.w - this._lastCssW) <= 1 && Math.abs(vp.h - this._lastCssH) <= 1 && dpr === this._lastDpr && this._lastTouch === isTouch) {
         return;
       }
       this._lastCssW = vp.w;
       this._lastCssH = vp.h;
       this._lastDpr = dpr;
+      this._lastTouch = isTouch;
 
-      // Exact 1:1 aspect ratio match to rendered CSS box -> ZERO horizontal/vertical stretching!
-      this.viewH = 720;
-      this.viewW = Math.max(240, Math.round(720 * (vp.w / vp.h)));
+      // Exact 1:1 aspect ratio match to rendered CSS box -> ZERO stretching!
+      // On phones & ultra-wide screens (e.g. iPhone Safari 844x270 with tab bar), zoom vertically
+      // into the highway action band so characters stay BIG & readable just like PC (~1040-1300px wide),
+      // instead of zooming out to show the entire 2560px highway at once!
+      const aspect = vp.w / Math.max(1, vp.h);
+      this.worldH = 720;
+      if (isTouch && !isPortrait) {
+        const targetW = 1040;
+        const clampedH = Math.max(418, Math.min(720, Math.round(targetW / aspect)));
+        this.viewH = clampedH;
+        this.viewW = Math.round(clampedH * aspect);
+        this.cameraY = this.viewH < 720 ? Math.max(0, Math.round(706 - this.viewH)) : 0;
+      } else if (!isPortrait && aspect > 1.92) {
+        const clampedH = Math.max(500, Math.min(720, Math.round(1360 / aspect)));
+        this.viewH = clampedH;
+        this.viewW = Math.round(clampedH * aspect);
+        this.cameraY = this.viewH < 720 ? Math.max(0, Math.round(712 - this.viewH)) : 0;
+      } else {
+        this.viewH = 720;
+        this.viewW = Math.max(240, Math.round(720 * aspect));
+        this.cameraY = 0;
+      }
 
       [this._bgCanvas, this._fxCanvas].forEach((c) => {
         c.width = Math.round(this.viewW * dpr);
@@ -154,8 +177,8 @@
       this._bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this._fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      global.WorldData.syncMetrics(this.viewH);
-      global.StageWebGL.resize(this.viewW, this.viewH);
+      global.WorldData.syncMetrics(this.worldH);
+      global.StageWebGL.resize(this.viewW, this.viewH, this.worldH, this.cameraY);
     },
 
     startNew() {
@@ -172,7 +195,7 @@
       document.getElementById('hud').classList.remove('hidden');
       global.HudSys.closeModals();
 
-      global.WorldData.reset(this.viewH);
+      global.WorldData.reset(this.worldH);
       global.VfxSys.reset();
       global.DQSRig.resetHeroState();
       this.player = global.PlayerSys.create();
@@ -412,7 +435,7 @@
 
       // 2. UNIFIED WEBGL2 2D NORMAL-MAPPED & EMISSIVE STAGE (#puppet-canvas)
       if (global.StageWebGL.ready && global.DQSRig.ready) {
-        global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY, this.time, wr.lightningAlpha);
+        global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY, this.time, wr.lightningAlpha, this.worldH, this.cameraY);
         const sc = wd.getEntityScaleMult();
 
         // Queue Hero FIRST so live muzzle world coords are exact for Flashlight/Muzzle GPU lights!

@@ -871,67 +871,67 @@ body.is-touch #touch-controls {
   color: #e0f2fe;
 }
 
-/* Mobile landscape HUD: safe-area aware, zero duplicates, never overlaps touch pads */
+/* Mobile landscape HUD: safe-area aware, crisp & legible even on short Safari screens */
 body.is-touch .hud-top-left {
-  top: max(8px, env(safe-area-inset-top));
-  left: max(14px, env(safe-area-inset-left));
+  top: max(6px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
 }
 
 body.is-touch .zone-tag {
-  font-size: 9.5px;
+  font-size: 10px;
   padding: 3px 8px;
 }
 
 body.is-touch .hud-top-right {
-  top: max(8px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
+  top: max(6px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
   gap: 6px;
 }
 
 body.is-touch .icon-btn {
-  font-size: 10.5px;
-  padding: 4px 8px;
+  font-size: 11px;
+  padding: 5px 9px;
 }
 
 body.is-touch .hud-bottom-left {
-  top: calc(max(8px, env(safe-area-inset-top)) + 28px);
+  top: calc(max(6px, env(safe-area-inset-top)) + 26px);
   bottom: auto;
-  left: max(14px, env(safe-area-inset-left));
-  padding: 5px 9px;
-  gap: 9px;
+  left: max(12px, env(safe-area-inset-left));
+  padding: 5px 10px;
+  gap: 10px;
 }
 
 body.is-touch .vitals-col {
-  min-width: 104px;
+  min-width: 112px;
 }
 
 body.is-touch .weapon-col {
-  min-width: 72px;
-  padding-left: 9px;
+  min-width: 82px;
+  padding-left: 10px;
 }
 
 body.is-touch .weapon-name {
-  font-size: 9.5px;
+  font-size: 10px;
 }
 
 body.is-touch .ammo-readout {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 body.is-touch .hud-bottom-right {
-  top: calc(max(8px, env(safe-area-inset-top)) + 30px);
+  top: calc(max(6px, env(safe-area-inset-top)) + 30px);
   bottom: auto;
-  right: max(14px, env(safe-area-inset-right));
-  gap: 5px;
+  right: max(12px, env(safe-area-inset-right));
+  gap: 6px;
 }
 
 body.is-touch .quick-slot {
-  padding: 4px 8px;
-  min-width: 46px;
+  padding: 5px 9px;
+  min-width: 50px;
 }
 
 body.is-touch .qs-val {
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 body.is-touch .qs-key {
@@ -939,10 +939,11 @@ body.is-touch .qs-key {
 }
 
 body.is-touch #whisper-bar {
-  bottom: clamp(86px, 23vh, 114px);
-  max-width: min(56vw, 480px);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  max-width: min(46vw, 430px);
   font-size: 11.5px;
-  padding: 4px 12px;
+  line-height: 1.35;
+  padding: 4px 10px;
 }
 
 @media (max-width: 900px), (max-height: 520px) {

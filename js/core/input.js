@@ -105,16 +105,17 @@
           best = z;
         }
       }
+      const camY = game.cameraY || 0;
       if (best && best._hitboxes && best._hitboxes.head) {
         this.mouseScreenX = best._hitboxes.head.x - game.cameraX;
-        this.mouseScreenY = best._hitboxes.head.y + 4;
+        this.mouseScreenY = (best._hitboxes.head.y + 4) - camY;
       } else if (best) {
         this.mouseScreenX = best.x - game.cameraX;
-        this.mouseScreenY = best.y - 108;
+        this.mouseScreenY = (best.y - 108) - camY;
       } else {
         const dir = facingHint || p.facing || 1;
         this.mouseScreenX = (p.x - game.cameraX) + dir * 240;
-        this.mouseScreenY = p.y - (p.crouching ? 62 : 98);
+        this.mouseScreenY = (p.y - (p.crouching ? 62 : 98)) - camY;
       }
     },
 
@@ -173,14 +174,14 @@
         const game = global.Game;
         if (game && game.player) {
           this.mouseScreenX = (game.player.x - game.cameraX) - 220;
-          this.mouseScreenY = game.player.y - (game.player.crouching ? 62 : 98);
+          this.mouseScreenY = (game.player.y - (game.player.crouching ? 62 : 98)) - (game.cameraY || 0);
         }
       });
       bindHold('tc-right', 'KeyD', () => {
         const game = global.Game;
         if (game && game.player) {
           this.mouseScreenX = (game.player.x - game.cameraX) + 220;
-          this.mouseScreenY = game.player.y - (game.player.crouching ? 62 : 98);
+          this.mouseScreenY = (game.player.y - (game.player.crouching ? 62 : 98)) - (game.cameraY || 0);
         }
       });
       bindHold('tc-sprint', 'ShiftLeft');

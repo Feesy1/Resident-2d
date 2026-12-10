@@ -99,7 +99,7 @@
       const sc = wd.getEntityScaleMult();
       const shoulderY = p.y - (p.crouching ? 62 : 98) * sc;
       p.aimWorldX = inp.mouseScreenX + game.cameraX;
-      p.aimWorldY = inp.mouseScreenY;
+      p.aimWorldY = inp.mouseScreenY + (game.cameraY || 0);
       const adx = p.aimWorldX - p.x;
       const ady = p.aimWorldY - shoulderY;
       if (Math.abs(adx) > 10) {

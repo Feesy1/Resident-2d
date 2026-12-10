@@ -284,6 +284,8 @@
     camera: null,
     viewW: 1280,
     viewH: 720,
+    worldH: 720,
+    cameraY: 0,
     _shakeX: 0,
     _shakeY: 0,
     _cameraX: 0,
@@ -508,14 +510,18 @@
       });
     },
 
-    resize(w, h) {
+    resize(w, h, worldH, camY) {
       if (!this.renderer) return;
+      const wh = worldH || this.worldH || 720;
+      const cy = camY !== undefined ? camY : (this.cameraY || 0);
       const dpr = Math.max(1, Math.min(global.devicePixelRatio || 1, 2));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
-      if (this.viewW === w && this.viewH === h && this.canvas.width === rw && this.canvas.height === rh) return;
+      if (this.viewW === w && this.viewH === h && this.worldH === wh && this.cameraY === cy && this.canvas.width === rw && this.canvas.height === rh) return;
       this.viewW = w;
       this.viewH = h;
+      this.worldH = wh;
+      this.cameraY = cy;
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(w, h, false);
       this._applyCamera(w, h, this._shakeX, this._shakeY);
@@ -523,19 +529,21 @@
 
     _applyCamera(w, h, sx, sy) {
       if (!this.camera) return;
+      const wh = this.worldH || 720;
+      const cy = this.cameraY || 0;
       this.camera.left = -sx;
       this.camera.right = w - sx;
-      this.camera.top = h + sy;
-      this.camera.bottom = sy;
+      this.camera.top = (wh - cy) + sy;
+      this.camera.bottom = (wh - cy - h) + sy;
       this.camera.updateProjectionMatrix();
     },
 
-    beginFrame(w, h, cameraX, shakeX, shakeY, time, lightning) {
+    beginFrame(w, h, cameraX, shakeX, shakeY, time, lightning, worldH, cameraY) {
       if (!this.ready) return;
       this._cameraX = cameraX || 0;
       this._shakeX = shakeX || 0;
       this._shakeY = shakeY || 0;
-      this.resize(w, h);
+      this.resize(w, h, worldH, cameraY);
       this._applyCamera(w, h, this._shakeX, this._shakeY);
       this._drawSeq = 0;
       this._usedCount = 0;
@@ -544,12 +552,14 @@
 
       if (this.sharedUniforms) {
         this.sharedUniforms.uCamX.value = this._cameraX;
-        this.sharedUniforms.uViewH.value = h;
+        this.sharedUniforms.uViewH.value = this.worldH || 720;
         this.sharedUniforms.uTime.value = time || 0;
         this.sharedUniforms.uLightning.value = lightning || 0;
       }
       if (this._hazeMesh) {
-        this._hazeMesh.position.set(w * 0.5, h * 0.5, 0);
+        const wh = this.worldH || 720;
+        const cy = this.cameraY || 0;
+        this._hazeMesh.position.set(w * 0.5, (wh - cy) - h * 0.5, 0);
         this._hazeMesh.scale.set(w, h, 1);
       }
       if (global.DQSRig && global.DQSRig.beginFrame) global.DQSRig.beginFrame();

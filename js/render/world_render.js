@@ -239,6 +239,7 @@
       const wd = global.WorldData;
       const vw = game.viewW || 1280;
       const vh = game.viewH || 720;
+      const wh = game.worldH || 720;
 
       for (let i = 0; i < this.rainDrops.length; i++) {
         const r = this.rainDrops[i];
@@ -250,7 +251,7 @@
       if (this.rainSplashes.length < 26 && Math.random() < dt * 22) {
         this.rainSplashes.push({
           x: game.cameraX + Math.random() * vw,
-          y: wd.groundY + 2 + Math.random() * Math.max(18, vh - wd.groundY - 12),
+          y: wd.groundY + 2 + Math.random() * Math.max(18, wh - wd.groundY - 12),
           t: 0, dur: 0.36 + Math.random() * 0.18, maxR: 7 + Math.random() * 8
         });
       }
@@ -295,13 +296,16 @@
     renderFarSkyAndForest(ctx, game) {
       const wd = global.WorldData;
       const w = game.viewW;
-      const h = game.viewH;
+      const vh = game.viewH;
+      const h = game.worldH || 720;
       const camX = game.cameraX;
+      const camY = game.cameraY || 0;
       const t = game.time || 0;
 
       ctx.save();
       ctx.fillStyle = '#060a14';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, w, vh);
+      ctx.translate(0, -camY);
 
       // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline (natural 16:9 aspect — zero ultra-wide stretch!)
       const sky = this.imgs.sky_city;
@@ -405,7 +409,7 @@
       const p = game.player;
       if (!sp || !sp.ready || !this.ready || !wd) return;
 
-      const h = game.viewH;
+      const h = game.worldH || 720;
       const camX = game.cameraX;
       const gy = wd.groundY;
       const t = game.time || 0;
@@ -601,6 +605,7 @@
       const w = game.viewW;
       const h = game.viewH;
       const camX = game.cameraX;
+      const camY = game.cameraY || 0;
       const camL = camX - 180;
       const camR = camX + w + 180;
       const t = game.time || 0;
@@ -610,7 +615,7 @@
       oc.clearRect(0, 0, w, h);
 
       oc.save();
-      oc.translate(-camX + game.shakeX, game.shakeY);
+      oc.translate(-camX + game.shakeX, -camY + game.shakeY);
 
       // Subtle rising radiator steam from Red Sedan open hood
       const sedX = wd.wx(1, 0.255);

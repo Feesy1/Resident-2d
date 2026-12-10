@@ -236,6 +236,8 @@
         const z = this.zombies[i];
         z.y = wd.groundY;
 
+        if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
+
         if (z.dead) {
           z.deadT += dt;
           // Trigger heavy body-hit-asphalt thud + growing dark-comic blood puddle on impact!
@@ -250,7 +252,6 @@
           continue;
         }
 
-        if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
         if (z.flinch > 0) z.flinch = Math.max(0, z.flinch - dt * 3.4);
         if (z.attackLunge > 0) z.attackLunge = Math.max(0, z.attackLunge - dt * 2.1);
         if (z.attackCd > 0) z.attackCd = Math.max(0, z.attackCd - dt);

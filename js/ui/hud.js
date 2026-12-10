@@ -274,12 +274,12 @@
       }
     },
 
-    // Razor-clean minimal aiming crosshair (ZERO yellow reload circle!)
+    // Razor-clean minimal aiming crosshair (hidden on touch devices — zero PC reticle clutter!)
     renderCrosshair(oc, game) {
       if (!game.running || game.ended || this.isModalOpen()) return;
       const inp = global.InputSys;
       const p = game.player;
-      if (!inp || !p) return;
+      if (!inp || !p || inp.isTouch) return;
 
       const x = inp.mouseScreenX;
       const y = inp.mouseScreenY;
@@ -288,12 +288,13 @@
 
       let onHead = false;
       const wx = x + game.cameraX;
+      const wy = y + (game.cameraY || 0);
       const zs = global.ZombieSys ? global.ZombieSys.zombies : [];
       for (let i = 0; i < zs.length; i++) {
         const z = zs[i];
         if (z.dead || !z._hitboxes) continue;
         const h = z._hitboxes.head;
-        if (Math.hypot(wx - h.x, y - h.y) <= h.r + 3) { onHead = true; break; }
+        if (Math.hypot(wx - h.x, wy - h.y) <= h.r + 3) { onHead = true; break; }
       }
 
       oc.save();

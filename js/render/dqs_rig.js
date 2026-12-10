@@ -891,7 +891,7 @@
       const scaleMult = opts.scaleMult || 1.0;
       const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
       const sx = p.x - sp._cameraX;
-      const sy = sp.viewH - p.y;
+      const sy = (sp.worldH || 720) - p.y;
       const baseOrd = 1200 + (++sp._drawSeq) * 30;
 
       rec.root.position.set(sx, sy, 0);
@@ -992,7 +992,7 @@
           worldX: p.x + mLocX,
           worldY: p.y - mLocY,
           screenX: sx + mLocX,
-          screenY: sp.viewH - (sy + mLocY),
+          screenY: (p.y - mLocY) - (sp.cameraY || 0),
           aimRad: aimWorldRad,
           drawn: pistolVisible
         };
@@ -1285,7 +1285,7 @@
       const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
 
       const sx = z.x - sp._cameraX;
-      const sy = sp.viewH - z.y;
+      const sy = (sp.worldH || 720) - z.y;
       const baseOrd = 1200 + (++sp._drawSeq) * 30;
 
       // ZERO cardboard root rotation on death — articulated bone collapse lies flat on asphalt!
@@ -1323,7 +1323,7 @@
 
       const L = opts.light || { r: 1, g: 1, b: 1 };
       const tint = z.tint || null;
-      const isFlash = (z.hitFlash || 0) > 0;
+      const isFlash = !z.dead && (z.hitFlash || 0) > 0;
       const wStage = z.woundStage || 0;
       const fadeAlpha = z.dead ? Math.max(0, 1 - Math.max(0, (z.deadT || 0) - 55.0) / 4.0) : 1.0;
 
