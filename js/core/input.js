@@ -13,6 +13,7 @@
     wheelDelta: 0,
     hasMovedMouse: false,
     isTouch: false,
+    _modeLock: null,
     touchAiming: false,
     touchAimCancel: false,
     _aimDragged: false,
@@ -71,6 +72,12 @@
 
       window.addEventListener('mousemove', (e) => updateMouse(e.clientX, e.clientY));
 
+      window.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && this._modeLock !== 'touch') {
+          this._setTouchMode(false);
+        }
+      });
+
       window.addEventListener('mousedown', (e) => {
         if (this.isTouch) return;
         if (e.target && e.target.closest && e.target.closest('.ui-panel, .modal-card, .title-overlay, button')) return;
@@ -103,10 +110,21 @@
       this._initTouchControls(updateMouse);
     },
 
+    _setTouchMode(enabled) {
+      const next = !!enabled;
+      if (this.isTouch === next && document.body && document.body.classList.contains('is-touch') === next) return;
+      this.isTouch = next;
+      if (document.body) document.body.classList.toggle('is-touch', next);
+      if (!next) {
+        this.touchAiming = false;
+        this.touchAimCancel = false;
+      }
+      if (global.Game && global.Game._resize) global.Game._resize(true);
+    },
+
     _enableTouchMode() {
-      if (this.isTouch) return;
-      this.isTouch = true;
-      if (document.body) document.body.classList.add('is-touch');
+      if (this._modeLock === 'pc') return;
+      this._setTouchMode(true);
     },
 
     _aimAutoForTouch(facingHint) {
@@ -144,14 +162,28 @@
     },
 
     _initTouchControls() {
-      const forceTouch = /[?&]touch=1\b/.test(window.location.search || '');
-      const coarse = forceTouch ||
-                     (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-                     ('ontouchstart' in window) ||
-                     (navigator.maxTouchPoints > 0);
-      if (coarse) this._enableTouchMode();
+      const qs = window.location.search || '';
+      const forcePc = /[?&](pc=1|mode=pc)\b/i.test(qs);
+      const forceTouch = /[?&](touch=1|mode=mobile)\b/i.test(qs);
+      if (forcePc) {
+        this._modeLock = 'pc';
+        this._setTouchMode(false);
+      } else if (forceTouch) {
+        this._modeLock = 'touch';
+        this._setTouchMode(true);
+      } else {
+        // Strict mobile detection: NEVER falsely trigger on Windows PCs with maxTouchPoints > 0!
+        const hasCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const hasFine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+        const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+        if (mobileUa || (hasCoarse && !hasFine)) {
+          this._setTouchMode(true);
+        } else {
+          this._setTouchMode(false);
+        }
+      }
 
-      // Any touch anywhere turns on touch mode (but NEVER shoots on accidental canvas taps!)
+      // Any real touch switches to touch mode unless explicitly locked to PC (?pc=1)
       window.addEventListener('touchstart', () => this._enableTouchMode(), { passive: true });
 
       const pointAimForward = (dir) => {
