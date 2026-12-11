@@ -56,10 +56,11 @@
         actionTask: null,
         _heartbeatTimer: 0,
 
-        // Inventory & Case Evidence
+        // Inventory, Tools & Case Evidence
         silencerAttached: false,
         medkits: 0,
-        evidence: [] // 'dispatch_clipboard' | 'partner_radio' | 'sedan_pass'
+        evidence: [], // 'dispatch_clipboard' | 'partner_radio' | 'sedan_pass'
+        tools: []     // e.g. 'azs_boltcutters', 'fuse_main', 'jack_handle'
       };
     },
 

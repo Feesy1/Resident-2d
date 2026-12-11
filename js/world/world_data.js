@@ -14,6 +14,11 @@
     viewH: 720,
     groundY: 630,
     scene: 'exterior',
+    sceneId: 'highway_41',
+    sceneName: 'ШОССЕ 41 • ПАТРУЛЬ 4-12',
+    isInterior: false,
+    isSafeRoom: false,
+    numZones: 2,
     worldWidth: 2560,
 
     // Live world & story awareness states
@@ -30,6 +35,8 @@
     sedanAlarmTriggeredEver: false,
     breachInspected: false,
     gateUnlocked: false,
+    storyFlags: {},
+    choices: {},
 
     streetlamps: [],
     interactables: [],
@@ -39,8 +46,27 @@
       this.viewH = h;
       this.panelW = Math.max(820, Math.round(h * (16 / 9)));
       this.groundY = Math.round(h * 0.875);
-      this.worldWidth = this.panelW * NUM_ZONES;
+      this.worldWidth = this.panelW * (this.numZones || NUM_ZONES);
       this._syncLamps();
+    },
+
+    applySceneConfig(def, viewH, mem) {
+      this.sceneId = def.id;
+      this.sceneName = def.name || def.id;
+      this.isInterior = !!def.isInterior;
+      this.isSafeRoom = !!def.isSafeRoom;
+      this.scene = def.isInterior ? 'interior' : 'exterior';
+      this.numZones = def.numZones || 1;
+      this.syncMetrics(viewH || this.viewH || 720);
+
+      const usedSet = new Set((mem && mem.usedIds) || []);
+      const unlockSet = new Set((mem && mem.unlockedDoors) || []);
+      this.interactables = (def.interactables || []).map((src) => {
+        const copy = Object.assign({}, src);
+        if (usedSet.has(copy.id)) copy.used = true;
+        if (copy.kind === 'door' && unlockSet.has(copy.id)) copy.locked = false;
+        return copy;
+      });
     },
 
     _syncLamps() {
@@ -82,6 +108,11 @@
     },
 
     reset(viewH) {
+      this.sceneId = 'highway_41';
+      this.sceneName = 'ШОССЕ 41 • ПАТРУЛЬ 4-12';
+      this.isInterior = false;
+      this.isSafeRoom = false;
+      this.numZones = NUM_ZONES;
       this.syncMetrics(viewH || 720);
       this.scene = 'exterior';
       this.introRadioPlayed = false;
@@ -97,8 +128,10 @@
       this.sedanAlarmTriggeredEver = false;
       this.breachInspected = false;
       this.gateUnlocked = false;
+      this.storyFlags = {};
+      this.choices = {};
 
-      // 4 crisp, grounded, meaningful interactions — ZERO awkward window prompts or surprise alarms!
+      // Fallback interactables (SceneManager overwrites with scene definition)
       this.interactables = [
         { id: 'cruiser_trunk',  zone: 0, u: 0.095, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',       shortLabel: 'БАГАЖНИК', pyOff: -86,  pose: 'stand_work' },
         { id: 'partner_gear',   zone: 0, u: 0.858, radius: 76, used: false, kind: 'partner_gear',   label: 'Сумка и рация Орлова',   shortLabel: 'СУМКА',    pyOff: -56,  pose: 'kneel_inspect' },
@@ -112,6 +145,7 @@
     },
 
     getCoverZones() {
+      if (this.isInterior) return [];
       return [
         { id: 'cruiser', x0: this.wx(0, 0.085), x1: this.wx(0, 0.265) },
         { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.985) },
@@ -120,7 +154,7 @@
     },
 
     isPlayerInCover(p) {
-      if (!p || !p.crouching) return false;
+      if (!p || !p.crouching || this.isInterior) return false;
       const zones = this.getCoverZones();
       for (let i = 0; i < zones.length; i++) {
         if (p.x >= zones[i].x0 && p.x <= zones[i].x1) return true;
@@ -129,7 +163,10 @@
     },
 
     resolveEntityX(prevX, nextX, isHero) {
-      const margin = 52;
+      const margin = this.isInterior ? 115 : 52;
+      if (this.isInterior) {
+        return Math.max(margin, Math.min(this.worldWidth - 115, nextX));
+      }
       // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
       const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.885) : (this.worldWidth - 68);
       return Math.max(margin, Math.min(gateStop, nextX));

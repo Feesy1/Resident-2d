@@ -43,17 +43,25 @@
       _nextId = 1;
       this.wave1Triggered = false;
       this.wave2Triggered = false;
-      // Eerie, suspenseful Resident-Evil opening pacing:
-      // NO immediate zombie standing in Alex's face 2 seconds after stepping out of his cruiser!
-      // The stretch from Patrol Cruiser -> Roadblock -> Orlov's Bag is dead quiet & tense in the rain.
-      // First threat emerges from off-screen darkness ONLY after inspecting Orlov's bag / crossing the roadblock!
       const defs = [
-        // 1. Shadow Feeder crouched in dead-lamp darkness beside Crashed Red Sedan
-        { zone: 1, u: 0.15, arch: 'lurker',   ai: 'dormant', beh: 'dormant', facing: -1 },
-        // 2. Heavy Infected Police Officer patrolling under cold halogen near «АЗС 24» exit
-        { zone: 1, u: 0.84, arch: 'brute',    ai: 'calm',    beh: 'patrol', pMinU: 0.75, pMaxU: 0.90, facing: -1 }
+        { spawnKey: 'h41_lurker_sedan', zone: 1, u: 0.15, arch: 'lurker', ai: 'dormant', beh: 'dormant', facing: -1 },
+        { spawnKey: 'h41_brute_gate',   zone: 1, u: 0.84, arch: 'brute',  ai: 'calm',    beh: 'patrol', pMinU: 0.75, pMaxU: 0.90, facing: -1 }
       ];
       for (let i = 0; i < defs.length; i++) this.spawn(defs[i]);
+    },
+
+    loadForScene(sceneDef, mem) {
+      this.zombies = [];
+      _nextId = 1;
+      this.wave1Triggered = !!(mem && mem.wave1Triggered);
+      this.wave2Triggered = !!(mem && mem.wave2Triggered);
+      if (!sceneDef || sceneDef.isSafeRoom || !Array.isArray(sceneDef.zombies)) return;
+      const deadSet = new Set((mem && mem.deadKeys) || []);
+      for (let i = 0; i < sceneDef.zombies.length; i++) {
+        const d = sceneDef.zombies[i];
+        if (d.spawnKey && deadSet.has(d.spawnKey)) continue;
+        this.spawn(d);
+      }
     },
 
     spawn(d) {
@@ -62,7 +70,8 @@
       const x = d.worldX !== undefined ? d.worldX : wd.wx(d.zone || 0, d.u);
       const z = {
         id: _nextId++,
-        scene: 'exterior',
+        spawnKey: d.spawnKey || null,
+        scene: wd.scene || 'exterior',
         zone: d.zone || 0,
         floor: 0,
         arch: d.arch || 'shambler',
@@ -295,14 +304,16 @@
     update(dt, game) {
       const wd = global.WorldData;
       const p = game.player;
-      if (!p) return;
+      if (!p || wd.isSafeRoom) return;
 
-      // Dynamic horror pacing beats: quiet loot stretch -> multi-enemy spike from off-screen!
-      if (!this.wave1Triggered && (wd.partnerGearTaken || p.x >= wd.wx(0, 0.89))) {
-        this.triggerRoadblockWave(game);
-      }
-      if (!this.wave2Triggered && p.x >= wd.wx(1, 0.46)) {
-        this.triggerBreachWave(game);
+      // Dynamic horror pacing beats on Highway 41 only (never inside Safe Rooms or other scenes!)
+      if (wd.sceneId === 'highway_41') {
+        if (!this.wave1Triggered && (wd.partnerGearTaken || p.x >= wd.wx(0, 0.89))) {
+          this.triggerRoadblockWave(game);
+        }
+        if (!this.wave2Triggered && p.x >= wd.wx(1, 0.46)) {
+          this.triggerBreachWave(game);
+        }
       }
 
       const camL = game.cameraX || 0;

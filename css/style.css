@@ -123,6 +123,45 @@ canvas.stage-layer {
   border-radius: 3px;
 }
 
+.zone-tag.is-safe {
+  border-color: rgba(74, 222, 128, 0.52);
+  color: #bbf7d0;
+  background: linear-gradient(180deg, rgba(20, 44, 34, 0.92) 0%, rgba(10, 24, 18, 0.94) 100%);
+}
+
+.save-toast {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 35;
+  background: linear-gradient(180deg, rgba(22, 34, 28, 0.94) 0%, rgba(10, 18, 15, 0.96) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  border-left: 3px solid #4ade80;
+  color: #dcfce7;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 7px 14px;
+  border-radius: 4px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+  pointer-events: none;
+}
+
+.save-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#hud.story-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
 .stealth-pill {
   font-size: 11px;
   font-family: Consolas, 'Courier New', monospace;
@@ -499,6 +538,154 @@ canvas.stage-layer {
   border-color: #e69a42;
   color: #fef3c7;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 12px rgba(230, 154, 66, 0.18);
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-continue {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(72, 46, 16, 0.92) 0%, rgba(36, 22, 9, 0.96) 100%);
+  border: 1px solid #e69a42;
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn-continue:hover {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(96, 62, 20, 0.96) 0%, rgba(48, 29, 10, 0.98) 100%);
+}
+
+.modal-card.modal-pause {
+  width: min(400px, 90vw);
+}
+
+.pause-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pause-stack button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-danger-ghost {
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #fca5a5;
+}
+
+.btn-danger-ghost:hover {
+  border-color: #ef4444;
+  color: #ffffff;
+  background: rgba(127, 29, 29, 0.55);
+}
+
+/* StoryDirector In-Engine Moral Choice Overlay (Touch-First!) */
+.story-choice-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 20px 20px max(26px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(3, 5, 10, 0.18) 0%, rgba(3, 5, 10, 0.72) 100%);
+}
+
+.story-choice-card {
+  width: min(560px, 94vw);
+  background: linear-gradient(180deg, rgba(24, 30, 42, 0.96) 0%, rgba(11, 15, 23, 0.98) 100%);
+  border: 1px solid rgba(230, 154, 66, 0.55);
+  border-top: 3px solid #e69a42;
+  border-radius: 6px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+.story-choice-prompt {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: #fde68a;
+  margin-bottom: 10px;
+}
+
+.story-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 5px;
+  padding: 10px 12px;
+  color: #f8fafc;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.story-choice-btn:hover,
+.story-choice-btn:active {
+  border-color: #e69a42;
+  background: rgba(52, 36, 16, 0.88);
+}
+
+.sc-key {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(230, 154, 66, 0.7);
+  color: #fde68a;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-body strong {
+  font-size: 13.5px;
+  color: #f8fafc;
+}
+
+.sc-body small {
+  font-size: 11.5px;
+  color: #94a3b8;
 }
 
 .btn-row {

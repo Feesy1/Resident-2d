@@ -49,6 +49,8 @@
       global.StageWebGL.init(document.getElementById('puppet-canvas'));
       global.InputSys.init(this._bgCanvas);
       global.HudSys.init();
+      if (global.StoryDirector) global.StoryDirector.init();
+      if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
 
       this._resize(true);
       const scheduleResize = () => {
@@ -82,15 +84,22 @@
           if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(u * 45) + '%';
         }),
         global.WorldRender.preloadAll((u) => {
-          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(45 + u * 40) + '%';
-        }),
-        global.CutsceneSys ? global.CutsceneSys.preload() : Promise.resolve()
+          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(45 + u * 55) + '%';
+        })
       ]).then(() => {
         if (progEl) progEl.textContent = 'Готово к выходу на смену.';
         if (startBtn) startBtn.disabled = false;
+        const contBtn = document.getElementById('btn-continue-game');
+        if (contBtn) contBtn.disabled = false;
         global.WorldData.reset(this.worldH);
+        if (global.SceneManager) global.SceneManager.resetAll();
         this.player = global.PlayerSys.create();
-        global.ZombieSys.reset();
+        if (global.SceneManager) {
+          global.SceneManager.loadSceneImmediate(this, 'highway_41', 'default', { skipAutosave: true });
+        } else {
+          global.ZombieSys.reset();
+        }
+        if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
       });
 
       this._lastTs = performance.now();
@@ -207,10 +216,16 @@
       global.HudSys.closeModals();
 
       global.WorldData.reset(this.worldH);
+      if (global.SceneManager) global.SceneManager.resetAll();
+      if (global.StoryDirector) global.StoryDirector.stop();
       global.VfxSys.reset();
       global.DQSRig.resetHeroState();
       this.player = global.PlayerSys.create();
-      global.ZombieSys.reset();
+      if (global.SceneManager) {
+        global.SceneManager.loadSceneImmediate(this, 'highway_41', 'default', { skipAutosave: true });
+      } else {
+        global.ZombieSys.reset();
+      }
 
       this.running = true;
       this.ended = false;
@@ -220,22 +235,66 @@
       this.cutsceneCruiserOffsetX = 0;
       this.cutsceneHideHero = false;
 
-      if (playIntro && global.CutsceneSys) {
-        this.fadeAlpha = 0;
+      document.getElementById('hud').classList.remove('hidden');
+      this.fadeAlpha = 0.85;
+      global.HudSys._syncCursor();
+      // Fast, atmospheric in-engine radio opening beat via StoryDirector (ZERO heavy video download!)
+      if (global.StoryDirector) {
         global.WorldData.introRadioPlayed = true;
         global.WorldData.knowsOrlov = true;
-        global.CutsceneSys.start(this, () => {
-          document.getElementById('hud').classList.remove('hidden');
-          global.HudSys._syncCursor();
-          global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной и найди след Орлова.', 4.6);
+        global.StoryDirector.play([
+          { type: 'wait', dur: 0.45 },
+          { type: 'say', speaker: 'АЛЕКС', text: '02:17… Шоссе 41. Дым над городом и ни души на трассе.', dur: 3.1 },
+          { type: 'say', speaker: 'АЛЕКС', text: 'Орлов последний раз выходил на связь здесь — надо осмотреться и проверить будку КПП.', dur: 3.6 }
+        ], { bars: true, lockInput: true }, () => {
+          global.HudSys.showWhisper('В магазине 5 патронов. Проверь багажник патрульной и пройди вперёд к КПП-41.', 4.6);
         });
-        global.HudSys._syncCursor();
       } else {
-        document.getElementById('hud').classList.remove('hidden');
-        this.fadeAlpha = 0.85;
-        global.HudSys._syncCursor();
         global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
       }
+    },
+
+    continueFromSave() {
+      if (!global.SaveSystem) return;
+      const data = global.SaveSystem.readRaw();
+      if (!data) {
+        this.startNew(false);
+        return;
+      }
+      global.AudioSys.unlock();
+      global.AudioSys.startAmbience();
+      if (global.InputSys && global.InputSys.isTouch) {
+        this.requestLandscapeFullscreen();
+      }
+      this._resize(true);
+
+      document.getElementById('screen-title').classList.add('hidden');
+      document.getElementById('modal-debrief').classList.add('hidden');
+      global.HudSys.closeModals();
+      if (global.StoryDirector) global.StoryDirector.stop();
+      global.DQSRig.resetHeroState();
+
+      global.SaveSystem.applyToGame(this, data);
+      this.running = true;
+      this.ended = false;
+      this.cutsceneCruiserOffsetX = 0;
+      this.cutsceneHideHero = false;
+      this.fadeAlpha = 0.80;
+      document.getElementById('hud').classList.remove('hidden');
+      global.HudSys._syncCursor();
+      global.HudSys.showWhisper('Загружено сохранение: ' + ((data.meta && data.meta.sceneName) || 'Шоссе 41'), 3.2);
+    },
+
+    returnToTitle() {
+      this.running = false;
+      this.ended = false;
+      if (global.StoryDirector) global.StoryDirector.stop();
+      global.HudSys.closeModals();
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('modal-debrief').classList.add('hidden');
+      document.getElementById('screen-title').classList.remove('hidden');
+      if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
+      global.HudSys._syncCursor();
     },
 
     isPortraitBlocked() {
@@ -244,7 +303,9 @@
 
     isUiBlocked() {
       const inCutscene = !!(global.CutsceneSys && global.CutsceneSys.active);
-      return !this.running || this.ended || inCutscene || this.isPortraitBlocked() || global.HudSys.isModalOpen();
+      const inDoor = !!(global.SceneManager && global.SceneManager.isTransitioning());
+      const inStory = !!(global.StoryDirector && global.StoryDirector.isBlocking());
+      return !this.running || this.ended || inCutscene || inDoor || inStory || this.isPortraitBlocked() || global.HudSys.isModalOpen();
     },
 
     addShake(mag, dur) {
@@ -259,7 +320,75 @@
       if (!it || !p || p.actionTask) return false;
       const targetX = wd.getInteractableX(it);
 
+      // Fast Resident Evil Door Transition (hand reaches handle -> creak -> 0.5s smooth transition -> step inside!)
+      if (it.kind === 'door' && global.SceneManager) {
+        return global.SceneManager.startDoorTransition(this, it);
+      }
+
+      // Safe Room Duty Journal Manual Save!
+      if (it.kind === 'save_point') {
+        p.reloading = false;
+        p.actionTask = { kind: 'save_point', label: 'ЗАПИСЬ В ЖУРНАЛ', t: 0, dur: 0.72, targetIt: it, targetX: targetX, pose: 'stand_work' };
+        if (global.AudioSys && global.AudioSys.playUiClick) global.AudioSys.playUiClick();
+        return true;
+      }
+
+      // Safe Room Base Radio -> Live StoryDirector mini-scene + moral choice test!
+      if (it.kind === 'story_radio') {
+        if (global.StoryDirector) {
+          const alreadyHeard = !!(wd.storyFlags && wd.storyFlags.kpp_radio_orlov);
+          if (alreadyHeard) {
+            global.StoryDirector.play([
+              { type: 'say', speaker: 'РАЦИЯ КПП', radio: true, text: 'Только белый шум… Орлов сказал, что пробивается к Полицейскому участку.', dur: 3.4 }
+            ], { bars: true, lockInput: true });
+          } else {
+            global.StoryDirector.play([
+              { type: 'faceHero', dir: 1 },
+              { type: 'say', speaker: 'АЛЕКС', text: '«Борт 4-12, приём… Орлов, ответь! Кто-нибудь на частоте?»', dur: 3.2 },
+              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, text: '«…А-Алекс?! Чёрт, слышишь меня?! Не лезь напрямую по шоссе… у заправки завал и… они не люди, Алекс!»', dur: 4.6 },
+              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, text: '«Я пробиваюсь к участку… здесь на АЗС кто-то ещё прячется в магазине… помоги, если сможешь…»', dur: 4.5 },
+              { type: 'setFlag', key: 'kpp_radio_orlov', value: true },
+              {
+                type: 'choice',
+                prompt: 'ОТВЕТ ПО РАЦИИ (ВЛИЯЕТ НА СЮЖЕТ)',
+                options: [
+                  {
+                    label: '«Держись, Орлов! Я проверю АЗС и вытащу тебя из участка.»',
+                    sub: 'Обещать помощь напарнику и проверить выживших на АЗС',
+                    flag: 'promise_orlov',
+                    value: 'help',
+                    next: [
+                      { type: 'say', speaker: 'АЛЕКС', text: '«Держись, брат! Я пробьюсь через «АЗС 24» и найду тебя в участке!»', dur: 3.2 }
+                    ]
+                  },
+                  {
+                    label: '«Сначала мне нужно понять, что происходит, и выбраться живым.»',
+                    sub: 'Осторожный прагматичный настрой (выживание прежде всего)',
+                    flag: 'promise_orlov',
+                    value: 'cautious',
+                    next: [
+                      { type: 'say', speaker: 'АЛЕКС', text: '«Связь сдохла… Нужно думать головой. Сначала разберусь, как пройти «АЗС 24».»', dur: 3.4 }
+                    ]
+                  }
+                ]
+              }
+            ], { bars: true, lockInput: true }, () => {
+              if (global.SaveSystem) global.SaveSystem.save(this, { type: 'auto', label: 'Будка КПП-41' });
+            });
+          }
+        }
+        return true;
+      }
+
       // Locked Quarantine Checkpoint Gate — cannot sprint past without Quarantine Pass from Red Sedan!
+      if (it.kind === 'save_point') {
+        if (global.SaveSystem) {
+          global.SaveSystem.save(this, { type: 'manual' });
+          global.HudSys.showWhisper('Запись внесена в журнал КПП-41. Прогресс надёжно сохранён.', 3.4);
+        }
+        return true;
+      }
+
       if (it.kind === 'checkpoint_end') {
         if (!p.evidence.includes('sedan_pass')) {
           if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
@@ -331,6 +460,14 @@
         return true;
       }
 
+      if (it.kind === 'save_point') {
+        if (global.SaveSystem) {
+          global.SaveSystem.save(this, { type: 'manual' });
+          global.HudSys.showWhisper('Запись внесена в журнал КПП-41. Прогресс надёжно сохранён.', 3.4);
+        }
+        return true;
+      }
+
       if (it.kind === 'checkpoint_end') {
         wd.gateUnlocked = true;
         if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
@@ -373,15 +510,38 @@
       }
 
       if (this.running && !this.ended) {
-        if (inp.consume('Tab') || inp.consume('KeyI')) {
-          global.HudSys.toggleBackpack();
+        if (inp.consume('Escape')) {
+          if (global.HudSys.backpackOpen) {
+            global.HudSys.closeModals();
+          } else if (!(global.StoryDirector && global.StoryDirector.active) && !(global.SceneManager && global.SceneManager.isTransitioning())) {
+            global.HudSys.togglePause();
+          }
         }
-        if (inp.consume('Escape') && global.HudSys.isModalOpen()) {
-          global.HudSys.closeModals();
+        if ((inp.consume('Tab') || inp.consume('KeyI')) && !global.HudSys.pauseOpen && !(global.StoryDirector && global.StoryDirector.active)) {
+          global.HudSys.toggleBackpack();
         }
       }
 
+      // FULL FREEZE WHILE PAUSED (zombies, timers, weather, stamina stop 100%!)
+      if (global.HudSys && global.HudSys.pauseOpen) {
+        inp.endFrame();
+        return;
+      }
+
+      // Active Fast RE Door Transition
+      if (global.SceneManager && global.SceneManager.isTransitioning()) {
+        this.time += dt;
+        global.SceneManager.updateTransition(dt, this);
+        global.WorldRender.updateWeather(dt, this);
+        inp.endFrame();
+        return;
+      }
+
       if (this.fadeAlpha > 0) this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 1.4);
+
+      if (global.StoryDirector) {
+        global.StoryDirector.update(dt, this);
+      }
 
       if (this.hitstop > 0) {
         this.hitstop -= dt;
@@ -478,7 +638,7 @@
 
         // Queue Hero FIRST so live muzzle world coords are exact for Flashlight/Muzzle GPU lights!
         if (p && !this.cutsceneHideHero) {
-          global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: false });
+          global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: !!wd.isInterior });
         }
 
         // Queue dead corpses first, then living infected
@@ -488,7 +648,7 @@
             const z = zs[i];
             if ((pass === 0 && !z.dead) || (pass === 1 && z.dead)) continue;
             if (z.x < this.cameraX - 240 || z.x > this.cameraX + this.viewW + 240) continue;
-            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: sc, heroX: p ? p.x : 0, isInterior: false });
+            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: sc, heroX: p ? p.x : 0, isInterior: !!wd.isInterior });
           }
         }
 
@@ -502,7 +662,10 @@
       if (cs && cs.active) {
         cs.renderOverlay(this._fxCtx, this);
       } else {
-        global.HudSys.renderCrosshair(this._fxCtx, this);
+        if (global.StoryDirector) global.StoryDirector.renderOverlay(this._fxCtx, this);
+        if (!(global.StoryDirector && global.StoryDirector.isBlocking()) && !(global.SceneManager && global.SceneManager.isTransitioning())) {
+          global.HudSys.renderCrosshair(this._fxCtx, this);
+        }
       }
     }
   };

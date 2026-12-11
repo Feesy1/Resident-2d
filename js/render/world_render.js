@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s16';
+  const VER = '?v=s18';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
@@ -50,7 +50,10 @@
     gate_ems:      './assets/slice/prop_quarantine_gate_ems.webp',
     blood_0:       './assets/slice/blood_splat_0.webp',
     blood_1:       './assets/slice/blood_splat_1.webp',
-    blood_2:       './assets/slice/blood_splat_2.webp'
+    blood_2:       './assets/slice/blood_splat_2.webp',
+    safe_kpp:      './assets/slice/bg_safe_kpp.webp',
+    safe_kpp_nrm:  './assets/slice/bg_safe_kpp_nrm.webp',
+    safe_kpp_ems:  './assets/slice/bg_safe_kpp_ems.webp'
   };
 
   const WorldRender = {
@@ -145,6 +148,7 @@
       makeMesh('sedan',      'sedan',     'sedan_nrm',     'sedan_ems',     650, 1.00);
       makeMesh('gate',       'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
       makeMesh('roadFlare',  'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
+      makeMesh('safeKpp',    'safe_kpp',  'safe_kpp_nrm',  'safe_kpp_ems',  12,  0.42);
 
       // Wet specular GPU blood pool meshes (24 pooled quads!)
       this.bloodMeshes = [];
@@ -311,6 +315,10 @@
       ctx.save();
       ctx.fillStyle = '#060a14';
       ctx.fillRect(0, 0, w, vh);
+      if (wd.isInterior) {
+        ctx.restore();
+        return;
+      }
       ctx.translate(0, -camY);
 
       // Layer 0 (Parallax 0.14x): Storm Clouds + Ruined Burning City Skyline
@@ -429,6 +437,60 @@
       const camX = game.cameraX;
       const gy = wd.groundY;
       const t = game.time || 0;
+
+      // ----------------------------------------------------------------------
+      // INTERIOR SCENE RENDERING (Safe Rooms, Shops, Police Station Rooms!)
+      // ----------------------------------------------------------------------
+      if (wd.isInterior) {
+        const extKeys = ['roadA', 'roadB', 'cruiser', 'cruiserDrv', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
+        for (let i = 0; i < extKeys.length; i++) {
+          if (this.meshes[extKeys[i]]) this.meshes[extKeys[i]].visible = false;
+        }
+        sp.clearLights();
+        if (sp.sharedUniforms) {
+          // Cozy sheltered Safe Room contrast (warmer & calmer than stormy night outside!)
+          sp.sharedUniforms.uAmbient.value.set(0.24, 0.23, 0.25);
+        }
+        const lampPulse = 0.94 + Math.sin(t * 2.1) * 0.04 + Math.sin(t * 6.3) * 0.02;
+        // Light 0: Warm amber banker desk lamp over save journal & radio
+        sp.setLight(0, wd.wx(0, 0.440), Math.round(h * 0.545), 620, 120, 1.0, 0.72, 0.34, 1.48 * lampPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
+        // Light 1: Soft green "ВЫХОД" sign glow above left steel door
+        sp.setLight(1, wd.wx(0, 0.202), Math.round(h * 0.275), 320, 80, 0.26, 0.92, 0.56, 0.78, 0, 1, 0, -2, 0.20, 14.0, 1.5);
+        // Light 2: Cool rainy night spill through barred window
+        sp.setLight(2, wd.wx(0, 0.575), Math.round(h * 0.415), 420, 95, 0.40, 0.62, 0.96, 0.68, 0, 1, 0, -2, 0.22, 16.0, 1.5);
+        // Light 3: Subtle distant burning-city orange glint through right corner of window
+        sp.setLight(3, wd.wx(0, 0.625), Math.round(h * 0.495), 260, 70, 1.0, 0.48, 0.18, 0.36 * (0.85 + Math.sin(t * 3.8) * 0.15), 0, 1, 0, -2, 0.18, 12.0, 1.0);
+        // Light 6: Alex's aimable tactical flashlight [F] works naturally inside interiors!
+        if (p && p.flashlightOn) {
+          const muz = sp.lastHeroMuzzle;
+          const sc = wd.getEntityScaleMult();
+          const fx = muz ? muz.worldX : (p.x + p.facing * 38 * sc);
+          const fy = muz ? muz.worldY : (p.y - (p.crouching ? 62 : 96) * sc);
+          const ang = muz ? muz.aimRad : p.aimRad;
+          sp.setLight(6, fx, fy, 520, 72, 0.90, 0.95, 1.0, 1.35, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
+        }
+        // Light 7: Muzzle flash if fired
+        if (p && p.muzzleFlash > 0) {
+          const muz = sp.lastHeroMuzzle;
+          const mx = muz ? muz.worldX : (p.x + p.facing * 42);
+          const my = muz ? muz.worldY : (p.y - 96);
+          const mf = Math.min(1, p.muzzleFlash * 14);
+          sp.setLight(7, mx, my, 420, 80, 1.0, 0.76, 0.34, 2.0 * mf, 0, 1, 0, -2, 0.32, 18.0, 1.0);
+        }
+
+        const mSafe = this.meshes.safeKpp;
+        if (mSafe) {
+          this._placeQuad(mSafe, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false);
+          mSafe.material.uniforms.uEmsColR.value.set(1.42 * lampPulse, 0.98 * lampPulse, 0.42 * lampPulse);
+          mSafe.material.uniforms.uEmsColG.value.set(0.20, 0.88, 0.46);
+        }
+        for (let i = 0; i < this.bloodMeshes.length; i++) {
+          this.bloodMeshes[i].visible = false;
+        }
+        return;
+      }
+
+      if (this.meshes.safeKpp) this.meshes.safeKpp.visible = false;
 
       // ----------------------------------------------------------------------
       // A. UPDATE ALL 8 REAL GPU LIGHTS (shared by Road, Props, Blood & DQS!)
@@ -650,7 +712,8 @@
       oc.save();
       oc.translate(-camX + game.shakeX, -camY + game.shakeY);
 
-      // Subtle rising radiator steam from Red Sedan open hood
+      // Subtle rising radiator steam from Red Sedan open hood (exterior only!)
+      if (!wd.isInterior) {
       const sedX = wd.wx(1, 0.255);
       if (sedX + 200 >= camL && sedX - 200 <= camR) {
         const hoodX = sedX + 102;
@@ -701,6 +764,7 @@
         oc.beginPath(); oc.ellipse(s.x, s.y, rr, rr * 0.24, 0, 0, Math.PI * 2); oc.stroke();
       }
       oc.restore();
+      }
 
       // Grounded Contact Shadows (AO ovals under Alex & every Zombie — shrink during mid-air pounce leap!)
       oc.save();
@@ -771,7 +835,8 @@
         oc.restore();
       }
 
-      // Subtle low foreground mist wisps passing ankles
+      // Subtle low foreground mist wisps passing ankles (exterior only!)
+      if (!wd.isInterior) {
       for (let i = 0; i < this.fogWisps.length; i++) {
         const f = this.fogWisps[i];
         if (f.x + f.w < camL || f.x - f.w > camR) continue;
@@ -781,6 +846,7 @@
         fg.addColorStop(1, 'rgba(130, 158, 194, 0)');
         oc.fillStyle = fg;
         oc.beginPath(); oc.ellipse(f.x, fy, f.w * 0.5, f.h * 0.60, 0, 0, Math.PI * 2); oc.fill();
+      }
       }
 
       // DIEGETIC INTERACTION PROMPT & CIRCULAR RADIAL PROGRESS RING (Resident Evil / Signalis style!)
@@ -901,7 +967,8 @@
 
       oc.restore(); // Back to Screen Space!
 
-      // 2-Layer Slanted Wind-Driven Rain
+      // 2-Layer Slanted Wind-Driven Rain + Roadside Foreground Parallax (exterior only!)
+      if (!wd.isInterior) {
       oc.save();
       oc.strokeStyle = 'rgba(176, 206, 248, 0.13)';
       oc.lineWidth = 0.85;
@@ -978,6 +1045,7 @@
         oc.fill();
       }
       oc.restore();
+      }
 
       // Subtle atmospheric vignette + low-HP heartbeat danger pulse + damage edge flash + smooth fade
       oc.save();

@@ -736,6 +736,32 @@
       this._tone(115, 36, 0.22, 'triangle', 0.42, t, this.sfxGain, 260);
       this._noise(0.14, 90, 950, 0.34, t);
       this._tone(340, 180, 0.055, 'square', 0.12, t + 0.02, this.sfxGain, 850);
+    },
+
+    // Heavy locked door handle rattle (Resident Evil style feedback)
+    playDoorLocked() {
+      if (!this._canPlay() || !this._throttle('dlock', 350)) return;
+      const t = this.ctx.currentTime;
+      this._tone(210, 140, 0.06, 'square', 0.16, t, this.sfxGain, 760);
+      this._noise(0.06, 400, 1800, 0.16, t);
+      this._tone(195, 130, 0.07, 'square', 0.15, t + 0.11, this.sfxGain, 720);
+      this._noise(0.07, 360, 1650, 0.15, t + 0.11);
+    },
+
+    // Warm calm Safe-Room journal save chord (Resident Evil serenity beat)
+    playSaveChime() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(329.63, 329.63, 0.75, 'sine', 0.11, t, this.sfxGain, 1200);
+      this._tone(440.00, 440.00, 0.85, 'sine', 0.10, t + 0.12, this.sfxGain, 1400);
+      this._tone(523.25, 523.25, 1.05, 'sine', 0.09, t + 0.24, this.sfxGain, 1600);
+    },
+
+    // Clean subtle police-UI click
+    playUiClick() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(680, 420, 0.035, 'triangle', 0.09, t, this.sfxGain, 1800);
     }
   };
 

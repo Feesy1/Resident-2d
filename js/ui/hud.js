@@ -18,26 +18,36 @@
 
   const HudSys = {
     backpackOpen: false,
+    pauseOpen: false,
     selectedItemId: 'pistol',
     _whisperTimer: 0,
 
     init() {
       const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-      bind('btn-start-game', () => global.Game && global.Game.startNew(true));
-      bind('btn-intro-movie', () => this.setIntroMode('movie'));
-      bind('btn-intro-comic', () => this.setIntroMode('comic'));
+      bind('btn-start-game', () => global.Game && global.Game.startNew(false));
+      bind('btn-continue-game', () => global.Game && global.Game.continueFromSave());
       bind('btn-retry', () => global.Game && global.Game.startNew(false));
       bind('btn-skip-cutscene', () => global.CutsceneSys && global.Game && global.CutsceneSys.skip(global.Game));
       bind('btn-open-bag', () => this.toggleBackpack());
       bind('btn-close-bag', () => this.closeModals());
+      bind('btn-pause', () => this.togglePause());
+      bind('btn-pause-close', () => this.setPause(false));
+      bind('btn-pause-resume', () => this.setPause(false));
+      bind('btn-pause-load', () => {
+        if (global.Game && global.SaveSystem && global.SaveSystem.hasSave()) {
+          this.setPause(false);
+          global.Game.continueFromSave();
+        }
+      });
+      bind('btn-pause-mute', () => this._toggleMute());
+      bind('btn-pause-fs', () => global.Game && global.Game.toggleFullscreen());
+      bind('btn-pause-menu', () => {
+        this.setPause(false);
+        if (global.Game && global.Game.returnToTitle) global.Game.returnToTitle();
+      });
       bind('btn-fullscreen', () => global.Game && global.Game.toggleFullscreen());
       bind('btn-lock-landscape', () => global.Game && global.Game.requestLandscapeFullscreen());
-      bind('btn-mute', () => {
-        if (!global.AudioSys) return;
-        global.AudioSys.setMuted(!global.AudioSys.muted);
-        const b = document.getElementById('btn-mute');
-        if (b) b.textContent = global.AudioSys.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
-      });
+      bind('btn-mute', () => this._toggleMute());
       bind('qs-flashlight', () => {
         const p = global.Game && global.Game.player;
         if (p) { p.flashlightOn = !p.flashlightOn; if (global.AudioSys) global.AudioSys.playFlashlight(); }
@@ -45,35 +55,16 @@
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
       bind('qs-bag', () => this.toggleBackpack());
       this.syncFullscreenBtn();
-      this._initIntroMode();
     },
 
-    _initIntroMode() {
-      let m = 'movie';
-      try {
-        const sp = new URLSearchParams(window.location.search || '');
-        const qp = sp.get('intro');
-        if (qp === 'comic' || qp === 'movie') m = qp;
-        else {
-          const saved = window.localStorage && window.localStorage.getItem('r2d_intro_mode');
-          if (saved === 'comic' || saved === 'movie') m = saved;
-        }
-      } catch (_) {}
-      this.setIntroMode(m, true);
-    },
-
-    setIntroMode(mode, silent) {
-      const m = mode === 'comic' ? 'comic' : 'movie';
-      if (global.CutsceneSys && global.CutsceneSys.setMode) {
-        global.CutsceneSys.setMode(m);
-      }
-      const bm = document.getElementById('btn-intro-movie');
-      const bc = document.getElementById('btn-intro-comic');
-      if (bm) bm.classList.toggle('is-active', m === 'movie');
-      if (bc) bc.classList.toggle('is-active', m === 'comic');
-      if (!silent) {
-        try { window.localStorage && window.localStorage.setItem('r2d_intro_mode', m); } catch (_) {}
-      }
+    _toggleMute() {
+      if (!global.AudioSys) return;
+      global.AudioSys.setMuted(!global.AudioSys.muted);
+      const txt = global.AudioSys.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+      const b = document.getElementById('btn-mute');
+      if (b) b.textContent = txt;
+      const pb = document.getElementById('btn-pause-mute');
+      if (pb) pb.textContent = txt;
     },
 
     syncFullscreenBtn() {
@@ -94,7 +85,7 @@
 
     toggleBackpack() {
       const game = global.Game;
-      if (!game || !game.running || game.ended) return;
+      if (!game || !game.running || game.ended || this.pauseOpen) return;
       this.backpackOpen = !this.backpackOpen;
       const m = document.getElementById('modal-backpack');
       if (m) m.classList.toggle('hidden', !this.backpackOpen);
@@ -102,15 +93,40 @@
       this._syncCursor();
     },
 
+    setPause(open) {
+      const game = global.Game;
+      if (open && (!game || !game.running || game.ended)) return;
+      this.pauseOpen = !!open;
+      if (this.pauseOpen) {
+        this.backpackOpen = false;
+        const mb = document.getElementById('modal-backpack');
+        if (mb) mb.classList.add('hidden');
+        if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
+        const pm = document.getElementById('btn-pause-mute');
+        if (pm && global.AudioSys) pm.textContent = global.AudioSys.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+      }
+      const mp = document.getElementById('modal-pause');
+      if (mp) mp.classList.toggle('hidden', !this.pauseOpen);
+      if (global.AudioSys && global.AudioSys.playUiClick) global.AudioSys.playUiClick();
+      this._syncCursor();
+    },
+
+    togglePause() {
+      this.setPause(!this.pauseOpen);
+    },
+
     closeModals() {
       this.backpackOpen = false;
+      this.pauseOpen = false;
       const mb = document.getElementById('modal-backpack');
       if (mb) mb.classList.add('hidden');
+      const mp = document.getElementById('modal-pause');
+      if (mp) mp.classList.add('hidden');
       this._syncCursor();
     },
 
     isModalOpen() {
-      return this.backpackOpen;
+      return this.backpackOpen || this.pauseOpen;
     },
 
     _syncCursor() {
@@ -270,7 +286,12 @@
 
       const zTag = document.getElementById('zone-tag');
       if (zTag) {
-        zTag.textContent = p.x < wd.panelW ? 'ШОССЕ 41 • ПАТРУЛЬ 4-12' : 'ШОССЕ 41 • ПРОЛОМ И ПОДХОД К «АЗС 24»';
+        if (wd.sceneId === 'highway_41') {
+          zTag.textContent = p.x < wd.panelW ? 'ШОССЕ 41 • ПАТРУЛЬ 4-12' : 'ШОССЕ 41 • ПРОЛОМ И ПОДХОД К «АЗС 24»';
+        } else {
+          zTag.textContent = wd.sceneName || 'СЕКТОР';
+        }
+        zTag.classList.toggle('is-safe', !!wd.isSafeRoom);
       }
 
       const stEl = document.getElementById('stealth-pill');
