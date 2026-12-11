@@ -160,6 +160,9 @@
 
       // Apply scene metrics & interior/safe-room state to WorldData
       wd.applySceneConfig(def, game.worldH || 720, mem);
+      if (def.isInterior && global.WorldRender && global.WorldRender.preloadInteriorLazy) {
+        global.WorldRender.preloadInteriorLazy();
+      }
 
       // Reset VFX blood/tracers cleanly for the new room
       if (global.VfxSys && global.VfxSys.reset) global.VfxSys.reset();
@@ -244,6 +247,13 @@
       p.doorReach = 1.0;
       if (global.AudioSys && global.AudioSys.playDoor) {
         global.AudioSys.playDoor(true);
+      }
+
+      if (doorIt.targetScene) {
+        const tgt = this.getScene(doorIt.targetScene);
+        if (tgt && tgt.isInterior && global.WorldRender && global.WorldRender.preloadInteriorLazy) {
+          global.WorldRender.preloadInteriorLazy();
+        }
       }
 
       this.transition = {

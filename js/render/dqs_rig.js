@@ -22,18 +22,40 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s14';
+  const VER = '?v=s19';
 
+  const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
   const WALKER_BASE = './assets/dqs/walker/';
   const COP_WALKER_BASE = './assets/dqs/walker_cop/';
 
-  const WALKER_CORE_HEADS = ['neutral', 'aggro', 'pain', 'dead'];
-  const WALKER_LAZY_HEADS = [
-    'blink', 'tense', 'combat', 'combat_dart',
-    'aggro_idle', 'roar', 'roar_mid', 'roar_max',
-    'roar_glow', 'scream_mid', 'scream_apex'
-  ];
+  function loadAtlasTexture(url) {
+    const T = global.THREE;
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () {
+        const tex = new T.Texture(img);
+        tex.generateMipmaps = true;
+        tex.minFilter = T.LinearMipmapLinearFilter;
+        tex.magFilter = T.LinearFilter;
+        tex.needsUpdate = true;
+        resolve(tex);
+      };
+      img.onerror = function () { reject(new Error('Atlas tex failed: ' + url)); };
+      img.src = url + VER;
+    });
+  }
+
+  function calcAtlasUvDelta(atlasInfo, baseKey, swapKey) {
+    if (!atlasInfo || !atlasInfo.rects) return [0, 0];
+    const r0 = atlasInfo.rects[baseKey];
+    const r1 = atlasInfo.rects[swapKey];
+    if (!r0 || !r1) return [0, 0];
+    // r = [sx0, sy0, ax, ay, cw, ch]; both share exact same sx0/sy0 union bbox!
+    const du = (r1[2] - r0[2]) / atlasInfo.w;
+    const dv = -(r1[3] - r0[3]) / atlasInfo.h;
+    return [du, dv];
+  }
 
   const POLICE_LOWER_BONES = {
     pelvis: true,
@@ -163,13 +185,16 @@
     });
   }
 
-  function buildStaticLayerTemplate(layerDesc) {
+  function buildStaticLayerTemplate(layerDesc, atlasInfo, rectKey) {
     const verts = layerDesc.vertices;
     const tris = layerDesc.triangles;
     const boneNames = layerDesc.bones_bound;
     const weightsObj = layerDesc.weights;
     const nVerts = verts.length;
     const k = boneNames.length;
+    const rect = (atlasInfo && atlasInfo.rects && rectKey) ? atlasInfo.rects[rectKey] : null;
+    const aw = atlasInfo ? atlasInfo.w : POT_W;
+    const ah = atlasInfo ? atlasInfo.h : POT_H;
 
     const restXY = new Float32Array(nVerts * 2);
     const uvArr = new Float32Array(nVerts * 2);
@@ -178,15 +203,33 @@
       const vy = verts[i][1];
       restXY[i * 2] = vx;
       restXY[i * 2 + 1] = vy;
-      uvArr[i * 2] = vx / POT_W;
-      uvArr[i * 2 + 1] = 1.0 - (vy / POT_H);
+      if (rect) {
+        // Exact UV inside packed sprite-sheet atlas!
+        // Rig coords (896x1200) -> 0.5x source image (448x600) -> atlas offset [ax, ay]
+        const sx = vx * 0.5;
+        const sy = vy * 0.5;
+        uvArr[i * 2] = (rect[2] + (sx - rect[0])) / aw;
+        uvArr[i * 2 + 1] = 1.0 - (rect[3] + (sy - rect[1])) / ah;
+      } else {
+        uvArr[i * 2] = vx / POT_W;
+        uvArr[i * 2 + 1] = 1.0 - (vy / POT_H);
+      }
     }
 
     const indices = new Uint16Array(tris.length * 3);
     for (let i = 0; i < tris.length; i++) {
-      indices[i * 3] = tris[i][0];
-      indices[i * 3 + 1] = tris[i][1];
-      indices[i * 3 + 2] = tris[i][2];
+      const i0 = tris[i][0], i1 = tris[i][1], i2 = tris[i][2];
+      // Guarantee strict GL CCW FrontSide winding for flipSign = +1 (avoids Three.js 2-pass DoubleSide!)
+      const v0 = verts[i0], v1 = verts[i1], v2 = verts[i2];
+      const areaYDown = (v1[0] - v0[0]) * (v2[1] - v0[1]) - (v1[1] - v0[1]) * (v2[0] - v0[0]);
+      indices[i * 3] = i0;
+      if (areaYDown > 0) {
+        indices[i * 3 + 1] = i2;
+        indices[i * 3 + 2] = i1;
+      } else {
+        indices[i * 3 + 1] = i1;
+        indices[i * 3 + 2] = i2;
+      }
     }
 
     const rawWeights = new Array(k);
@@ -534,122 +577,113 @@
     preloadAll(onProgress) {
       if (this.ready) { if (onProgress) onProgress(1); return Promise.resolve(); }
       if (this._loadPromise) return this._loadPromise;
-      const totalSteps = 56;
+
+      // ULTRA-FAST 4-REQUEST PARALLEL LOAD (replaces 56 sequential waterfall HTTP requests & 47 canvases!)
       let doneSteps = 0;
+      const totalSteps = 4;
       const tick = function () {
         doneSteps++;
         if (onProgress) onProgress(Math.min(0.99, doneSteps / totalSteps));
       };
 
-      const loadHero = () => fetchJson(HERO_BASE + 'rig_v2.json').then((rig) => {
-        tick();
-        const animNames = ['walk', 'pistol_draw', 'pistol_walk', 'pistol_shoot', 'pistol_auto_shoot', 'pistol_reload'];
-        const animProms = animNames.map((n) => fetchJson(HERO_BASE + 'animations/' + n + '.json').then((d) => { tick(); return [n, d]; }));
-        const layerNames = Object.keys(rig.layers);
-        const layerTemplates = {};
-        const layerTextures = {};
-        const layerProms = layerNames.map((ln) => {
-          layerTemplates[ln] = buildStaticLayerTemplate(rig.layers[ln]);
-          return loadDqsTexture(HERO_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
-        });
-        const swapProm = loadDqsTexture(HERO_BASE + 'layers/leg_right_empty.webp').then((tex) => { tick(); return { leg_right_empty: tex }; });
-        return Promise.all([Promise.all(animProms), Promise.all(layerProms), swapProm]).then(([animEntries, , swapTextures]) => {
-          const animations = {};
-          for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
-          return {
-            id: 'police', isZombie: false, nativeFacing: 1,
-            footPivot: [448.0, 1162.0], pixelHeight: 1104.0, targetPx: 176.0,
-            bones: rig.bones, renderOrder: rig.render_order,
-            pistolAnchors: rig.pistol_vfx_anchors_rest || { bone: 'prop_R', muzzle_xy: [395, 912], eject_xy: [408, 804], magwell_xy: [288, 760] },
-            layerTemplates: layerTemplates, layerTextures: layerTextures, swapTextures: swapTextures,
-            animations: animations
-          };
-        });
-      });
+      const pBundle = fetchJson(DQS_BASE + 'dqs_bundle.json').then((d) => { tick(); return d; });
+      const pHeroTex = loadAtlasTexture(HERO_BASE + 'hero_atlas.webp').then((t) => { tick(); return t; });
+      const pWalkTex = loadAtlasTexture(WALKER_BASE + 'walker_atlas.webp').then((t) => { tick(); return t; });
+      const pCopTex = loadAtlasTexture(COP_WALKER_BASE + 'cop_atlas.webp').then((t) => { tick(); return t; });
 
-      const loadWalker = () => Promise.all([
-        fetchJson(WALKER_BASE + 'rig_v6.json'),
-        fetchJson(WALKER_BASE + 'animations/aggro_controllers.json')
-      ]).then(([rig, aggroCtrl]) => {
-        tick(); tick();
-        const animNames = ['idle', 'walk', 'aggro_transform', 'aggro_idle', 'aggro_walk', 'aggro_attack'];
-        const animProms = animNames.map((n) => fetchJson(WALKER_BASE + 'animations/' + n + '.json').then((d) => { tick(); return [n, d]; }));
-        const bones = rig.bones.concat(aggroCtrl.aux_bones || []);
-        const renderOrder = aggroCtrl.render_order_with_neck || rig.render_order;
-        const layerTemplates = {};
-        const layerTextures = {};
-        const allLayerNames = Object.keys(rig.layers);
-        if (allLayerNames.indexOf('neck_tendons') === -1) allLayerNames.push('neck_tendons');
-        const layerProms = allLayerNames.map((ln) => {
+      this._loadPromise = Promise.all([pBundle, pHeroTex, pWalkTex, pCopTex]).then(([bundle, heroTex, walkTex, copTex]) => {
+        // 1. Build Hero asset from packed atlas
+        const hRig = bundle.hero.rig;
+        const hAtlas = bundle.hero.atlas;
+        const hTemplates = {};
+        const hTextures = {};
+        const hLayers = Object.keys(hRig.layers);
+        for (let i = 0; i < hLayers.length; i++) {
+          const ln = hLayers[i];
+          hTemplates[ln] = buildStaticLayerTemplate(hRig.layers[ln], hAtlas, ln);
+          hTextures[ln] = heroTex;
+        }
+        const legEmptyUv = calcAtlasUvDelta(hAtlas, 'leg_right', 'leg_right_empty');
+        this.heroAsset = {
+          id: 'police', isZombie: false, nativeFacing: 1,
+          footPivot: [448.0, 1162.0], pixelHeight: 1104.0, targetPx: 176.0,
+          bones: hRig.bones, renderOrder: hRig.render_order,
+          pistolAnchors: hRig.pistol_vfx_anchors_rest || { bone: 'prop_R', muzzle_xy: [395, 912], eject_xy: [408, 804], magwell_xy: [288, 760] },
+          layerTemplates: hTemplates, layerTextures: hTextures,
+          swapUvOffsets: { leg_right_empty: legEmptyUv },
+          animations: bundle.hero.animations
+        };
+
+        // 2. Build Walker asset from packed atlas
+        const wRig = bundle.walker.rig;
+        const aggroCtrl = bundle.walker.aggroCtrl;
+        const wAtlas = bundle.walker.atlas;
+        const wBones = wRig.bones.concat(aggroCtrl.aux_bones || []);
+        const wOrder = aggroCtrl.render_order_with_neck || wRig.render_order;
+        const wTemplates = {};
+        const wTextures = {};
+        const wLayers = Object.keys(wRig.layers);
+        if (wLayers.indexOf('neck_tendons') === -1) wLayers.push('neck_tendons');
+        for (let i = 0; i < wLayers.length; i++) {
+          const ln = wLayers[i];
           let desc;
           if (ln === 'neck_tendons' && aggroCtrl.neck_tendons_layer) desc = aggroCtrl.neck_tendons_layer;
           else if (ln === 'head' && aggroCtrl.head_expanded_layer) desc = aggroCtrl.head_expanded_layer;
           else {
-            const base = rig.layers[ln];
+            const base = wRig.layers[ln];
             const ov = aggroCtrl.layer_weight_overrides && aggroCtrl.layer_weight_overrides[ln];
             desc = ov ? Object.assign({}, base, { bones_bound: ov.bones_bound, weights: ov.weights }) : base;
           }
-          if (!desc) return Promise.resolve();
-          layerTemplates[ln] = buildStaticLayerTemplate(desc);
-          return loadDqsTexture(WALKER_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
-        });
-        const headTextures = {};
-        const headProms = WALKER_CORE_HEADS.map((expr) =>
-          loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.webp').then((tex) => { headTextures[expr] = tex; tick(); })
-        );
-        return Promise.all([Promise.all(animProms), Promise.all(layerProms), Promise.all(headProms)]).then(([animEntries]) => {
-          const animations = {};
-          for (let i = 0; i < animEntries.length; i++) animations[animEntries[i][0]] = animEntries[i][1];
-          // Stream secondary facial expression textures in background so game boots immediately!
-          WALKER_LAZY_HEADS.forEach((expr) => {
-            loadDqsTexture(WALKER_BASE + 'layers/heads/head_' + expr + '.webp')
-              .then((tex) => { headTextures[expr] = tex; })
-              .catch(() => {});
-          });
-          return {
-            id: 'walker', isZombie: true, nativeFacing: -1,
-            footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 162.0,
-            bones: bones, renderOrder: renderOrder,
-            layerTemplates: layerTemplates, layerTextures: layerTextures, headTextures: headTextures,
-            animations: animations
-          };
-        });
-      });
+          if (!desc) continue;
+          wTemplates[ln] = buildStaticLayerTemplate(desc, wAtlas, ln);
+          wTextures[ln] = walkTex;
+        }
+        const wHeadUv = {
+          neutral: calcAtlasUvDelta(wAtlas, 'head', 'head_neutral'),
+          aggro:   calcAtlasUvDelta(wAtlas, 'head', 'head_aggro'),
+          pain:    calcAtlasUvDelta(wAtlas, 'head', 'head_pain'),
+          dead:    calcAtlasUvDelta(wAtlas, 'head', 'head_dead')
+        };
+        this.walkerAsset = {
+          id: 'walker', isZombie: true, nativeFacing: -1,
+          footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 162.0,
+          bones: wBones, renderOrder: wOrder,
+          layerTemplates: wTemplates, layerTextures: wTextures,
+          headUvOffsets: wHeadUv,
+          animations: bundle.walker.animations
+        };
 
-      const loadCopWalker = (baseWalker) => fetchJson(COP_WALKER_BASE + 'rig_cop.json').then((copRig) => {
-        tick();
-        const layerTemplates = {};
-        const layerTextures = {};
-        const names = Object.keys(copRig.layers);
-        const lProms = names.map((ln) => {
-          layerTemplates[ln] = buildStaticLayerTemplate(copRig.layers[ln]);
-          return loadDqsTexture(COP_WALKER_BASE + 'layers/' + ln + '.webp').then((tex) => { layerTextures[ln] = tex; tick(); });
-        });
-        const headTextures = {};
-        const copHeads = ['neutral', 'aggro', 'dead'];
-        const hProms = copHeads.map((expr) =>
-          loadDqsTexture(COP_WALKER_BASE + 'layers/heads/head_' + expr + '.webp').then((tex) => { headTextures[expr] = tex; tick(); })
-        );
-        return Promise.all([Promise.all(lProms), Promise.all(hProms)]).then(() => ({
+        // 3. Build Police Cop Zombie asset from packed atlas
+        const cRig = bundle.cop.rig;
+        const cAtlas = bundle.cop.atlas;
+        const cTemplates = {};
+        const cTextures = {};
+        const cLayers = Object.keys(cRig.layers);
+        for (let i = 0; i < cLayers.length; i++) {
+          const ln = cLayers[i];
+          const rk = (ln === 'head' && !cAtlas.rects.head) ? 'head_neutral' : ln;
+          cTemplates[ln] = buildStaticLayerTemplate(cRig.layers[ln], cAtlas, rk);
+          cTextures[ln] = copTex;
+        }
+        const cBaseHead = cAtlas.rects.head ? 'head' : 'head_neutral';
+        const cHeadUv = {
+          neutral: calcAtlasUvDelta(cAtlas, cBaseHead, 'head_neutral'),
+          aggro:   calcAtlasUvDelta(cAtlas, cBaseHead, 'head_aggro'),
+          dead:    calcAtlasUvDelta(cAtlas, cBaseHead, 'head_dead')
+        };
+        this.copWalkerAsset = {
           id: 'walker_cop', isZombie: true, isCopZombie: true, nativeFacing: -1,
-          footPivot: baseWalker.footPivot, pixelHeight: baseWalker.pixelHeight, targetPx: baseWalker.targetPx,
-          bones: baseWalker.bones, renderOrder: copRig.render_order,
-          layerTemplates: layerTemplates, layerTextures: layerTextures, headTextures: headTextures,
-          animations: baseWalker.animations
-        }));
-      });
+          footPivot: this.walkerAsset.footPivot, pixelHeight: this.walkerAsset.pixelHeight, targetPx: this.walkerAsset.targetPx,
+          bones: wBones, renderOrder: cRig.render_order,
+          layerTemplates: cTemplates, layerTextures: cTextures,
+          headUvOffsets: cHeadUv,
+          animations: bundle.walker.animations
+        };
 
-      this._loadPromise = Promise.all([
-        loadHero(),
-        loadWalker()
-      ]).then(([hero, walker]) => loadCopWalker(walker).then((copWalker) => {
-        this.heroAsset = hero;
-        this.walkerAsset = walker;
-        this.copWalkerAsset = copWalker;
         this.knifeTex = buildTacticalKnifeTex();
         this.ready = true;
         if (onProgress) onProgress(1);
-      }));
+      });
       return this._loadPromise;
     },
 
@@ -1031,6 +1065,7 @@
       const order = this._getPoliceRenderOrder(rec, pistolVisible, holsterFrontOver, magVisible, !useNativePistol);
       let extWeapOrd = baseOrd + 7;
       const L = opts.light || { r: 1, g: 1, b: 1 };
+      const wantSide = flipSign >= 0 ? global.THREE.FrontSide : global.THREE.BackSide;
 
       for (let oi = 0; oi < order.length; oi++) {
         const ln = order[oi];
@@ -1054,12 +1089,15 @@
         deformLayerDQS(lm.tpl, useFk, lm.posArr, footX, footY, scalePx, flipSign);
         lm.geo.attributes.position.needsUpdate = true;
 
-        let activeTex = asset.layerTextures[activeKey];
-        if (ln === 'leg_right' && holsterEmpty && asset.swapTextures.leg_right_empty) {
-          activeTex = asset.swapTextures.leg_right_empty;
+        const activeTex = asset.layerTextures[activeKey];
+        let uvOffX = 0, uvOffY = 0;
+        if (ln === 'leg_right' && holsterEmpty && asset.swapUvOffsets && asset.swapUvOffsets.leg_right_empty) {
+          uvOffX = asset.swapUvOffsets.leg_right_empty[0];
+          uvOffY = asset.swapUvOffsets.leg_right_empty[1];
         }
         if (lm.mat.uniforms) {
           lm.mat.uniforms.uMap.value = activeTex;
+          if (lm.mat.uniforms.uUvOffset) lm.mat.uniforms.uUvOffset.value.set(uvOffX, uvOffY);
           lm.mat.uniforms.uTint.value.set(1.0, 1.0, 1.0);
           lm.mat.uniforms.uOpacity.value = blinkAlpha;
           lm.mat.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
@@ -1067,6 +1105,7 @@
           if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
           lm.mat.opacity = blinkAlpha;
         }
+        lm.mat.side = wantSide;
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = true;
       }
@@ -1081,6 +1120,7 @@
         rec.knifeMesh.position.set(kx + Math.cos(slashRot) * 14 * flipSign, ky + Math.sin(slashRot) * 14, 0);
         rec.knifeMesh.rotation.z = slashRot;
         rec.knifeMesh.scale.set(42 * scaleMult * flipSign, 16 * scaleMult, 1);
+        rec.knifeMesh.material.side = wantSide;
         if (rec.knifeMesh.material.uniforms) {
           rec.knifeMesh.material.uniforms.uMap.value = this.knifeTex;
           rec.knifeMesh.material.uniforms.uTint.value.set(1.05, 1.05, 1.08);
@@ -1122,6 +1162,7 @@
           );
           rec.supMesh.rotation.z = barrelRot;
           rec.supMesh.scale.set(sW * flipSign, sH, 1);
+          rec.supMesh.material.side = wantSide;
           rec.supMesh.renderOrder = baseOrd + 15;
           rec.supMesh.visible = true;
           // Shift muzzle VFX & flashlight origin to suppressor tip!
@@ -1183,6 +1224,7 @@
           rec.weapMesh.position.set(wCenterX, wCenterY, 0);
           rec.weapMesh.rotation.z = wRot;
           rec.weapMesh.scale.set(wDrawW * flipSign, wDrawH, 1);
+          rec.weapMesh.material.side = wantSide;
           rec.weapMesh.renderOrder = extWeapOrd;
           rec.weapMesh.visible = true;
 
@@ -1473,6 +1515,7 @@
       const fadeAlpha = z.dead ? Math.max(0, 1 - Math.max(0, (z.deadT || 0) - 55.0) / 4.0) : 1.0;
 
       const order = asset.renderOrder;
+      const wantSide = flipSign >= 0 ? global.THREE.FrontSide : global.THREE.BackSide;
       for (let oi = 0; oi < order.length; oi++) {
         const ln = order[oi];
         const lm = rec.layers[ln];
@@ -1481,15 +1524,16 @@
         deformLayerDQS(lm.tpl, fk, lm.posArr, footX, footY, scalePx, flipSign);
         lm.geo.attributes.position.needsUpdate = true;
 
-        let activeTex = asset.layerTextures[ln];
-        if (ln === 'head' && asset.headTextures) {
-          if (asset.isCopZombie) {
-            const copKey = faceName === 'dead' ? 'dead'
-              : ((faceName === 'neutral' || faceName === 'blink' || faceName === 'tense') ? 'neutral' : 'aggro');
-            activeTex = asset.headTextures[copKey] || activeTex;
-          } else if (asset.headTextures[faceName]) {
-            activeTex = asset.headTextures[faceName];
-          }
+        const activeTex = asset.layerTextures[ln];
+        let uvOffX = 0, uvOffY = 0;
+        if (ln === 'head' && asset.headUvOffsets) {
+          let headKey = 'neutral';
+          if (faceName === 'dead') headKey = 'dead';
+          else if (faceName === 'pain') headKey = asset.headUvOffsets.pain ? 'pain' : 'aggro';
+          else if (faceName === 'neutral' || faceName === 'blink' || faceName === 'tense') headKey = 'neutral';
+          else headKey = 'aggro';
+          const delta = asset.headUvOffsets[headKey];
+          if (delta) { uvOffX = delta[0]; uvOffY = delta[1]; }
         }
         let tr = 1, tg = 1, tb = 1;
         if (tint) {
@@ -1517,6 +1561,7 @@
         }
         if (lm.mat.uniforms) {
           lm.mat.uniforms.uMap.value = activeTex;
+          if (lm.mat.uniforms.uUvOffset) lm.mat.uniforms.uUvOffset.value.set(uvOffX, uvOffY);
           lm.mat.uniforms.uTint.value.set(tr, tg, tb);
           lm.mat.uniforms.uOpacity.value = fadeAlpha;
           lm.mat.uniforms.uFlash.value = isFlash ? 0.85 : 0.0;
@@ -1524,6 +1569,7 @@
           if (lm.mat.map !== activeTex) { lm.mat.map = activeTex; lm.mat.needsUpdate = true; }
           lm.mat.opacity = fadeAlpha;
         }
+        lm.mat.side = wantSide;
         lm.mesh.renderOrder = baseOrd + oi + 1;
         lm.mesh.visible = fadeAlpha > 0.01;
       }

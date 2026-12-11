@@ -38,6 +38,7 @@
     _lastDpr: 0,
     _isPortrait: false,
     _lastTs: 0,
+    _lastResizeCheck: 0,
 
     init() {
       this._rootEl = document.getElementById('game-root');
@@ -79,13 +80,17 @@
       const startBtn = document.getElementById('btn-start-game');
       if (startBtn) startBtn.disabled = true;
 
+      let pRig = 0;
+      let pWorld = 0;
+      const syncProg = () => {
+        if (!progEl) return;
+        const pct = Math.min(99, Math.round((pRig * 0.45 + pWorld * 0.55) * 100));
+        progEl.textContent = 'Загрузка мира и персонажей: ' + pct + '%';
+      };
+
       Promise.all([
-        global.DQSRig.preloadAll((u) => {
-          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(u * 45) + '%';
-        }),
-        global.WorldRender.preloadAll((u) => {
-          if (progEl) progEl.textContent = 'Загрузка моделей и слоёв мира: ' + Math.round(45 + u * 55) + '%';
-        })
+        global.DQSRig.preloadAll((u) => { pRig = u; syncProg(); }),
+        global.WorldRender.preloadAll((u) => { pWorld = u; syncProg(); })
       ]).then(() => {
         if (progEl) progEl.textContent = 'Готово к выходу на смену.';
         if (startBtn) startBtn.disabled = false;
@@ -100,6 +105,12 @@
           global.ZombieSys.reset();
         }
         if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
+        // Silently stream Zone 1 Highway & Safe Room textures in background after Play button is ALREADY unlocked!
+        setTimeout(() => {
+          if (global.WorldRender && global.WorldRender.preloadDeferred) {
+            global.WorldRender.preloadDeferred();
+          }
+        }, 120);
       });
 
       this._lastTs = performance.now();
@@ -191,12 +202,19 @@
         this.cameraY = 0;
       }
 
-      [this._bgCanvas, this._fxCanvas].forEach((c) => {
-        c.width = Math.round(this.viewW * dpr);
-        c.height = Math.round(this.viewH * dpr);
-      });
-      this._bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      this._fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Smart per-layer DPR caps: distant sky/forest stays crisp at 1.0x (4x less pixel fill!),
+      // foreground rain/prompts cap at 1.25x (1.0x on software GPU) -> massive FPS boost on 2K/phones!
+      const swGpu = !!(global.StageWebGL && global.StageWebGL.isSoftwareGPU);
+      const bgDpr = 1;
+      const fxDpr = swGpu ? 1 : Math.min(dpr, 1.25);
+
+      this._bgCanvas.width = Math.round(this.viewW * bgDpr);
+      this._bgCanvas.height = Math.round(this.viewH * bgDpr);
+      this._bgCtx.setTransform(bgDpr, 0, 0, bgDpr, 0, 0);
+
+      this._fxCanvas.width = Math.round(this.viewW * fxDpr);
+      this._fxCanvas.height = Math.round(this.viewH * fxDpr);
+      this._fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
 
       global.WorldData.syncMetrics(this.worldH);
       global.StageWebGL.resize(this.viewW, this.viewH, this.worldH, this.cameraY);
@@ -381,14 +399,6 @@
       }
 
       // Locked Quarantine Checkpoint Gate — cannot sprint past without Quarantine Pass from Red Sedan!
-      if (it.kind === 'save_point') {
-        if (global.SaveSystem) {
-          global.SaveSystem.save(this, { type: 'manual' });
-          global.HudSys.showWhisper('Запись внесена в журнал КПП-41. Прогресс надёжно сохранён.', 3.4);
-        }
-        return true;
-      }
-
       if (it.kind === 'checkpoint_end') {
         if (!p.evidence.includes('sedan_pass')) {
           if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
@@ -486,8 +496,11 @@
     },
 
     _loop(ts) {
-      // Self-healing every-frame viewport sync: rotating phone or toggling URL bar NEVER stretches canvas!
-      this._resize(false);
+      // Throttled self-healing viewport sync (avoids 60Hz getBoundingClientRect layout reflow!)
+      if (ts - this._lastResizeCheck >= 600) {
+        this._lastResizeCheck = ts;
+        this._resize(false);
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (ts - this._lastTs) / 1000));
       this._lastTs = ts;
       this._update(rawDt);

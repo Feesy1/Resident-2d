@@ -12,45 +12,50 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s18';
+  const VER = '?v=s19';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
     mid_pines: './assets/slice/bg_mid_pines.webp'
   };
 
+  // Zone 0 critical startup textures (ONLY what is visible on screen at start -> instant boot!)
   const GL_TEX_PATHS = {
     road_a:        './assets/slice/bg_road_a.webp',
     road_a_nrm:    './assets/slice/bg_road_a_nrm.webp',
     road_a_ems:    './assets/slice/bg_road_a_ems.webp',
-    road_b:        './assets/slice/bg_road_b.webp',
-    road_b_nrm:    './assets/slice/bg_road_b_nrm.webp',
-    road_b_ems:    './assets/slice/bg_road_b_ems.webp',
     cruiser:       './assets/world/prop_police_cruiser.webp',
-    cruiser_drv:   './assets/world/prop_police_cruiser_driver.webp',
     cruiser_nrm:   './assets/slice/prop_cruiser_nrm.webp',
     cruiser_ems:   './assets/slice/prop_cruiser_ems.webp',
-    cruiser_o:     './assets/slice/prop_cruiser_open.webp',
-    cruiser_o_nrm: './assets/slice/prop_cruiser_open_nrm.webp',
-    cruiser_o_ems: './assets/slice/prop_cruiser_open_ems.webp',
-    sedan:         './assets/world/prop_crashed_sedan.webp',
-    sedan_nrm:     './assets/slice/prop_sedan_nrm.webp',
-    sedan_ems:     './assets/slice/prop_sedan_ems.webp',
     barrier:       './assets/slice/prop_jersey_barrier.webp',
     barrier_nrm:   './assets/slice/prop_jersey_barrier_nrm.webp',
     sawhorse:      './assets/slice/prop_police_sawhorse.webp',
     sawhorse_nrm:  './assets/slice/prop_police_sawhorse_nrm.webp',
     gear:          './assets/slice/prop_partner_gear.webp',
     gear_nrm:      './assets/slice/prop_partner_gear_nrm.webp',
+    blood_0:       './assets/slice/blood_splat_0.webp',
+    blood_1:       './assets/slice/blood_splat_1.webp',
+    blood_2:       './assets/slice/blood_splat_2.webp'
+  };
+
+  // Streamed silently in background IMMEDIATELY after boot unlocks the Play button!
+  // (Zone 1 Highway + Open Trunk + Safe Room KPP-41 — zero blocking on initial load!)
+  const DEFERRED_GL_TEX_PATHS = {
+    road_b:        './assets/slice/bg_road_b.webp',
+    road_b_nrm:    './assets/slice/bg_road_b_nrm.webp',
+    road_b_ems:    './assets/slice/bg_road_b_ems.webp',
+    cruiser_o:     './assets/slice/prop_cruiser_open.webp',
+    cruiser_o_nrm: './assets/slice/prop_cruiser_open_nrm.webp',
+    cruiser_o_ems: './assets/slice/prop_cruiser_open_ems.webp',
+    sedan:         './assets/world/prop_crashed_sedan.webp',
+    sedan_nrm:     './assets/slice/prop_sedan_nrm.webp',
+    sedan_ems:     './assets/slice/prop_sedan_ems.webp',
     flare:         './assets/slice/prop_road_flare.webp',
     flare_nrm:     './assets/slice/prop_road_flare_nrm.webp',
     flare_ems:     './assets/slice/prop_road_flare_ems.webp',
     gate:          './assets/slice/prop_quarantine_gate.webp',
     gate_nrm:      './assets/slice/prop_quarantine_gate_nrm.webp',
     gate_ems:      './assets/slice/prop_quarantine_gate_ems.webp',
-    blood_0:       './assets/slice/blood_splat_0.webp',
-    blood_1:       './assets/slice/blood_splat_1.webp',
-    blood_2:       './assets/slice/blood_splat_2.webp',
     safe_kpp:      './assets/slice/bg_safe_kpp.webp',
     safe_kpp_nrm:  './assets/slice/bg_safe_kpp_nrm.webp',
     safe_kpp_ems:  './assets/slice/bg_safe_kpp_ems.webp'
@@ -64,7 +69,10 @@
     bloodMeshes: [],
     ready: false,
     _glowCache: {},
+    _sprites: null,
     _sharedQuad: null,
+    _interiorLazyProm: null,
+    _maxRainSplashes: 20,
 
     rainDrops: [],
     rainSplashes: [],
@@ -115,40 +123,83 @@
       });
     },
 
+    preloadDeferred() {
+      if (this._interiorLazyProm) return this._interiorLazyProm;
+      const T = global.THREE;
+      const keys = Object.keys(DEFERRED_GL_TEX_PATHS);
+      this._interiorLazyProm = Promise.all(keys.map((k) => new Promise((resolve) => {
+        if (this.glTex[k]) { resolve(); return; }
+        const img = new Image();
+        img.onload = () => {
+          const tex = new T.Texture(img);
+          tex.minFilter = T.LinearFilter;
+          tex.magFilter = T.LinearFilter;
+          tex.generateMipmaps = false;
+          tex.needsUpdate = true;
+          this.glTex[k] = tex;
+          this.glMeta[k] = { w: img.naturalWidth, h: img.naturalHeight };
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = DEFERRED_GL_TEX_PATHS[k] + VER;
+      }))).then(() => {
+        this._buildDeferredWorldMeshes();
+      });
+      return this._interiorLazyProm;
+    },
+
+    preloadInteriorLazy() {
+      return this.preloadDeferred();
+    },
+
+    _makeWorldMesh(key, albedoKey, nrmKey, emsKey, order, wetBoost) {
+      const T = global.THREE;
+      const sp = global.StageWebGL;
+      if (!sp || !sp.scene || !this.glTex[albedoKey]) return null;
+      if (!this._sharedQuad) this._sharedQuad = new T.PlaneGeometry(1, 1);
+      if (this.meshes[key]) {
+        const u = this.meshes[key].material.uniforms;
+        u.uMap.value = this.glTex[albedoKey];
+        if (nrmKey && this.glTex[nrmKey]) { u.uNormalMap.value = this.glTex[nrmKey]; u.uHasNormal.value = 1.0; }
+        if (emsKey && this.glTex[emsKey]) { u.uEmissiveMap.value = this.glTex[emsKey]; u.uHasEmissive.value = 1.0; }
+        return this.meshes[key];
+      }
+      const mat = sp.createWorldMaterial(
+        this.glTex[albedoKey],
+        nrmKey ? (this.glTex[nrmKey] || null) : null,
+        emsKey ? (this.glTex[emsKey] || null) : null,
+        wetBoost
+      );
+      const m = new T.Mesh(this._sharedQuad, mat);
+      m.frustumCulled = false;
+      m.renderOrder = order;
+      m.visible = false;
+      sp.scene.add(m);
+      this.meshes[key] = m;
+      return m;
+    },
+
+    _buildDeferredWorldMeshes() {
+      this._makeWorldMesh('roadB',     'road_b',    'road_b_nrm',    'road_b_ems',    11,  1.05);
+      this._makeWorldMesh('cruiserO',  'cruiser_o', 'cruiser_o_nrm', 'cruiser_o_ems', 55,  1.10);
+      this._makeWorldMesh('sedan',     'sedan',     'sedan_nrm',     'sedan_ems',     650, 1.00);
+      this._makeWorldMesh('gate',      'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
+      this._makeWorldMesh('roadFlare', 'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
+      this._makeWorldMesh('safeKpp',   'safe_kpp',  'safe_kpp_nrm',  'safe_kpp_ems',  12,  0.42);
+    },
+
     _buildWebGLWorldMeshes() {
       const T = global.THREE;
       const sp = global.StageWebGL;
       if (!sp || !sp.scene) return;
       if (!this._sharedQuad) this._sharedQuad = new T.PlaneGeometry(1, 1);
 
-      const makeMesh = (key, albedoKey, nrmKey, emsKey, order, wetBoost) => {
-        const mat = sp.createWorldMaterial(
-          this.glTex[albedoKey],
-          nrmKey ? this.glTex[nrmKey] : null,
-          emsKey ? this.glTex[emsKey] : null,
-          wetBoost
-        );
-        const m = new T.Mesh(this._sharedQuad, mat);
-        m.frustumCulled = false;
-        m.renderOrder = order;
-        m.visible = false;
-        sp.scene.add(m);
-        this.meshes[key] = m;
-        return m;
-      };
-
-      makeMesh('roadA',      'road_a',    'road_a_nrm',    'road_a_ems',    10, 1.05);
-      makeMesh('roadB',      'road_b',    'road_b_nrm',    'road_b_ems',    11, 1.05);
-      makeMesh('cruiser',    'cruiser',     'cruiser_nrm',   'cruiser_ems',   55, 1.10);
-      makeMesh('cruiserDrv', 'cruiser_drv', 'cruiser_nrm',   'cruiser_ems',   55, 1.10);
-      makeMesh('cruiserO',   'cruiser_o',   'cruiser_o_nrm', 'cruiser_o_ems', 55, 1.10);
-      makeMesh('sawhorse',   'sawhorse',  'sawhorse_nrm',  null,            52, 0.85);
-      makeMesh('barrier',    'barrier',   'barrier_nrm',   null,            56, 0.80);
-      makeMesh('partnerGear','gear',      'gear_nrm',      null,            50, 0.90);
-      makeMesh('sedan',      'sedan',     'sedan_nrm',     'sedan_ems',     650, 1.00);
-      makeMesh('gate',       'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
-      makeMesh('roadFlare',  'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
-      makeMesh('safeKpp',    'safe_kpp',  'safe_kpp_nrm',  'safe_kpp_ems',  12,  0.42);
+      this._makeWorldMesh('roadA',       'road_a',   'road_a_nrm',   'road_a_ems',  10, 1.05);
+      this._makeWorldMesh('cruiser',     'cruiser',  'cruiser_nrm',  'cruiser_ems', 55, 1.10);
+      this._makeWorldMesh('sawhorse',    'sawhorse', 'sawhorse_nrm', null,          52, 0.85);
+      this._makeWorldMesh('barrier',     'barrier',  'barrier_nrm',  null,          56, 0.80);
+      this._makeWorldMesh('partnerGear', 'gear',     'gear_nrm',     null,          50, 0.90);
+      this._buildDeferredWorldMeshes();
 
       // Wet specular GPU blood pool meshes (24 pooled quads!)
       this.bloodMeshes = [];
@@ -163,21 +214,90 @@
       }
     },
 
-    _placeQuad(mesh, worldCenterX, worldBottomY, drawW, drawH, camX, viewH, flipX) {
+    _placeQuad(mesh, worldCenterX, worldBottomY, drawW, drawH, camX, viewH, flipX, viewW) {
       const sx = worldCenterX - camX;
+      if (viewW && (sx + drawW * 0.5 < -36 || sx - drawW * 0.5 > viewW + 36)) {
+        mesh.visible = false;
+        return;
+      }
       const sy = (viewH - worldBottomY) + drawH * 0.5;
       mesh.position.set(sx, sy, 0);
-      mesh.scale.set(flipX ? -drawW : drawW, drawH, 1);
+      // Keep positive scale (strict FrontSide single-pass!) — horizontal flip is applied in WORLD_VERT via uFlipX!
+      mesh.scale.set(drawW, drawH, 1);
       if (mesh.material && mesh.material.uniforms && mesh.material.uniforms.uFlipX) {
         mesh.material.uniforms.uFlipX.value = flipX ? -1.0 : 1.0;
       }
       mesh.visible = true;
     },
 
+    _buildSpriteCaches() {
+      if (this._sprites) return;
+      const makeRadial = (w, h, stops) => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.save();
+        g.translate(w * 0.5, h * 0.5);
+        g.scale(w * 0.5, h * 0.5);
+        const gr = g.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+        for (let i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
+        g.restore();
+        return c;
+      };
+      const makeVig = (r0, r1, rgba1) => {
+        const vw = 256, vh = 144;
+        const c = document.createElement('canvas');
+        c.width = vw; c.height = vh;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(vw * 0.5, vh * 0.48, vw * r0, vw * 0.5, vh * 0.5, vw * r1);
+        gr.addColorStop(0, 'rgba(0,0,0,0)');
+        gr.addColorStop(1, rgba1);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, vw, vh);
+        return c;
+      };
+      this._sprites = {
+        smokeDark: makeRadial(64, 64, [
+          [0, 'rgba(10, 14, 24, 1)'],
+          [0.65, 'rgba(16, 22, 36, 0.62)'],
+          [1, 'rgba(10, 14, 24, 0)']
+        ]),
+        fog: makeRadial(64, 64, [
+          [0, 'rgba(148, 175, 206, 1)'],
+          [0.60, 'rgba(148, 175, 206, 0.36)'],
+          [1, 'rgba(148, 175, 206, 0)']
+        ]),
+        steam: makeRadial(64, 64, [
+          [0, 'rgba(186, 204, 226, 1)'],
+          [1, 'rgba(186, 204, 226, 0)']
+        ]),
+        flareSmoke: makeRadial(64, 64, [
+          [0, 'rgba(248, 113, 113, 0.78)'],
+          [0.55, 'rgba(110, 38, 44, 0.52)'],
+          [1, 'rgba(20, 12, 16, 0)']
+        ]),
+        shadow: makeRadial(64, 32, [
+          [0, 'rgba(2, 4, 9, 1)'],
+          [0.66, 'rgba(2, 4, 9, 0.46)'],
+          [1, 'rgba(2, 4, 9, 0)']
+        ]),
+        vigDark: makeVig(0.34, 0.76, 'rgba(2, 4, 9, 0.50)'),
+        vigRed: makeVig(0.24, 0.65, 'rgba(153, 27, 27, 1.0)')
+      };
+    },
+
     _initAtmosphere() {
+      this._buildSpriteCaches();
+      const lite = !!(global.StageWebGL && global.StageWebGL.isSoftwareGPU);
+      this._maxRainSplashes = lite ? 12 : 20;
+
+      const rainCount = lite ? 68 : 104;
+      const nearSplit = Math.round(rainCount * 0.56);
       this.rainDrops = [];
-      for (let i = 0; i < 130; i++) {
-        const near = i >= 74;
+      for (let i = 0; i < rainCount; i++) {
+        const near = i >= nearSplit;
         this.rainDrops.push({
           x: Math.random() * 1440,
           y: Math.random() * 760,
@@ -187,8 +307,9 @@
         });
       }
       this.rainSplashes = [];
+      const smokeCount = lite ? 8 : 11;
       this.citySmoke = [];
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < smokeCount; i++) {
         this.citySmoke.push({
           baseX: 0.56 + (i % 5) * 0.082 + (Math.random() - 0.5) * 0.03,
           life: Math.random(),
@@ -197,8 +318,9 @@
           drift: 0.035 + Math.random() * 0.025
         });
       }
+      const emberCount = lite ? 14 : 20;
       this.cityEmbers = [];
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < emberCount; i++) {
         this.cityEmbers.push({
           x: 0.48 + Math.random() * 0.48,
           y: 0.20 + Math.random() * 0.42,
@@ -208,8 +330,9 @@
           phase: Math.random() * 6.28
         });
       }
+      const fogCount = lite ? 5 : 7;
       this.fogWisps = [];
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < fogCount; i++) {
         this.fogWisps.push({
           x: Math.random() * 2800,
           y: 0.68 + Math.random() * 0.22,
@@ -219,13 +342,15 @@
           alpha: 0.05 + Math.random() * 0.04
         });
       }
+      const flareCount = lite ? 6 : 8;
       this.flareSmoke = [];
-      for (let i = 0; i < 9; i++) {
-        this.flareSmoke.push({ u: i / 9, drift: (Math.random() - 0.3) * 26, r: 8 + Math.random() * 11 });
+      for (let i = 0; i < flareCount; i++) {
+        this.flareSmoke.push({ u: i / flareCount, drift: (Math.random() - 0.3) * 26, r: 8 + Math.random() * 11 });
       }
+      const steamCount = lite ? 4 : 5;
       this.hoodSteam = [];
-      for (let i = 0; i < 6; i++) {
-        this.hoodSteam.push({ u: i / 6, drift: (Math.random() - 0.5) * 18, r: 9 + Math.random() * 13 });
+      for (let i = 0; i < steamCount; i++) {
+        this.hoodSteam.push({ u: i / steamCount, drift: (Math.random() - 0.5) * 18, r: 9 + Math.random() * 13 });
       }
     },
 
@@ -258,7 +383,7 @@
         if (r.y > vh + 20) { r.y = -20; r.x = Math.random() * (vw + 220); }
         if (r.x < -40) r.x = vw + Math.random() * 140;
       }
-      if (this.rainSplashes.length < 26 && Math.random() < dt * 22) {
+      if (this.rainSplashes.length < this._maxRainSplashes && Math.random() < dt * 20) {
         this.rainSplashes.push({
           x: game.cameraX + Math.random() * vw,
           y: wd.groundY + 2 + Math.random() * Math.max(18, wh - wd.groundY - 12),
@@ -354,24 +479,25 @@
       ctx.drawImage(this._getGlow('234, 88, 12'), cityX - 300, cityY - 180, 600, 300);
       ctx.restore();
 
-      // Rising dark smoke billows & floating orange embers above distant burning city
+      // Rising dark smoke billows & floating orange embers above distant burning city (pre-baked sprite!)
       ctx.save();
-      for (let i = 0; i < this.citySmoke.length; i++) {
-        const sm = this.citySmoke[i];
-        const sx = skyShift + (sm.baseX + sm.life * sm.drift) * skyW;
-        const sy = h * (0.52 - sm.life * 0.34);
-        const rr = sm.rad * (0.65 + sm.life * 1.50);
-        const alpha = Math.sin(sm.life * Math.PI) * 0.32;
-        const sg = ctx.createRadialGradient(sx, sy, rr * 0.1, sx, sy, rr);
-        sg.addColorStop(0, 'rgba(10, 14, 24, ' + alpha.toFixed(3) + ')');
-        sg.addColorStop(0.65, 'rgba(16, 22, 36, ' + (alpha * 0.62).toFixed(3) + ')');
-        sg.addColorStop(1, 'rgba(10, 14, 24, 0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.fill();
+      const sprSmoke = this._sprites && this._sprites.smokeDark;
+      if (sprSmoke) {
+        for (let i = 0; i < this.citySmoke.length; i++) {
+          const sm = this.citySmoke[i];
+          const sx = skyShift + (sm.baseX + sm.life * sm.drift) * skyW;
+          const sy = h * (0.52 - sm.life * 0.34);
+          const rr = sm.rad * (0.65 + sm.life * 1.50);
+          if (sx + rr < -20 || sx - rr > w + 20) continue;
+          ctx.globalAlpha = Math.sin(sm.life * Math.PI) * 0.32;
+          ctx.drawImage(sprSmoke, sx - rr, sy - rr, rr * 2, rr * 2);
+        }
+        ctx.globalAlpha = 1;
       }
       for (let i = 0; i < this.cityEmbers.length; i++) {
         const em = this.cityEmbers[i];
         const ex = skyShift + em.x * skyW + Math.sin(t * 2.2 + em.phase) * 7;
+        if (ex < -10 || ex > w + 10) continue;
         const ey = em.y * h;
         const ea = 0.32 + Math.sin(t * 5.0 + em.phase) * 0.26;
         ctx.fillStyle = 'rgba(251, 146, 60, ' + Math.max(0.06, ea).toFixed(2) + ')';
@@ -405,21 +531,21 @@
         }
       }
 
-      // Subtle valley mist ribbon drifting behind highway fence
-      ctx.save();
-      ctx.translate(-camX * 0.62, 0);
-      for (let i = 0; i < this.fogWisps.length; i++) {
-        const f = this.fogWisps[i];
-        const fx = f.x * 0.62;
-        if (fx + f.w < camX * 0.62 - 200 || fx - f.w > camX * 0.62 + w + 200) continue;
-        const fy = f.y * h * 0.78;
-        const fg = ctx.createRadialGradient(fx, fy, 8, fx, fy, f.w * 0.5);
-        fg.addColorStop(0, 'rgba(148, 175, 206, ' + f.alpha.toFixed(3) + ')');
-        fg.addColorStop(1, 'rgba(148, 175, 206, 0)');
-        ctx.fillStyle = fg;
-        ctx.beginPath(); ctx.ellipse(fx, fy, f.w * 0.5, f.h, 0, 0, Math.PI * 2); ctx.fill();
+      // Subtle valley mist ribbon drifting behind highway fence (pre-baked sprite!)
+      const sprFog = this._sprites && this._sprites.fog;
+      if (sprFog) {
+        ctx.save();
+        ctx.translate(-camX * 0.62, 0);
+        for (let i = 0; i < this.fogWisps.length; i++) {
+          const f = this.fogWisps[i];
+          const fx = f.x * 0.62;
+          if (fx + f.w < camX * 0.62 - 200 || fx - f.w > camX * 0.62 + w + 200) continue;
+          const fy = f.y * h * 0.78;
+          ctx.globalAlpha = f.alpha;
+          ctx.drawImage(sprFog, fx - f.w * 0.5, fy - f.h, f.w, f.h * 2);
+        }
+        ctx.restore();
       }
-      ctx.restore();
 
       ctx.restore();
     },
@@ -433,6 +559,7 @@
       const p = game.player;
       if (!sp || !sp.ready || !this.ready || !wd) return;
 
+      const w = game.viewW || 1280;
       const h = game.worldH || 720;
       const camX = game.cameraX;
       const gy = wd.groundY;
@@ -442,9 +569,12 @@
       // INTERIOR SCENE RENDERING (Safe Rooms, Shops, Police Station Rooms!)
       // ----------------------------------------------------------------------
       if (wd.isInterior) {
-        const extKeys = ['roadA', 'roadB', 'cruiser', 'cruiserDrv', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
+        const extKeys = ['roadA', 'roadB', 'cruiser', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
         for (let i = 0; i < extKeys.length; i++) {
           if (this.meshes[extKeys[i]]) this.meshes[extKeys[i]].visible = false;
+        }
+        if (!this.meshes.safeKpp && !this._interiorLazyProm) {
+          this.preloadInteriorLazy();
         }
         sp.clearLights();
         if (sp.sharedUniforms) {
@@ -480,7 +610,7 @@
 
         const mSafe = this.meshes.safeKpp;
         if (mSafe) {
-          this._placeQuad(mSafe, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false);
+          this._placeQuad(mSafe, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false, w);
           mSafe.material.uniforms.uEmsColR.value.set(1.42 * lampPulse, 0.98 * lampPulse, 0.42 * lampPulse);
           mSafe.material.uniforms.uEmsColG.value.set(0.20, 0.88, 0.46);
         }
@@ -562,53 +692,55 @@
 
       // ----------------------------------------------------------------------
       // B. POSITION & CONFIGURE ALL NORMAL-MAPPED + EMISSIVE WORLD MESHES!
+      //    (With automatic horizontal frustum culling -> skips off-screen draw calls!)
       // ----------------------------------------------------------------------
       const roadA = this.meshes.roadA;
       const roadB = this.meshes.roadB;
       if (roadA) {
-        this._placeQuad(roadA, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false);
-        // Incandescent glowing glass bulbs inside Lamp 1 (R) & Lamp 2 (G) — 100% locked to p0/p1!
-        roadA.material.uniforms.uEmsColR.value.set(1.55 * p0, 1.12 * p0, 0.56 * p0);
-        roadA.material.uniforms.uEmsColG.value.set(1.50 * p1, 1.06 * p1, 0.50 * p1);
+        this._placeQuad(roadA, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false, w);
+        if (roadA.visible) {
+          roadA.material.uniforms.uEmsColR.value.set(1.55 * p0, 1.12 * p0, 0.56 * p0);
+          roadA.material.uniforms.uEmsColG.value.set(1.50 * p1, 1.06 * p1, 0.50 * p1);
+        }
       }
       if (roadB) {
-        this._placeQuad(roadB, wd.panelW * 1.5, h, wd.panelW, h, camX, h, false);
-        // Lamp 4 cold halogen glass bulb (R)
-        roadB.material.uniforms.uEmsColR.value.set(1.25 * p3, 1.42 * p3, 1.60 * p3);
+        this._placeQuad(roadB, wd.panelW * 1.5, h, wd.panelW, h, camX, h, false, w);
+        if (roadB.visible) {
+          roadB.material.uniforms.uEmsColR.value.set(1.25 * p3, 1.42 * p3, 1.60 * p3);
+        }
       }
 
-      // Patrol Cruiser — FIXED Z-Order (650): shows Alex visibly at the wheel during live intro drive-in!
+      // Patrol Cruiser — FIXED Z-Order (650); falls back cleanly to closed cruiser until open texture finishes streaming!
       const mCr = this.meshes.cruiser;
-      const mCrD = this.meshes.cruiserDrv;
       const mCrO = this.meshes.cruiserO;
-      const useOpen = !!wd.cruiserTrunkOpen;
-      const showDriver = !useOpen && !!game.cutsceneHideHero && !!mCrD;
+      const useOpen = !!(wd.cruiserTrunkOpen && mCrO);
       if (mCr) mCr.visible = false;
-      if (mCrD) mCrD.visible = false;
       if (mCrO) mCrO.visible = false;
-      const activeCr = useOpen ? mCrO : (showDriver ? mCrD : mCr);
+      const activeCr = useOpen ? mCrO : mCr;
       if (activeCr) {
         const meta = useOpen ? (this.glMeta.cruiser_o || crMeta) : crMeta;
         const dw = Math.round(crH * (meta.w / meta.h));
-        // Anchor right bumper 1:1 so tires never shift when trunk pops open!
         const cx = (pcX + crW * 0.5) - dw * 0.5;
-        this._placeQuad(activeCr, cx, gy, dw, crH, camX, h, false);
-        activeCr.renderOrder = 650;
-        // Live alternating Red/Blue siren domes + glowing warm Headlight glass & open trunk bulb!
-        activeCr.material.uniforms.uEmsColR.value.set(redPhase ? 1.85 : 0.24, redPhase ? 0.20 : 0.03, redPhase ? 0.16 : 0.02);
-        activeCr.material.uniforms.uEmsColB.value.set(!redPhase ? 0.22 : 0.03, !redPhase ? 0.65 : 0.08, !redPhase ? 1.95 : 0.18);
-        activeCr.material.uniforms.uEmsColG.value.set(1.50, 1.28, 0.85);
+        this._placeQuad(activeCr, cx, gy, dw, crH, camX, h, false, w);
+        if (activeCr.visible) {
+          activeCr.renderOrder = 650;
+          activeCr.material.uniforms.uEmsColR.value.set(redPhase ? 1.85 : 0.24, redPhase ? 0.20 : 0.03, redPhase ? 0.16 : 0.02);
+          activeCr.material.uniforms.uEmsColB.value.set(!redPhase ? 0.22 : 0.03, !redPhase ? 0.65 : 0.08, !redPhase ? 1.95 : 0.18);
+          activeCr.material.uniforms.uEmsColG.value.set(1.50, 1.28, 0.85);
+        }
       }
 
-      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser! (No surprise car alarm!)
+      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser!
       const mSed = this.meshes.sedan;
       if (mSed) {
         const sMeta = this.glMeta.sedan || { w: 640, h: 298 };
         const sh = Math.round(h * 0.232);
         const sw = Math.round(sh * (sMeta.w / sMeta.h));
-        this._placeQuad(mSed, sedX, gy, sw, sh, camX, h, false);
-        mSed.renderOrder = 650;
-        mSed.material.uniforms.uEmsColG.value.set(0.0, 0.0, 0.0);
+        this._placeQuad(mSed, sedX, gy, sw, sh, camX, h, false, w);
+        if (mSed.visible) {
+          mSed.renderOrder = 650;
+          mSed.material.uniforms.uEmsColG.value.set(0.0, 0.0, 0.0);
+        }
       }
 
       // Flat Orthographic Concrete Jersey Barrier + Police Sawhorse (640 / 660)
@@ -618,7 +750,7 @@
         const sm = this.glMeta.sawhorse || { w: 420, h: 312 };
         const sh = Math.round(h * 0.125);
         const sw = Math.round(sh * (sm.w / sm.h));
-        this._placeQuad(mSaw, barX + 58, gy - 2, sw, sh, camX, h, false);
+        this._placeQuad(mSaw, barX + 58, gy - 2, sw, sh, camX, h, false, w);
         mSaw.renderOrder = 640;
       }
       const mBar = this.meshes.barrier;
@@ -626,35 +758,36 @@
         const bm = this.glMeta.barrier || { w: 480, h: 136 };
         const bh = Math.round(h * 0.102);
         const bw = Math.round(bh * (bm.w / bm.h));
-        this._placeQuad(mBar, barX, gy + 1, bw, bh, camX, h, false);
+        this._placeQuad(mBar, barX, gy + 1, bw, bh, camX, h, false, w);
         mBar.renderOrder = 660;
       }
 
       // Partner's Grounded Patrol Duffel Bag, Cap & Radio leaned flush beside Concrete Roadblock Barrier!
-      // Stays physically grounded on the asphalt after taking Orlov's cassette/radio (never vanishes into thin air!).
       const mGear = this.meshes.partnerGear;
       if (mGear) {
         const gm = this.glMeta.gear || { w: 512, h: 224 };
         const gh = Math.round(h * 0.072);
         const gw = Math.round(gh * (gm.w / gm.h));
-        this._placeQuad(mGear, wd.wx(0, 0.858), gy + 2, gw, gh, camX, h, false);
+        this._placeQuad(mGear, wd.wx(0, 0.858), gy + 2, gw, gh, camX, h, false, w);
         mGear.renderOrder = 665;
       }
 
-      // Locked Quarantine Checkpoint Steel Gate (blocks «АЗС 24» exit until Quarantine Pass is scanned!)
+      // Locked Quarantine Checkpoint Steel Gate
       const mGate = this.meshes.gate;
       if (mGate) {
         const gMeta = this.glMeta.gate || { w: 472, h: 384 };
         const gh = Math.round(h * 0.258);
         const gw = Math.round(gh * (gMeta.w / gMeta.h));
         const gx = wd.wx(1, 0.922);
-        this._placeQuad(mGate, gx, gy + 3, gw, gh, camX, h, false);
-        mGate.renderOrder = 655;
-        if (wd.gateUnlocked) {
-          mGate.material.uniforms.uEmsColR.value.set(0.20, 2.25, 0.72);
-        } else {
-          const blink = Math.sin(t * 5.2) > -0.25 ? 1.0 : 0.25;
-          mGate.material.uniforms.uEmsColR.value.set(2.2 * blink, 0.18 * blink, 0.15 * blink);
+        this._placeQuad(mGate, gx, gy + 3, gw, gh, camX, h, false, w);
+        if (mGate.visible) {
+          mGate.renderOrder = 655;
+          if (wd.gateUnlocked) {
+            mGate.material.uniforms.uEmsColR.value.set(0.20, 2.25, 0.72);
+          } else {
+            const blink = Math.sin(t * 5.2) > -0.25 ? 1.0 : 0.25;
+            mGate.material.uniforms.uEmsColR.value.set(2.2 * blink, 0.18 * blink, 0.15 * blink);
+          }
         }
       }
 
@@ -664,9 +797,11 @@
         const fm = this.glMeta.flare || { w: 321, h: 159 };
         const fh = 19;
         const fw = Math.round(fh * (fm.w / fm.h));
-        this._placeQuad(mFl, flareX, gy + 7, fw, fh, camX, h, false);
-        mFl.renderOrder = 680;
-        mFl.material.uniforms.uEmsColR.value.set(2.2 * flk, 0.72 * flk, 0.55 * flk);
+        this._placeQuad(mFl, flareX, gy + 7, fw, fh, camX, h, false, w);
+        if (mFl.visible) {
+          mFl.renderOrder = 680;
+          mFl.material.uniforms.uEmsColR.value.set(2.2 * flk, 0.72 * flk, 0.55 * flk);
+        }
       }
 
       // Wet GPU-Lit Blood Splatter Decals (740: on asphalt in front of car tires, below corpses 820+!)
@@ -684,7 +819,7 @@
           bm.material.uniforms.uMap.value = tex;
           bm.material.uniforms.uOpacity.value = b.alpha;
           bm.renderOrder = 740;
-          this._placeQuad(bm, b.x, b.y + hDraw * 0.48, wDraw, hDraw, camX, h, b.flipX);
+          this._placeQuad(bm, b.x, b.y + hDraw * 0.48, wDraw, hDraw, camX, h, b.flipX, w);
         } else {
           bm.visible = false;
         }
@@ -712,44 +847,38 @@
       oc.save();
       oc.translate(-camX + game.shakeX, -camY + game.shakeY);
 
-      // Subtle rising radiator steam from Red Sedan open hood (exterior only!)
+      // Subtle rising radiator steam from Red Sedan open hood (exterior only! pre-baked sprite!)
+      const spr = this._sprites;
       if (!wd.isInterior) {
       const sedX = wd.wx(1, 0.255);
-      if (sedX + 200 >= camL && sedX - 200 <= camR) {
+      if (spr && sedX + 200 >= camL && sedX - 200 <= camR) {
         const hoodX = sedX + 102;
         const hoodY = gy - 95;
         for (let i = 0; i < this.hoodSteam.length; i++) {
           const st = this.hoodSteam[i];
-          const a = Math.sin(st.u * Math.PI) * 0.13;
           const sx = hoodX + st.drift * st.u + Math.sin(t * 1.8 + i) * 5;
           const sy = hoodY - st.u * 58;
           const rr = st.r * (0.6 + st.u * 1.4);
-          const sg = oc.createRadialGradient(sx, sy, 1, sx, sy, rr);
-          sg.addColorStop(0, 'rgba(186, 204, 226, ' + a.toFixed(3) + ')');
-          sg.addColorStop(1, 'rgba(186, 204, 226, 0)');
-          oc.fillStyle = sg;
-          oc.beginPath(); oc.arc(sx, sy, rr, 0, Math.PI * 2); oc.fill();
+          oc.globalAlpha = Math.sin(st.u * Math.PI) * 0.13;
+          oc.drawImage(spr.steam, sx - rr, sy - rr, rr * 2, rr * 2);
         }
+        oc.globalAlpha = 1;
       }
 
-      // Crimson-lit rising chemical smoke curls from Burning Road Flare
+      // Crimson-lit rising chemical smoke curls from Burning Road Flare (pre-baked sprite!)
       const flareX = wd.wx(1, 0.505);
-      if (flareX + 180 >= camL && flareX - 180 <= camR) {
+      if (spr && flareX + 180 >= camL && flareX - 180 <= camR) {
         const tipX = flareX - 16;
         const tipY = gy - 2;
         for (let i = 0; i < this.flareSmoke.length; i++) {
           const fs = this.flareSmoke[i];
-          const a = Math.sin(fs.u * Math.PI) * 0.22;
           const sx = tipX + fs.drift * fs.u - fs.u * 16 + Math.sin(t * 3.1 + i) * 5;
           const sy = tipY - fs.u * 74;
           const rr = fs.r * (0.55 + fs.u * 1.6);
-          const sg = oc.createRadialGradient(sx, sy, 1, sx, sy, rr);
-          sg.addColorStop(0, 'rgba(248, 113, 113, ' + (a * 0.78).toFixed(3) + ')');
-          sg.addColorStop(0.55, 'rgba(110, 38, 44, ' + (a * 0.52).toFixed(3) + ')');
-          sg.addColorStop(1, 'rgba(20, 12, 16, 0)');
-          oc.fillStyle = sg;
-          oc.beginPath(); oc.arc(sx, sy, rr, 0, Math.PI * 2); oc.fill();
+          oc.globalAlpha = Math.sin(fs.u * Math.PI) * 0.22;
+          oc.drawImage(spr.flareSmoke, sx - rr, sy - rr, rr * 2, rr * 2);
         }
+        oc.globalAlpha = 1;
       }
 
       // Wet asphalt puddle splash ripples
@@ -766,35 +895,27 @@
       oc.restore();
       }
 
-      // Grounded Contact Shadows (AO ovals under Alex & every Zombie — shrink during mid-air pounce leap!)
-      oc.save();
-      if (p && !game.cutsceneHideHero) {
-        const px = p.x;
-        const prx = p.crouching ? 28 : 24;
-        const sgP = oc.createRadialGradient(px, gy + 3, 2, px, gy + 3, prx);
-        sgP.addColorStop(0, 'rgba(2, 4, 9, 0.72)');
-        sgP.addColorStop(0.65, 'rgba(2, 4, 9, 0.34)');
-        sgP.addColorStop(1, 'rgba(2, 4, 9, 0)');
-        oc.fillStyle = sgP;
-        oc.beginPath(); oc.ellipse(px, gy + 3, prx, 6.5, 0, 0, Math.PI * 2); oc.fill();
+      // Grounded Contact Shadows (pre-baked AO oval sprite — ZERO per-frame gradients!)
+      if (spr && spr.shadow) {
+        if (p && !game.cutsceneHideHero) {
+          const prx = p.crouching ? 28 : 24;
+          oc.globalAlpha = 0.72;
+          oc.drawImage(spr.shadow, p.x - prx, gy + 3 - 6.5, prx * 2, 13);
+        }
+        const zsAll = global.ZombieSys ? global.ZombieSys.zombies : [];
+        for (let i = 0; i < zsAll.length; i++) {
+          const z = zsAll[i];
+          if (z.x < camL || z.x > camR) continue;
+          const jumpFrac = Math.min(1, (z.jumpY || 0) / 42);
+          const rx = z.dead ? 46 : ((z.arch === 'brute' ? 32 : 24) * (1 - jumpFrac * 0.35));
+          const ry = z.dead ? 8.5 : (6.5 * (1 - jumpFrac * 0.35));
+          const sa = z.dead ? 0.56 : (0.72 * (1 - jumpFrac * 0.45));
+          const zsx = z.x + (z.dead ? (z.deadDir || 1) * 14 : 0);
+          oc.globalAlpha = sa;
+          oc.drawImage(spr.shadow, zsx - rx, gy + 3 - ry, rx * 2, ry * 2);
+        }
+        oc.globalAlpha = 1;
       }
-      const zsAll = global.ZombieSys ? global.ZombieSys.zombies : [];
-      for (let i = 0; i < zsAll.length; i++) {
-        const z = zsAll[i];
-        if (z.x < camL || z.x > camR) continue;
-        const jumpFrac = Math.min(1, (z.jumpY || 0) / 42);
-        const rx = z.dead ? 46 : ((z.arch === 'brute' ? 32 : 24) * (1 - jumpFrac * 0.35));
-        const ry = z.dead ? 8.5 : (6.5 * (1 - jumpFrac * 0.35));
-        const sa = z.dead ? 0.56 : (0.72 * (1 - jumpFrac * 0.45));
-        const zsx = z.x + (z.dead ? (z.deadDir || 1) * 14 : 0);
-        const sgZ = oc.createRadialGradient(zsx, gy + 3, 2, zsx, gy + 3, rx);
-        sgZ.addColorStop(0, 'rgba(2, 4, 9, ' + sa.toFixed(2) + ')');
-        sgZ.addColorStop(0.68, 'rgba(2, 4, 9, ' + (sa * 0.45).toFixed(2) + ')');
-        sgZ.addColorStop(1, 'rgba(2, 4, 9, 0)');
-        oc.fillStyle = sgZ;
-        oc.beginPath(); oc.ellipse(zsx, gy + 3, rx, ry, 0, 0, Math.PI * 2); oc.fill();
-      }
-      oc.restore();
 
       // Bullet tracers, blood droplets & ejecting brass shell casings
       if (global.VfxSys) global.VfxSys.renderOverlay(oc, camX, w);
@@ -835,18 +956,16 @@
         oc.restore();
       }
 
-      // Subtle low foreground mist wisps passing ankles (exterior only!)
-      if (!wd.isInterior) {
-      for (let i = 0; i < this.fogWisps.length; i++) {
-        const f = this.fogWisps[i];
-        if (f.x + f.w < camL || f.x - f.w > camR) continue;
-        const fy = gy + 12 + (i % 3) * 18;
-        const fg = oc.createRadialGradient(f.x, fy, 10, f.x, fy, f.w * 0.5);
-        fg.addColorStop(0, 'rgba(130, 158, 194, ' + (f.alpha * 0.65).toFixed(3) + ')');
-        fg.addColorStop(1, 'rgba(130, 158, 194, 0)');
-        oc.fillStyle = fg;
-        oc.beginPath(); oc.ellipse(f.x, fy, f.w * 0.5, f.h * 0.60, 0, 0, Math.PI * 2); oc.fill();
-      }
+      // Subtle low foreground mist wisps passing ankles (exterior only! pre-baked sprite!)
+      if (!wd.isInterior && spr && spr.fog) {
+        for (let i = 0; i < this.fogWisps.length; i++) {
+          const f = this.fogWisps[i];
+          if (f.x + f.w < camL || f.x - f.w > camR) continue;
+          const fy = gy + 12 + (i % 3) * 18;
+          oc.globalAlpha = f.alpha * 0.65;
+          oc.drawImage(spr.fog, f.x - f.w * 0.5, fy - f.h * 0.60, f.w, f.h * 1.20);
+        }
+        oc.globalAlpha = 1;
       }
 
       // DIEGETIC INTERACTION PROMPT & CIRCULAR RADIAL PROGRESS RING (Resident Evil / Signalis style!)
@@ -1047,30 +1166,23 @@
       oc.restore();
       }
 
-      // Subtle atmospheric vignette + low-HP heartbeat danger pulse + damage edge flash + smooth fade
-      oc.save();
-      const vg = oc.createRadialGradient(w * 0.5, h * 0.48, w * 0.34, w * 0.5, h * 0.5, w * 0.76);
-      vg.addColorStop(0, 'rgba(3, 6, 12, 0)');
-      vg.addColorStop(1, 'rgba(2, 4, 9, 0.50)');
-      oc.fillStyle = vg;
-      oc.fillRect(0, 0, w, h);
-
+      // Subtle atmospheric vignette + low-HP heartbeat danger pulse + smooth fade (pre-baked!)
+      if (spr && spr.vigDark) {
+        oc.drawImage(spr.vigDark, 0, 0, w, h);
+      }
       const lowHpPulse = (p && p.hp <= 42 && !game.ended)
         ? ((1 - p.hp / 42) * (0.20 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 2)))
         : 0;
       const redEdge = Math.max(lowHpPulse, p ? (p.hurtFlash * 0.46) : 0);
-      if (redEdge > 0.02) {
-        const hv = oc.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.65);
-        hv.addColorStop(0, 'rgba(153, 27, 27, 0)');
-        hv.addColorStop(1, 'rgba(153, 27, 27, ' + Math.min(0.60, redEdge).toFixed(3) + ')');
-        oc.fillStyle = hv;
-        oc.fillRect(0, 0, w, h);
+      if (redEdge > 0.02 && spr && spr.vigRed) {
+        oc.globalAlpha = Math.min(0.60, redEdge);
+        oc.drawImage(spr.vigRed, 0, 0, w, h);
+        oc.globalAlpha = 1;
       }
       if (game.fadeAlpha > 0.01) {
         oc.fillStyle = 'rgba(3, 5, 10, ' + game.fadeAlpha.toFixed(3) + ')';
         oc.fillRect(0, 0, w, h);
       }
-      oc.restore();
     }
   };
 
