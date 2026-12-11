@@ -52,16 +52,26 @@
       if (!AC) return;
       if (!this.ctx) {
         this.ctx = new AC();
+        // Gentle cinema dynamics compressor so footsteps, shots, rain & SFX stay punchy on iPhone speakers!
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 12;
+        comp.ratio.value = 3.5;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.14;
+        comp.connect(this.ctx.destination);
+        this._comp = comp;
+
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : 0.85;
-        this.masterGain.connect(this.ctx.destination);
+        this.masterGain.gain.value = this.muted ? 0 : 1.0;
+        this.masterGain.connect(comp);
 
         this.sfxGain = this.ctx.createGain();
-        this.sfxGain.gain.value = 0.88;
+        this.sfxGain.gain.value = 1.0;
         this.sfxGain.connect(this.masterGain);
 
         this.ambGain = this.ctx.createGain();
-        this.ambGain.gain.value = 0.65;
+        this.ambGain.gain.value = 0.78;
         this.ambGain.connect(this.masterGain);
 
         this._buildRainBuffer();
@@ -70,12 +80,23 @@
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      // Official iOS Safari Web Audio hardware unlock inside user tap gesture!
+      try {
+        const sBuf = this.ctx.createBuffer(1, 1, 22050);
+        const sSrc = this.ctx.createBufferSource();
+        sSrc.buffer = sBuf;
+        sSrc.connect(this.ctx.destination);
+        sSrc.start(0);
+      } catch (_) {}
     },
 
     setMuted(m) {
       this.muted = !!m;
       if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.04);
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1.0, this.ctx.currentTime, 0.04);
+      }
+      if (global.CutsceneSys && global.CutsceneSys.setMuted) {
+        global.CutsceneSys.setMuted(this.muted);
       }
     },
 
@@ -140,7 +161,7 @@
         flt.frequency.setValueAtTime(this._interiorMuffled ? 420 : 2500, t);
         const rg = this.ctx.createGain();
         rg.gain.setValueAtTime(0.001, t);
-        rg.gain.linearRampToValueAtTime(this._interiorMuffled ? 0.045 : 0.14, t + 0.8);
+        rg.gain.linearRampToValueAtTime(this._interiorMuffled ? 0.065 : 0.24, t + 0.8);
         src.connect(flt); flt.connect(rg); rg.connect(this.ambGain);
         src.start(t);
         this._rainNode = src;
@@ -194,8 +215,8 @@
       this._interiorMuffled = !!isInterior;
       if (!this.ctx || !this._rainFilter || !this._rainGain) return;
       const t = this.ctx.currentTime;
-      this._rainFilter.frequency.setTargetAtTime(isInterior ? 400 : 2500, t, 0.16);
-      this._rainGain.gain.setTargetAtTime(isInterior ? 0.042 : 0.14, t, 0.16);
+      this._rainFilter.frequency.setTargetAtTime(isInterior ? 420 : 2600, t, 0.16);
+      this._rainGain.gain.setTargetAtTime(isInterior ? 0.065 : 0.24, t, 0.16);
     },
 
     _playBuf(key, vol, rate, dest) {

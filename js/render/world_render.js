@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s15';
+  const VER = '?v=s16';
 
   const BG_2D_PATHS = {
     sky_city:  './assets/slice/bg_sky_city.jpg',
@@ -27,6 +27,7 @@
     road_b_nrm:    './assets/slice/bg_road_b_nrm.webp',
     road_b_ems:    './assets/slice/bg_road_b_ems.webp',
     cruiser:       './assets/world/prop_police_cruiser.webp',
+    cruiser_drv:   './assets/world/prop_police_cruiser_driver.webp',
     cruiser_nrm:   './assets/slice/prop_cruiser_nrm.webp',
     cruiser_ems:   './assets/slice/prop_cruiser_ems.webp',
     cruiser_o:     './assets/slice/prop_cruiser_open.webp',
@@ -135,8 +136,9 @@
 
       makeMesh('roadA',      'road_a',    'road_a_nrm',    'road_a_ems',    10, 1.05);
       makeMesh('roadB',      'road_b',    'road_b_nrm',    'road_b_ems',    11, 1.05);
-      makeMesh('cruiser',    'cruiser',   'cruiser_nrm',   'cruiser_ems',   55, 1.10);
-      makeMesh('cruiserO',   'cruiser_o', 'cruiser_o_nrm', 'cruiser_o_ems', 55, 1.10);
+      makeMesh('cruiser',    'cruiser',     'cruiser_nrm',   'cruiser_ems',   55, 1.10);
+      makeMesh('cruiserDrv', 'cruiser_drv', 'cruiser_nrm',   'cruiser_ems',   55, 1.10);
+      makeMesh('cruiserO',   'cruiser_o',   'cruiser_o_nrm', 'cruiser_o_ems', 55, 1.10);
       makeMesh('sawhorse',   'sawhorse',  'sawhorse_nrm',  null,            52, 0.85);
       makeMesh('barrier',    'barrier',   'barrier_nrm',   null,            56, 0.80);
       makeMesh('partnerGear','gear',      'gear_nrm',      null,            50, 0.90);
@@ -513,14 +515,16 @@
         roadB.material.uniforms.uEmsColR.value.set(1.25 * p3, 1.42 * p3, 1.60 * p3);
       }
 
-      // Patrol Cruiser — FIXED Z-Order (650): crouched hero (500) hides BEHIND car,
-      // while standing hero & living zombies (1200+) ALWAYS stay cleanly IN FRONT of car!
+      // Patrol Cruiser — FIXED Z-Order (650): shows Alex visibly at the wheel during live intro drive-in!
       const mCr = this.meshes.cruiser;
+      const mCrD = this.meshes.cruiserDrv;
       const mCrO = this.meshes.cruiserO;
       const useOpen = !!wd.cruiserTrunkOpen;
+      const showDriver = !useOpen && !!game.cutsceneHideHero && !!mCrD;
       if (mCr) mCr.visible = false;
+      if (mCrD) mCrD.visible = false;
       if (mCrO) mCrO.visible = false;
-      const activeCr = useOpen ? mCrO : mCr;
+      const activeCr = useOpen ? mCrO : (showDriver ? mCrD : mCr);
       if (activeCr) {
         const meta = useOpen ? (this.glMeta.cruiser_o || crMeta) : crMeta;
         const dw = Math.round(crH * (meta.w / meta.h));
@@ -725,31 +729,13 @@
         sgZ.addColorStop(1, 'rgba(2, 4, 9, 0)');
         oc.fillStyle = sgZ;
         oc.beginPath(); oc.ellipse(zsx, gy + 3, rx, ry, 0, 0, Math.PI * 2); oc.fill();
-
-        // Eerie faint eye glints on living zombies in deep shadow or during pounce windup!
-        if (!z.dead && !z.offscreenCue && z._hitboxes && z._hitboxes.head) {
-          const isWindup = z.pouncePhase === 'windup';
-          const isBrute = z.arch === 'brute';
-          // Strongest in dark dead-lamp gaps (around barrier & sedan) or when winding up a pounce!
-          const inDarkGap = z.x > wd.wx(0, 0.84) && z.x < wd.wx(1, 0.44);
-          if (isWindup || inDarkGap || isBrute) {
-            const hx = z._hitboxes.head.x + (z.facing || -1) * (isBrute ? 6 : 5);
-            const hy = z._hitboxes.head.y - 2 - (z.jumpY || 0);
-            const ga = isWindup ? 0.92 : (inDarkGap ? 0.62 : 0.44);
-            const col = isWindup ? '255, 88, 66' : (isBrute ? '250, 204, 80' : '190, 235, 110');
-            oc.fillStyle = 'rgba(' + col + ', ' + ga.toFixed(2) + ')';
-            oc.beginPath(); oc.arc(hx, hy, isWindup ? 2.6 : 1.7, 0, Math.PI * 2); oc.fill();
-            oc.fillStyle = 'rgba(' + col + ', ' + (ga * 0.28).toFixed(2) + ')';
-            oc.beginPath(); oc.arc(hx, hy, isWindup ? 8.5 : 5.2, 0, Math.PI * 2); oc.fill();
-          }
-        }
       }
       oc.restore();
 
       // Bullet tracers, blood droplets & ejecting brass shell casings
       if (global.VfxSys) global.VfxSys.renderOverlay(oc, camX, w);
 
-      // LIVE TACTICAL LASER SIGHT WHILE HOLDING MOBILE AIM-STICK («ОГОНЬ»)
+      // SUBTLE GROUNDED MOBILE AIMING LINE WHILE HOLDING «ОГОНЬ» (ZERO cyborg lock-on ring!)
       const inp = global.InputSys;
       if (inp && inp.touchAiming && !inp.touchAimCancel && p && game.running && !game.ended && !global.HudSys.isModalOpen() && !p.reloading) {
         const muz = global.StageWebGL && global.StageWebGL.lastHeroMuzzle;
@@ -760,38 +746,28 @@
         const ang = Math.atan2(p.aimWorldY - oy, p.aimWorldX - ox);
         const ldx = Math.cos(ang);
         const ldy = Math.sin(ang);
-        const wallHit = wd.raycastSolidBlocker(ox, oy, ldx, ldy, 880);
+        const wallHit = wd.raycastSolidBlocker(ox, oy, ldx, ldy, 740);
         let endT = wallHit.t;
         let endX = wallHit.x;
         let endY = wallHit.y;
         const zHit = global.ZombieSys ? global.ZombieSys.raycastHit(ox, oy, ldx, ldy, endT) : null;
         if (zHit) { endT = zHit.t; endX = zHit.x; endY = zHit.y; }
-        const onHead = !!(zHit && zHit.zone === 'head');
-        const onBody = !!(zHit && !onHead);
 
         oc.save();
-        // Outer soft laser bloom
-        oc.strokeStyle = onHead
-          ? 'rgba(239, 68, 68, 0.44)'
-          : (onBody ? 'rgba(251, 146, 60, 0.34)' : 'rgba(239, 68, 68, 0.22)');
-        oc.lineWidth = onHead ? 5.0 : 3.2;
+        // Clean, subtle dashed trajectory guide — NO sci-fi cyborg targeting circles!
+        const grad = oc.createLinearGradient(ox, oy, endX, endY);
+        grad.addColorStop(0, 'rgba(248, 113, 113, 0.42)');
+        grad.addColorStop(0.7, 'rgba(248, 113, 113, 0.20)');
+        grad.addColorStop(1, 'rgba(248, 113, 113, 0.08)');
+        oc.strokeStyle = grad;
+        oc.lineWidth = 1.25;
+        oc.setLineDash([7, 7]);
         oc.beginPath(); oc.moveTo(ox, oy); oc.lineTo(endX, endY); oc.stroke();
+        oc.setLineDash([]);
 
-        // Crisp inner beam core
-        oc.strokeStyle = onHead
-          ? 'rgba(255, 110, 110, 0.95)'
-          : (onBody ? 'rgba(253, 186, 116, 0.85)' : 'rgba(252, 165, 165, 0.62)');
-        oc.lineWidth = onHead ? 1.7 : 1.15;
-        oc.beginPath(); oc.moveTo(ox, oy); oc.lineTo(endX, endY); oc.stroke();
-
-        // Target lock indicator dot (+ crisp headshot ring when locked on skull!)
-        oc.fillStyle = onHead ? '#ff3b3b' : (onBody ? '#fb923c' : '#fca5a5');
-        oc.beginPath(); oc.arc(endX, endY, onHead ? 4.2 : 2.6, 0, Math.PI * 2); oc.fill();
-        if (onHead) {
-          oc.strokeStyle = 'rgba(255, 72, 72, 0.92)';
-          oc.lineWidth = 1.8;
-          oc.beginPath(); oc.arc(endX, endY, 10.5 + Math.sin(t * 16) * 1.4, 0, Math.PI * 2); oc.stroke();
-        }
+        // Tiny restrained impact dot (subtle, natural iron-sight feel)
+        oc.fillStyle = zHit ? 'rgba(248, 113, 113, 0.72)' : 'rgba(248, 250, 252, 0.36)';
+        oc.beginPath(); oc.arc(endX, endY, 2.2, 0, Math.PI * 2); oc.fill();
         oc.restore();
       }
 

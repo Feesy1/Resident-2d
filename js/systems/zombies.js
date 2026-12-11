@@ -43,14 +43,14 @@
       _nextId = 1;
       this.wave1Triggered = false;
       this.wave2Triggered = false;
-      // 3 staged initial enemies + 2 off-screen Wave 1 + 2 off-screen Wave 2 = 7 MANDATORY ENEMIES
-      // against 5 starting bullets (+2 risky sedan bullets) -> genuine survival-horror scarcity!
+      // Eerie, suspenseful Resident-Evil opening pacing:
+      // NO immediate zombie standing in Alex's face 2 seconds after stepping out of his cruiser!
+      // The stretch from Patrol Cruiser -> Roadblock -> Orlov's Bag is dead quiet & tense in the rain.
+      // First threat emerges from off-screen darkness ONLY after inspecting Orlov's bag / crossing the roadblock!
       const defs = [
-        // 1. Patrol Shambler wandering under Flickering Lamp 2 near the roadblock
-        { zone: 0, u: 0.67, arch: 'shambler', ai: 'calm',    beh: 'patrol', pMinU: 0.56, pMaxU: 0.79, facing: -1 },
-        // 2. Shadow Feeder crouched in dead-lamp darkness beside Crashed Red Sedan
+        // 1. Shadow Feeder crouched in dead-lamp darkness beside Crashed Red Sedan
         { zone: 1, u: 0.15, arch: 'lurker',   ai: 'dormant', beh: 'dormant', facing: -1 },
-        // 3. Heavy Quarantine Brute patrolling under cold halogen near «АЗС 24» exit
+        // 2. Heavy Infected Police Officer patrolling under cold halogen near «АЗС 24» exit
         { zone: 1, u: 0.84, arch: 'brute',    ai: 'calm',    beh: 'patrol', pMinU: 0.75, pMaxU: 0.90, facing: -1 }
       ];
       for (let i = 0; i < defs.length; i++) this.spawn(defs[i]);
