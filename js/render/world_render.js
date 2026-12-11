@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s21';
+  const VER = '?v=s22';
 
   const BG_2D_PATHS = {};
 
@@ -169,7 +169,7 @@
         nrmKey ? (this.glTex[nrmKey] || null) : null,
         emsKey ? (this.glTex[emsKey] || null) : null,
         wetBoost,
-        0.42,
+        0.0,
         meta.w,
         meta.h
       );
@@ -214,11 +214,11 @@
       if (!this._sharedQuad) this._sharedQuad = new T.PlaneGeometry(1, 1);
 
       // Far parallax sky & pine forest directly on GPU (eliminates #bg-canvas!)
-      this._makeBackdropMesh('sky0',  'sky_city',  1, true,  0.22);
-      this._makeBackdropMesh('sky1',  'sky_city',  1, true,  0.22);
-      this._makeBackdropMesh('pine0', 'mid_pines', 3, false, 0.30);
-      this._makeBackdropMesh('pine1', 'mid_pines', 3, false, 0.30);
-      this._makeBackdropMesh('pine2', 'mid_pines', 3, false, 0.30);
+      this._makeBackdropMesh('sky0',  'sky_city',  1, true,  0.0);
+      this._makeBackdropMesh('sky1',  'sky_city',  1, true,  0.0);
+      this._makeBackdropMesh('pine0', 'mid_pines', 3, false, 0.0);
+      this._makeBackdropMesh('pine1', 'mid_pines', 3, false, 0.0);
+      this._makeBackdropMesh('pine2', 'mid_pines', 3, false, 0.0);
 
       this._makeWorldMesh('roadA',       'road_a',   'road_a_nrm',   'road_a_ems',  10, 1.05);
       this._makeWorldMesh('cruiser',     'cruiser',  'cruiser_nrm',  'cruiser_ems', 55, 1.10);

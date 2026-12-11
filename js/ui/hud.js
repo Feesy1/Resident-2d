@@ -361,21 +361,23 @@
       }
     },
 
-    // Razor-clean minimal aiming crosshair (pixel-snapped, zero fuzzy blur!)
+    // Zero-latency Windows hardware SVG crosshair cursor (toggles crisp red on headshot hover — 0.0ms lag!)
     renderCrosshair(oc, game) {
-      if (!game.running || game.ended || this.isModalOpen()) return;
+      const root = this._rootEl || (this._rootEl = document.getElementById('game-root'));
+      if (!root) return;
       const inp = global.InputSys;
       const p = game.player;
-      if (!inp || !p || inp.isTouch) return;
-
-      const x = Math.round(inp.mouseScreenX) + 0.5;
-      const y = Math.round(inp.mouseScreenY) + 0.5;
-      const gap = Math.round(Math.max(4, Math.min(26, p.reticleSpread || 8)));
-      const len = 7;
+      if (!game.running || game.ended || this.isModalOpen() || !inp || !p || inp.isTouch) {
+        if (this._prev && this._prev.onHead) {
+          this._prev.onHead = false;
+          root.classList.remove('on-head');
+        }
+        return;
+      }
 
       let onHead = false;
-      const wx = x + game.cameraX;
-      const wy = y + (game.cameraY || 0);
+      const wx = inp.mouseScreenX + game.cameraX;
+      const wy = inp.mouseScreenY + (game.cameraY || 0);
       const zs = global.ZombieSys ? global.ZombieSys.zombies : [];
       for (let i = 0; i < zs.length; i++) {
         const z = zs[i];
@@ -383,20 +385,11 @@
         const h = z._hitboxes.head;
         if (Math.hypot(wx - h.x, wy - h.y) <= h.r + 3) { onHead = true; break; }
       }
-
-      oc.save();
-      oc.strokeStyle = onHead ? '#dc2626' : 'rgba(241, 245, 249, 0.85)';
-      oc.lineWidth = onHead ? 1.8 : 1.35;
-      oc.beginPath();
-      oc.moveTo(x - gap - len, y); oc.lineTo(x - gap, y);
-      oc.moveTo(x + gap, y); oc.lineTo(x + gap + len, y);
-      oc.moveTo(x, y - gap - len); oc.lineTo(x, y - gap);
-      oc.moveTo(x, y + gap); oc.lineTo(x, y + gap + len);
-      oc.stroke();
-
-      oc.fillStyle = onHead ? '#dc2626' : '#f8fafc';
-      oc.beginPath(); oc.arc(x, y, onHead ? 2.1 : 1.4, 0, Math.PI * 2); oc.fill();
-      oc.restore();
+      if (!this._prev) this._prev = {};
+      if (this._prev.onHead !== onHead) {
+        this._prev.onHead = onHead;
+        root.classList.toggle('on-head', onHead);
+      }
     },
 
     showDebrief(victory, game) {

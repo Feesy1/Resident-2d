@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s21';
+  const VER = '?v=s22';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -35,10 +35,14 @@
       const img = new Image();
       img.onload = function () {
         const tex = new T.Texture(img);
-        // Disable mipmap level-1/2 downsampling mud -> razor-crisp comic ink lines at 1080p/2K!
-        tex.generateMipmaps = false;
-        tex.minFilter = T.LinearFilter;
+        // Full-res 896x1200 atlas + LinearMipmapNearestFilter + max anisotropy:
+        // picks exact crisp mip level -> ZERO trilinear blur AND ZERO jagged stair-stepping!
+        tex.generateMipmaps = true;
+        tex.minFilter = T.LinearMipmapNearestFilter;
         tex.magFilter = T.LinearFilter;
+        if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
+          tex.anisotropy = Math.min(16, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
+        }
         tex.needsUpdate = true;
         resolve(tex);
       };
@@ -206,9 +210,10 @@
       restXY[i * 2 + 1] = vy;
       if (rect) {
         // Exact UV inside packed sprite-sheet atlas!
-        // Rig coords (896x1200) -> 0.5x source image (448x600) -> atlas offset [ax, ay]
-        const sx = vx * 0.5;
-        const sy = vy * 0.5;
+        // srcScale = 1.0 for full-res 896x1200 atlases (hero/walker), 0.5 for 448x600 (cop)
+        const srcScale = (atlasInfo && atlasInfo.srcScale) ? atlasInfo.srcScale : 0.5;
+        const sx = vx * srcScale;
+        const sy = vy * srcScale;
         uvArr[i * 2] = (rect[2] + (sx - rect[0])) / aw;
         uvArr[i * 2 + 1] = 1.0 - (rect[3] + (sy - rect[1])) / ah;
       } else {
@@ -989,7 +994,7 @@
       const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0 && !activePose)
         ? Math.max(-46, Math.min(48, p.aimPitchDeg || 0))
         : (activePose === 'kneel_inspect' ? -32 : (activePose === 'stand_work' ? -18 : 0));
-      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 18);
+      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 48);
       if (Math.abs(st.smoothPitch) > 0.15) {
         const pd = st.smoothPitch;
         _tgtAngA.chest = (_tgtAngA.chest || 0) + pd * 0.14;
