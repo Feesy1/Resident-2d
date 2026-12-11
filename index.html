@@ -10,12 +10,13 @@
   <title>Resident 2D — 911: Последняя смена</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090d16'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='110' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s16" />
+  <link rel="stylesheet" href="./css/style.css?v=s17" />
 </head>
 <body>
   <div id="game-root">
     <canvas id="bg-canvas" class="stage-layer"></canvas>
     <canvas id="puppet-canvas" class="stage-layer"></canvas>
+    <video id="cutscene-video" class="cutscene-video hidden" playsinline webkit-playsinline preload="metadata"></video>
     <canvas id="fx-canvas" class="stage-layer"></canvas>
     <button id="btn-skip-cutscene" class="skip-cutscene-btn hidden" type="button">ПРОПУСТИТЬ ⏭</button>
 
@@ -123,6 +124,10 @@
           <div><b>✕ ОТМЕНА</b> Сдвиг с «ОГОНЬ» экономит патрон</div>
           <div><b>НОЖ / ОСМОТР</b> Добивание и обыск (1–2 сек)</div>
         </div>
+        <div class="intro-mode-row" role="group" aria-label="Вариант вступления">
+          <button id="btn-intro-movie" class="intro-mode-btn is-active" type="button" data-mode="movie">▶ КИНО-ИНТРО (ВАР. 2)</button>
+          <button id="btn-intro-comic" class="intro-mode-btn" type="button" data-mode="comic">КОМИКС (ВАР. 1)</button>
+        </div>
         <div class="btn-row">
           <button id="btn-start-game" class="btn-primary" type="button">ВЫЙТИ НА ТРАССУ</button>
         </div>
@@ -174,19 +179,19 @@
     </div>
   </div>
 
-  <script src="./js/vendor/three.min.js?v=s16"></script>
-  <script src="./js/render/weapons_art.js?v=s16"></script>
-  <script src="./js/core/input.js?v=s16"></script>
-  <script src="./js/core/audio.js?v=s16"></script>
-  <script src="./js/world/world_data.js?v=s16"></script>
-  <script src="./js/systems/vfx.js?v=s16"></script>
-  <script src="./js/systems/zombies.js?v=s16"></script>
-  <script src="./js/systems/player.js?v=s16"></script>
-  <script src="./js/systems/cutscene.js?v=s16"></script>
-  <script src="./js/render/webgl_stage.js?v=s16"></script>
-  <script src="./js/render/dqs_rig.js?v=s16"></script>
-  <script src="./js/render/world_render.js?v=s16"></script>
-  <script src="./js/ui/hud.js?v=s16"></script>
-  <script src="./js/main.js?v=s16"></script>
+  <script src="./js/vendor/three.min.js?v=s17"></script>
+  <script src="./js/render/weapons_art.js?v=s17"></script>
+  <script src="./js/core/input.js?v=s17"></script>
+  <script src="./js/core/audio.js?v=s17"></script>
+  <script src="./js/world/world_data.js?v=s17"></script>
+  <script src="./js/systems/vfx.js?v=s17"></script>
+  <script src="./js/systems/zombies.js?v=s17"></script>
+  <script src="./js/systems/player.js?v=s17"></script>
+  <script src="./js/systems/cutscene.js?v=s17"></script>
+  <script src="./js/render/webgl_stage.js?v=s17"></script>
+  <script src="./js/render/dqs_rig.js?v=s17"></script>
+  <script src="./js/render/world_render.js?v=s17"></script>
+  <script src="./js/ui/hud.js?v=s17"></script>
+  <script src="./js/main.js?v=s17"></script>
 </body>
 </html>

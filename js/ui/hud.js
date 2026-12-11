@@ -24,6 +24,8 @@
     init() {
       const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
       bind('btn-start-game', () => global.Game && global.Game.startNew(true));
+      bind('btn-intro-movie', () => this.setIntroMode('movie'));
+      bind('btn-intro-comic', () => this.setIntroMode('comic'));
       bind('btn-retry', () => global.Game && global.Game.startNew(false));
       bind('btn-skip-cutscene', () => global.CutsceneSys && global.Game && global.CutsceneSys.skip(global.Game));
       bind('btn-open-bag', () => this.toggleBackpack());
@@ -43,6 +45,35 @@
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
       bind('qs-bag', () => this.toggleBackpack());
       this.syncFullscreenBtn();
+      this._initIntroMode();
+    },
+
+    _initIntroMode() {
+      let m = 'movie';
+      try {
+        const sp = new URLSearchParams(window.location.search || '');
+        const qp = sp.get('intro');
+        if (qp === 'comic' || qp === 'movie') m = qp;
+        else {
+          const saved = window.localStorage && window.localStorage.getItem('r2d_intro_mode');
+          if (saved === 'comic' || saved === 'movie') m = saved;
+        }
+      } catch (_) {}
+      this.setIntroMode(m, true);
+    },
+
+    setIntroMode(mode, silent) {
+      const m = mode === 'comic' ? 'comic' : 'movie';
+      if (global.CutsceneSys && global.CutsceneSys.setMode) {
+        global.CutsceneSys.setMode(m);
+      }
+      const bm = document.getElementById('btn-intro-movie');
+      const bc = document.getElementById('btn-intro-comic');
+      if (bm) bm.classList.toggle('is-active', m === 'movie');
+      if (bc) bc.classList.toggle('is-active', m === 'comic');
+      if (!silent) {
+        try { window.localStorage && window.localStorage.setItem('r2d_intro_mode', m); } catch (_) {}
+      }
     },
 
     syncFullscreenBtn() {
