@@ -19,6 +19,19 @@
     _aimDragged: false,
     _aimFacing: 1,
     _aimPitchDeg: 0,
+    _rect: { left: 0, top: 0, width: 1280, height: 720 },
+
+    updateRect() {
+      const el = this._canvas || document.getElementById('game-root');
+      if (!el || !el.getBoundingClientRect) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        this._rect.left = r.left;
+        this._rect.top = r.top;
+        this._rect.width = r.width;
+        this._rect.height = r.height;
+      }
+    },
 
     syncTouchAim(game) {
       if (!this.touchAiming || this.touchAimCancel || !game || !game.player) return;
@@ -59,9 +72,8 @@
       });
 
       const updateMouse = (clientX, clientY) => {
-        if (!this._canvas) return;
-        const rect = this._canvas.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
+        const rect = this._rect;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
         const game = global.Game;
         const vw = (game && game.viewW) || 1280;
         const vh = (game && game.viewH) || 720;
@@ -70,7 +82,8 @@
         this.hasMovedMouse = true;
       };
 
-      window.addEventListener('mousemove', (e) => updateMouse(e.clientX, e.clientY));
+      this.updateRect();
+      window.addEventListener('mousemove', (e) => updateMouse(e.clientX, e.clientY), { passive: true });
 
       window.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && this._modeLock !== 'touch') {

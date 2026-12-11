@@ -54,6 +54,25 @@
       });
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
       bind('qs-bag', () => this.toggleBackpack());
+      this._els = {
+        whisper: document.getElementById('whisper-bar'),
+        zTag: document.getElementById('zone-tag'),
+        stEl: document.getElementById('stealth-pill'),
+        hpFill: document.getElementById('bar-hp'),
+        hpVal: document.getElementById('val-hp'),
+        smFill: document.getElementById('bar-stamina'),
+        wName: document.getElementById('weapon-name'),
+        aMag: document.getElementById('ammo-mag'),
+        aRes: document.getElementById('ammo-res'),
+        aWrap: document.getElementById('ammo-readout'),
+        qFl: document.getElementById('qs-flashlight'),
+        qMed: document.getElementById('qs-medkit'),
+        qMedV: document.getElementById('qs-medkit-val'),
+        tcCrouch: document.getElementById('tc-crouch'),
+        tcInt: document.getElementById('tc-interact'),
+        tcRel: document.getElementById('tc-reload')
+      };
+      this._prev = {};
       this.syncFullscreenBtn();
     },
 
@@ -275,79 +294,84 @@
       const p = game.player;
       const wd = global.WorldData;
       if (!p || !wd) return;
+      const els = this._els || {};
+      const prev = this._prev || (this._prev = {});
 
       if (this._whisperTimer > 0) {
         this._whisperTimer -= dt;
-        if (this._whisperTimer <= 0) {
-          const el = document.getElementById('whisper-bar');
-          if (el) el.classList.add('hidden');
+        if (this._whisperTimer <= 0 && els.whisper) {
+          els.whisper.classList.add('hidden');
         }
       }
 
-      const zTag = document.getElementById('zone-tag');
-      if (zTag) {
-        if (wd.sceneId === 'highway_41') {
-          zTag.textContent = p.x < wd.panelW ? 'ШОССЕ 41 • ПАТРУЛЬ 4-12' : 'ШОССЕ 41 • ПРОЛОМ И ПОДХОД К «АЗС 24»';
-        } else {
-          zTag.textContent = wd.sceneName || 'СЕКТОР';
-        }
-        zTag.classList.toggle('is-safe', !!wd.isSafeRoom);
+      // Dirty-checked HUD updates -> ZERO DOM writes & ZERO layout invalidations during steady gameplay!
+      if (els.zTag) {
+        const zTxt = wd.sceneId === 'highway_41'
+          ? (p.x < wd.panelW ? 'ШОССЕ 41 • ПАТРУЛЬ 4-12' : 'ШОССЕ 41 • ПРОЛОМ И ПОДХОД К «АЗС 24»')
+          : (wd.sceneName || 'СЕКТОР');
+        if (prev.zTxt !== zTxt) { prev.zTxt = zTxt; els.zTag.textContent = zTxt; }
+        const isSafe = !!wd.isSafeRoom;
+        if (prev.isSafe !== isSafe) { prev.isSafe = isSafe; els.zTag.classList.toggle('is-safe', isSafe); }
       }
 
-      const stEl = document.getElementById('stealth-pill');
-      if (stEl) stEl.classList.toggle('hidden', !wd.isPlayerInCover(p));
+      if (els.stEl) {
+        const hid = !wd.isPlayerInCover(p);
+        if (prev.stHid !== hid) { prev.stHid = hid; els.stEl.classList.toggle('hidden', hid); }
+      }
 
-      const hpFill = document.getElementById('bar-hp');
-      const hpVal = document.getElementById('val-hp');
-      if (hpFill) hpFill.style.width = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)).toFixed(1) + '%';
-      if (hpVal) hpVal.textContent = Math.ceil(p.hp);
+      const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)).toFixed(1) + '%';
+      if (els.hpFill && prev.hpPct !== hpPct) { prev.hpPct = hpPct; els.hpFill.style.width = hpPct; }
+      const hpInt = String(Math.ceil(p.hp));
+      if (els.hpVal && prev.hpInt !== hpInt) { prev.hpInt = hpInt; els.hpVal.textContent = hpInt; }
 
-      const smFill = document.getElementById('bar-stamina');
-      if (smFill) smFill.style.width = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)).toFixed(1) + '%';
+      const smPct = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)).toFixed(1) + '%';
+      if (els.smFill && prev.smPct !== smPct) { prev.smPct = smPct; els.smFill.style.width = smPct; }
 
-      const wName = document.getElementById('weapon-name');
-      const aMag = document.getElementById('ammo-mag');
-      const aRes = document.getElementById('ammo-res');
-      const aWrap = document.getElementById('ammo-readout');
-      if (wName) wName.textContent = p.reloading ? 'ПЕРЕЗАРЯДКА...' : 'ТАБЕЛЬНЫЙ 9ММ';
-      if (aMag) aMag.textContent = String(p.mag.pistol || 0);
-      if (aRes) aRes.textContent = String(p.reserve.pistol || 0);
-      if (aWrap) aWrap.classList.toggle('is-low', (p.mag.pistol || 0) <= 2);
+      const wTxt = p.reloading ? 'ПЕРЕЗАРЯДКА...' : 'ТАБЕЛЬНЫЙ 9ММ';
+      if (els.wName && prev.wTxt !== wTxt) { prev.wTxt = wTxt; els.wName.textContent = wTxt; }
+      const magN = p.mag.pistol || 0;
+      if (els.aMag && prev.magN !== magN) { prev.magN = magN; els.aMag.textContent = String(magN); }
+      const resN = p.reserve.pistol || 0;
+      if (els.aRes && prev.resN !== resN) { prev.resN = resN; els.aRes.textContent = String(resN); }
+      const isLow = magN <= 2;
+      if (els.aWrap && prev.isLow !== isLow) { prev.isLow = isLow; els.aWrap.classList.toggle('is-low', isLow); }
 
-      const qFl = document.getElementById('qs-flashlight');
-      if (qFl) qFl.classList.toggle('is-on', p.flashlightOn);
-      const qMed = document.getElementById('qs-medkit');
-      const qMedV = document.getElementById('qs-medkit-val');
-      if (qMed) qMed.classList.toggle('is-empty', p.medkits <= 0);
-      if (qMedV) qMedV.textContent = '×' + p.medkits;
+      const flOn = !!p.flashlightOn;
+      if (els.qFl && prev.flOn !== flOn) { prev.flOn = flOn; els.qFl.classList.toggle('is-on', flOn); }
+      const medN = p.medkits || 0;
+      if (prev.medN !== medN) {
+        prev.medN = medN;
+        if (els.qMed) els.qMed.classList.toggle('is-empty', medN <= 0);
+        if (els.qMedV) els.qMedV.textContent = '×' + medN;
+      }
 
-      // Sync mobile touch button states (no-op on desktop)
-      const tcCrouch = document.getElementById('tc-crouch');
-      if (tcCrouch) tcCrouch.classList.toggle('is-active', !!p.crouching);
-      const tcInt = document.getElementById('tc-interact');
-      if (tcInt) {
+      // Sync mobile touch button states only when changed
+      const cr = !!p.crouching;
+      if (els.tcCrouch && prev.cr !== cr) { prev.cr = cr; els.tcCrouch.classList.toggle('is-active', cr); }
+      if (els.tcInt) {
         const it = game.activeInteract;
-        tcInt.classList.toggle('is-ready', !!it);
-        tcInt.textContent = it ? (it.shortLabel || 'ОСМОТР').toUpperCase() : 'ОСМОТР';
+        const intTxt = it ? (it.shortLabel || 'ОСМОТР').toUpperCase() : 'ОСМОТР';
+        const intRdy = !!it;
+        if (prev.intRdy !== intRdy) { prev.intRdy = intRdy; els.tcInt.classList.toggle('is-ready', intRdy); }
+        if (prev.intTxt !== intTxt) { prev.intTxt = intTxt; els.tcInt.textContent = intTxt; }
       }
-      const tcRel = document.getElementById('tc-reload');
-      if (tcRel) {
-        const needRel = !p.reloading && (p.mag.pistol || 0) < (p.magCap.pistol || 8) && (p.reserve.pistol || 0) > 0;
-        tcRel.classList.toggle('is-active', needRel);
+      if (els.tcRel) {
+        const needRel = !p.reloading && magN < (p.magCap.pistol || 8) && resN > 0;
+        if (prev.needRel !== needRel) { prev.needRel = needRel; els.tcRel.classList.toggle('is-active', needRel); }
       }
     },
 
-    // Razor-clean minimal aiming crosshair (hidden on touch devices — zero PC reticle clutter!)
+    // Razor-clean minimal aiming crosshair (pixel-snapped, zero fuzzy blur!)
     renderCrosshair(oc, game) {
       if (!game.running || game.ended || this.isModalOpen()) return;
       const inp = global.InputSys;
       const p = game.player;
       if (!inp || !p || inp.isTouch) return;
 
-      const x = inp.mouseScreenX;
-      const y = inp.mouseScreenY;
-      const gap = Math.max(4, Math.min(26, p.reticleSpread || 8));
-      const len = 6.5;
+      const x = Math.round(inp.mouseScreenX) + 0.5;
+      const y = Math.round(inp.mouseScreenY) + 0.5;
+      const gap = Math.round(Math.max(4, Math.min(26, p.reticleSpread || 8)));
+      const len = 7;
 
       let onHead = false;
       const wx = x + game.cameraX;

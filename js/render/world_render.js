@@ -12,15 +12,14 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s20';
+  const VER = '?v=s21';
 
-  const BG_2D_PATHS = {
-    sky_city:  './assets/slice/bg_sky_city.jpg',
-    mid_pines: './assets/slice/bg_mid_pines.webp'
-  };
+  const BG_2D_PATHS = {};
 
-  // Zone 0 critical startup textures (ONLY what is visible on screen at start -> instant boot!)
+  // Zone 0 critical startup textures (Sky + Pines + Road A + Props — ALL on GPU, zero #bg-canvas!)
   const GL_TEX_PATHS = {
+    sky_city:      './assets/slice/bg_sky_city.jpg',
+    mid_pines:     './assets/slice/bg_mid_pines.webp',
     road_a:        './assets/slice/bg_road_a.webp',
     road_a_nrm:    './assets/slice/bg_road_a_nrm.webp',
     road_a_ems:    './assets/slice/bg_road_a_ems.webp',
@@ -164,11 +163,15 @@
         if (emsKey && this.glTex[emsKey]) { u.uEmissiveMap.value = this.glTex[emsKey]; u.uHasEmissive.value = 1.0; }
         return this.meshes[key];
       }
+      const meta = this.glMeta[albedoKey] || { w: 1280, h: 720 };
       const mat = sp.createWorldMaterial(
         this.glTex[albedoKey],
         nrmKey ? (this.glTex[nrmKey] || null) : null,
         emsKey ? (this.glTex[emsKey] || null) : null,
-        wetBoost
+        wetBoost,
+        0.42,
+        meta.w,
+        meta.h
       );
       const m = new T.Mesh(this._sharedQuad, mat);
       m.frustumCulled = false;
@@ -188,11 +191,34 @@
       this._makeWorldMesh('safeKpp',   'safe_kpp',  'safe_kpp_nrm',  'safe_kpp_ems',  12,  0.42);
     },
 
+    _makeBackdropMesh(key, texKey, order, isOpaque, sharpAmt) {
+      const T = global.THREE;
+      const sp = global.StageWebGL;
+      if (!sp || !sp.scene || !this.glTex[texKey]) return null;
+      if (!this._sharedQuad) this._sharedQuad = new T.PlaneGeometry(1, 1);
+      const meta = this.glMeta[texKey] || { w: 1280, h: 720 };
+      const mat = sp.createBackdropMaterial(this.glTex[texKey], isOpaque, sharpAmt, meta.w, meta.h);
+      const m = new T.Mesh(this._sharedQuad, mat);
+      m.frustumCulled = false;
+      m.renderOrder = order;
+      m.visible = false;
+      sp.scene.add(m);
+      this.meshes[key] = m;
+      return m;
+    },
+
     _buildWebGLWorldMeshes() {
       const T = global.THREE;
       const sp = global.StageWebGL;
       if (!sp || !sp.scene) return;
       if (!this._sharedQuad) this._sharedQuad = new T.PlaneGeometry(1, 1);
+
+      // Far parallax sky & pine forest directly on GPU (eliminates #bg-canvas!)
+      this._makeBackdropMesh('sky0',  'sky_city',  1, true,  0.22);
+      this._makeBackdropMesh('sky1',  'sky_city',  1, true,  0.22);
+      this._makeBackdropMesh('pine0', 'mid_pines', 3, false, 0.30);
+      this._makeBackdropMesh('pine1', 'mid_pines', 3, false, 0.30);
+      this._makeBackdropMesh('pine2', 'mid_pines', 3, false, 0.30);
 
       this._makeWorldMesh('roadA',       'road_a',   'road_a_nrm',   'road_a_ems',  10, 1.05);
       this._makeWorldMesh('cruiser',     'cruiser',  'cruiser_nrm',  'cruiser_ems', 55, 1.10);
@@ -569,7 +595,7 @@
       // INTERIOR SCENE RENDERING (Safe Rooms, Shops, Police Station Rooms!)
       // ----------------------------------------------------------------------
       if (wd.isInterior) {
-        const extKeys = ['roadA', 'roadB', 'cruiser', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
+        const extKeys = ['sky0', 'sky1', 'pine0', 'pine1', 'pine2', 'roadA', 'roadB', 'cruiser', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
         for (let i = 0; i < extKeys.length; i++) {
           if (this.meshes[extKeys[i]]) this.meshes[extKeys[i]].visible = false;
         }
@@ -621,6 +647,43 @@
       }
 
       if (this.meshes.safeKpp) this.meshes.safeKpp.visible = false;
+
+      // ----------------------------------------------------------------------
+      // 0. GPU PARALLAX SKY & PINE FOREST (replaces #bg-canvas completely!)
+      // ----------------------------------------------------------------------
+      const skyMeta = this.glMeta.sky_city || { w: 1280, h: 720 };
+      const skyTileW = Math.round(h * (16 / 9) * 1.18);
+      const skyDrawH = Math.max(h + 40, Math.round(skyTileW / (skyMeta.w / Math.max(1, skyMeta.h))));
+      const skyShift = -Math.round(camX * 0.14);
+      const skyMeshes = [this.meshes.sky0, this.meshes.sky1];
+      for (let i = 0; i < skyMeshes.length; i++) if (skyMeshes[i]) skyMeshes[i].visible = false;
+      let sSlot = 0;
+      for (let tileIdx = 0, sxTile = skyShift; sxTile < w + 64 && sSlot < skyMeshes.length; sxTile += skyTileW, tileIdx++) {
+        if (sxTile + skyTileW + 4 < -32) continue;
+        const sm = skyMeshes[sSlot++];
+        if (!sm) continue;
+        sm.position.set(sxTile + (skyTileW + 2) * 0.5, h + 36 - skyDrawH * 0.5, 0);
+        sm.scale.set(skyTileW + 2, skyDrawH, 1);
+        sm.material.uniforms.uFlipX.value = (tileIdx % 2 === 1) ? -1.0 : 1.0;
+        sm.visible = true;
+      }
+
+      const pineMeshes = [this.meshes.pine0, this.meshes.pine1, this.meshes.pine2];
+      for (let i = 0; i < pineMeshes.length; i++) if (pineMeshes[i]) pineMeshes[i].visible = false;
+      const pw = wd.panelW;
+      const pOff = -(camX * 0.42);
+      const firstPine = Math.floor(-pOff / pw) - 1;
+      let pSlot = 0;
+      for (let ti = firstPine; ti <= firstPine + 3 && pSlot < pineMeshes.length; ti++) {
+        const tx = Math.round(pOff + ti * pw);
+        if (tx + pw < -40 || tx > w + 40) continue;
+        const pm = pineMeshes[pSlot++];
+        if (!pm) continue;
+        pm.position.set(tx + pw * 0.5, h * 0.5 - 42, 0);
+        pm.scale.set(pw + 1, h, 1);
+        pm.material.uniforms.uFlipX.value = (Math.abs(ti) % 2 === 1) ? -1.0 : 1.0;
+        pm.visible = true;
+      }
 
       // ----------------------------------------------------------------------
       // A. UPDATE ALL 8 REAL GPU LIGHTS (shared by Road, Props, Blood & DQS!)
@@ -1166,10 +1229,7 @@
       oc.restore();
       }
 
-      // Subtle atmospheric vignette + low-HP heartbeat danger pulse + smooth fade (pre-baked!)
-      if (spr && spr.vigDark) {
-        oc.drawImage(spr.vigDark, 0, 0, w, h);
-      }
+      // Low-HP heartbeat danger pulse + smooth scene fade (static dark vignette moved to GPU CSS #vignette-layer!)
       const lowHpPulse = (p && p.hp <= 42 && !game.ended)
         ? ((1 - p.hp / 42) * (0.20 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 2)))
         : 0;

@@ -43,12 +43,13 @@
     init() {
       this._rootEl = document.getElementById('game-root');
       this._bgCanvas = document.getElementById('bg-canvas');
-      this._bgCtx = this._bgCanvas.getContext('2d', { alpha: false });
+      if (this._bgCanvas) this._bgCanvas.style.display = 'none'; // Sky & pines now rendered directly on GPU!
       this._fxCanvas = document.getElementById('fx-canvas');
       this._fxCtx = this._fxCanvas.getContext('2d');
 
-      global.StageWebGL.init(document.getElementById('puppet-canvas'));
-      global.InputSys.init(this._bgCanvas);
+      const puppetCanvas = document.getElementById('puppet-canvas');
+      global.StageWebGL.init(puppetCanvas);
+      global.InputSys.init(puppetCanvas || this._rootEl);
       global.HudSys.init();
       if (global.StoryDirector) global.StoryDirector.init();
       if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
@@ -92,7 +93,11 @@
         global.DQSRig.preloadAll((u) => { pRig = u; syncProg(); }),
         global.WorldRender.preloadAll((u) => { pWorld = u; syncProg(); })
       ]).then(() => {
-        if (progEl) progEl.textContent = 'Готово к выходу на смену.';
+        if (progEl) {
+          progEl.textContent = (global.StageWebGL && global.StageWebGL.isSoftwareGPU)
+            ? 'Готово. (Встроенный просмотр работает без видеокарты — для 240 FPS открой ссылку в Chrome/Edge)'
+            : 'Готово к выходу на смену.';
+        }
         if (startBtn) startBtn.disabled = false;
         const contBtn = document.getElementById('btn-continue-game');
         if (contBtn) contBtn.disabled = false;
@@ -202,22 +207,30 @@
         this.cameraY = 0;
       }
 
-      // Strictly >= 1.0x everywhere (ZERO sub-res soap!): distant sky/pines match 1280x720 source art (1.0x),
-      // crisp FX/HUD prompts cap at 1.25x so 3 stacked canvases stay locked at 60+ FPS on 2K & phones!
+      // TRUE 1:1 NATIVE MONITOR PIXELS (e.g. 2048x1152 on 2K, 1920x1080 on FHD -> ZERO 720p CSS upscale blur!)
+      // Capped cleanly at 2560x1440 on 4K displays; capped at 1280x720 only on CPU software GPU!
       const swGpu = !!(global.StageWebGL && global.StageWebGL.isSoftwareGPU);
-      const bgDpr = 1;
-      const fxDpr = swGpu ? 1 : Math.min(dpr, 1.25);
+      let physW = Math.max(320, Math.round(vp.w * dpr));
+      let physH = Math.max(180, Math.round(vp.h * dpr));
+      const maxW = swGpu ? 1280 : 2560;
+      const maxH = swGpu ? 720 : 1440;
+      if (physW > maxW || physH > maxH) {
+        const s = Math.min(maxW / physW, maxH / physH);
+        physW = Math.round(physW * s);
+        physH = Math.round(physH * s);
+      }
 
-      this._bgCanvas.width = Math.round(this.viewW * bgDpr);
-      this._bgCanvas.height = Math.round(this.viewH * bgDpr);
-      this._bgCtx.setTransform(bgDpr, 0, 0, bgDpr, 0, 0);
-
-      this._fxCanvas.width = Math.round(this.viewW * fxDpr);
-      this._fxCanvas.height = Math.round(this.viewH * fxDpr);
-      this._fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+      // Crisp 1:1 physical pixels on #fx-canvas (with exact logical transform to viewW x viewH)
+      const fxScale = swGpu ? 1.0 : Math.min(1.0, 1920 / Math.max(1, physW));
+      const fxW = Math.max(320, Math.round(physW * fxScale));
+      const fxH = Math.max(180, Math.round(physH * fxScale));
+      this._fxCanvas.width = fxW;
+      this._fxCanvas.height = fxH;
+      this._fxCtx.setTransform(fxW / this.viewW, 0, 0, fxH / this.viewH, 0, 0);
 
       global.WorldData.syncMetrics(this.worldH);
-      global.StageWebGL.resize(this.viewW, this.viewH, this.worldH, this.cameraY);
+      global.StageWebGL.resize(this.viewW, this.viewH, this.worldH, this.cameraY, physW, physH);
+      if (global.InputSys && global.InputSys.updateRect) global.InputSys.updateRect();
     },
 
     startNew(playIntro) {
@@ -641,10 +654,7 @@
         return;
       }
 
-      // 1. Far parallax sky + burning city smoke + NEW detailed pine forest (#bg-canvas)
-      wr.renderFarSkyAndForest(this._bgCtx, this);
-
-      // 2. UNIFIED WEBGL2 2D NORMAL-MAPPED & EMISSIVE STAGE (#puppet-canvas)
+      // 1. UNIFIED OPAQUE WEBGL2 STAGE: Sky + Pines + Road + Props + Blood + Characters (#puppet-canvas)
       if (global.StageWebGL.ready && global.DQSRig.ready) {
         global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY, this.time, wr.lightningAlpha, this.worldH, this.cameraY);
         const sc = wd.getEntityScaleMult();

@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s20';
+  const VER = '?v=s21';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -35,12 +35,10 @@
       const img = new Image();
       img.onload = function () {
         const tex = new T.Texture(img);
-        tex.generateMipmaps = true;
-        tex.minFilter = T.LinearMipmapLinearFilter;
+        // Disable mipmap level-1/2 downsampling mud -> razor-crisp comic ink lines at 1080p/2K!
+        tex.generateMipmaps = false;
+        tex.minFilter = T.LinearFilter;
         tex.magFilter = T.LinearFilter;
-        if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
-          tex.anisotropy = Math.min(16, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
-        }
         tex.needsUpdate = true;
         resolve(tex);
       };

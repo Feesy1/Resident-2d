@@ -24,6 +24,46 @@
   `;
 
   // --------------------------------------------------------------------------
+  // 0. FAST UNLIT PARALLAX BACKDROP SHADER (Sky + Distant Pine Forest on GPU!)
+  //    Eliminates #bg-canvas completely and unlocks opaque WebGL swapchain!
+  // --------------------------------------------------------------------------
+  const BACKDROP_VERT = `
+    varying vec2 vUv;
+    uniform float uFlipX;
+    void main() {
+      vUv = uFlipX < 0.0 ? vec2(1.0 - uv.x, uv.y) : uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const BACKDROP_FRAG = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uMap;
+    uniform float uLightning;
+    uniform float uSharp;
+    uniform vec2 uTexel;
+    void main() {
+      vec4 c = texture2D(uMap, vUv);
+      if (c.a < 0.015) discard;
+      vec3 rgb = c.rgb;
+      if (uSharp > 0.01) {
+        vec3 n = (
+          texture2D(uMap, vUv + vec2(uTexel.x, 0.0)).rgb +
+          texture2D(uMap, vUv - vec2(uTexel.x, 0.0)).rgb +
+          texture2D(uMap, vUv + vec2(0.0, uTexel.y)).rgb +
+          texture2D(uMap, vUv - vec2(0.0, uTexel.y)).rgb
+        ) * 0.25;
+        rgb = clamp(rgb + (rgb - n) * uSharp, 0.0, 1.0);
+      }
+      if (uLightning > 0.01) {
+        rgb += vec3(0.28, 0.34, 0.44) * uLightning;
+      }
+      gl_FragColor = vec4(rgb, c.a);
+    }
+  `;
+
+  // --------------------------------------------------------------------------
   // 1. WORLD 2D NORMAL-MAPPED + WET SPECULAR + MULTI-CHANNEL EMISSIVE SHADER
   // --------------------------------------------------------------------------
   const WORLD_VERT = `
@@ -52,6 +92,8 @@
     uniform float uFlipX;
     uniform float uOpacity;
     uniform float uWetBoost;
+    uniform float uSharp;
+    uniform vec2 uTexel;
     uniform vec3 uEmsColR;
     uniform vec3 uEmsColG;
     uniform vec3 uEmsColB;
@@ -60,6 +102,16 @@
     void main() {
       vec4 albedo = texture2D(uMap, vUv);
       if (albedo.a < 0.015) discard;
+      vec3 baseRgb = albedo.rgb;
+      if (uSharp > 0.01) {
+        vec3 n = (
+          texture2D(uMap, vUv + vec2(uTexel.x, 0.0)).rgb +
+          texture2D(uMap, vUv - vec2(uTexel.x, 0.0)).rgb +
+          texture2D(uMap, vUv + vec2(0.0, uTexel.y)).rgb +
+          texture2D(uMap, vUv - vec2(0.0, uTexel.y)).rgb
+        ) * 0.25;
+        baseRgb = clamp(baseRgb + (baseRgb - n) * uSharp, 0.0, 1.0);
+      }
 
       vec3 N = vec3(0.0, 0.15, 0.98);
       float wetness = 0.16;
@@ -121,7 +173,7 @@
         emsSum = e.r * uEmsColR + e.g * uEmsColG + e.b * uEmsColB;
       }
 
-      vec3 col = albedo.rgb * lit + specSum + emsSum;
+      vec3 col = baseRgb * lit + specSum + emsSum;
       // Soft filmic shoulder keeps glowing bulbs rich and prevents harsh clipping
       col = col / (vec3(1.0) + col * 0.14);
       gl_FragColor = vec4(col, albedo.a * uOpacity);
@@ -261,10 +313,9 @@
 
         float bloomR = uBloomRad[i];
         if (bloomR > 0.5) {
-          // Fast rational bloom falloff (4x faster than dual exp() on WebView & phones!)
-          float u1 = dist / bloomR;
-          float u2 = u1 * 0.38;
-          float halo = 0.38 / (1.0 + u1 * u1) + 0.10 / (1.0 + u2 * u2);
+          // Tight crisp optical bulb halo (NO muddy screen-wide fog wash!)
+          float u1 = dist / (bloomR * 0.72);
+          float halo = 0.28 / (1.0 + u1 * u1 * u1 * u1 * 0.35 + u1 * u1);
           bloomOnly += lc.rgb * (lc.a * gain * halo);
         }
 
@@ -331,9 +382,9 @@
       try {
         this.renderer = new T.WebGLRenderer({
           canvas: this.canvas,
-          alpha: true,
-          premultipliedAlpha: true,
-          antialias: false, // 2D alpha sprites do NOT need 4x MSAA -> massive fillrate speedup!
+          alpha: false,              // Opaque swapchain -> direct GPU fast path, zero alpha composite!
+          premultipliedAlpha: false,
+          antialias: false,          // Crisp 2D art — ZERO blurry MSAA/smoothing!
           depth: false,
           stencil: false,
           preserveDrawingBuffer: false,
@@ -350,7 +401,7 @@
         const rend = (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || (gl && gl.getParameter(gl.RENDERER)) || '';
         this.isSoftwareGPU = /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(String(rend));
       } catch (_) {}
-      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.setClearColor(0x060a14, 1);
 
       this.scene = new T.Scene();
       this.scene.autoUpdate = false;
@@ -475,7 +526,27 @@
       }
     },
 
-    createWorldMaterial(albedoTex, normalTex, emissiveTex, wetBoost) {
+    createBackdropMaterial(tex, isOpaque, sharpAmt, texW, texH) {
+      const T = global.THREE;
+      const su = this.sharedUniforms;
+      return new T.ShaderMaterial({
+        vertexShader: BACKDROP_VERT,
+        fragmentShader: BACKDROP_FRAG,
+        uniforms: {
+          uMap:       { value: tex || this._blackTex },
+          uFlipX:     { value: 1.0 },
+          uLightning: isOpaque ? su.uLightning : { value: 0.0 },
+          uSharp:     { value: this.isSoftwareGPU ? 0.0 : (sharpAmt || 0.0) },
+          uTexel:     { value: new T.Vector2(1.0 / (texW || 1280), 1.0 / (texH || 720)) }
+        },
+        transparent: !isOpaque,
+        depthTest: false,
+        depthWrite: false,
+        side: T.FrontSide
+      });
+    },
+
+    createWorldMaterial(albedoTex, normalTex, emissiveTex, wetBoost, sharpAmt, texW, texH) {
       const T = global.THREE;
       const su = this.sharedUniforms;
       return new T.ShaderMaterial({
@@ -490,6 +561,8 @@
           uFlipX:       { value: 1.0 },
           uOpacity:     { value: 1.0 },
           uWetBoost:    { value: wetBoost !== undefined ? wetBoost : 1.0 },
+          uSharp:       { value: this.isSoftwareGPU ? 0.0 : (sharpAmt !== undefined ? sharpAmt : 0.42) },
+          uTexel:       { value: new T.Vector2(1.0 / (texW || 1280), 1.0 / (texH || 720)) },
           uEmsColR:     { value: new T.Vector3(0, 0, 0) },
           uEmsColG:     { value: new T.Vector3(0, 0, 0) },
           uEmsColB:     { value: new T.Vector3(0, 0, 0) },
@@ -539,23 +612,24 @@
       });
     },
 
-    resize(w, h, worldH, camY) {
+    resize(w, h, worldH, camY, physW, physH) {
       if (!this.renderer) return;
       const wh = worldH || this.worldH || 720;
       const cy = camY !== undefined ? camY : (this.cameraY || 0);
-      // Strictly >= 1.0x native CSS pixels everywhere (ZERO sub-res blur/soap!),
-      // capped at 1.35x on HiDPI/2K/phones so 3 stacked canvases stay locked at 60+ FPS!
-      const rawDpr = global.devicePixelRatio || 1;
-      const dpr = this.isSoftwareGPU ? 1.0 : Math.max(1, Math.min(rawDpr, 1.35));
-      const rw = Math.max(1, Math.floor(w * dpr));
-      const rh = Math.max(1, Math.floor(h * dpr));
+      // TRUE 1:1 NATIVE MONITOR PIXELS (e.g. 2048x1152 on 2K, 1920x1080 on FHD -> ZERO 720p upscale soap!)
+      if (physW && physH) {
+        this._physW = physW;
+        this._physH = physH;
+      }
+      const rw = Math.max(1, Math.round(this._physW || w));
+      const rh = Math.max(1, Math.round(this._physH || h));
       if (this.viewW === w && this.viewH === h && this.worldH === wh && this.cameraY === cy && this.canvas.width === rw && this.canvas.height === rh) return;
       this.viewW = w;
       this.viewH = h;
       this.worldH = wh;
       this.cameraY = cy;
-      this.renderer.setPixelRatio(dpr);
-      this.renderer.setSize(w, h, false);
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(rw, rh, false);
       this._applyCamera(w, h, this._shakeX, this._shakeY);
     },
 
