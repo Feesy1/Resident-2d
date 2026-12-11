@@ -220,8 +220,8 @@
         physH = Math.round(physH * s);
       }
 
-      // Crisp 1:1 physical pixels on #fx-canvas (with exact logical transform to viewW x viewH)
-      const fxScale = swGpu ? 1.0 : Math.min(1.0, 1920 / Math.max(1, physW));
+      // Cap #fx-canvas cleanly at 1280x720 max (rain streaks/prompts stay crisp while slashing 1440p GPU compositor load!)
+      const fxScale = swGpu ? 1.0 : Math.min(1.0, 1280 / Math.max(1, physW));
       const fxW = Math.max(320, Math.round(physW * fxScale));
       const fxH = Math.max(180, Math.round(physH * fxScale));
       this._fxCanvas.width = fxW;
@@ -269,19 +269,19 @@
       document.getElementById('hud').classList.remove('hidden');
       this.fadeAlpha = 0.85;
       global.HudSys._syncCursor();
-      // Fast, atmospheric in-engine radio opening beat via StoryDirector (ZERO heavy video download!)
+      // Atmospheric opening radio beat matching GAME_DESIGN_DOC.md (eerie silence, Alex does NOT know about zombies yet!)
       if (global.StoryDirector) {
         global.WorldData.introRadioPlayed = true;
         global.WorldData.knowsOrlov = true;
         global.StoryDirector.play([
           { type: 'wait', dur: 0.45 },
-          { type: 'say', speaker: 'АЛЕКС', text: '02:17… Шоссе 41. Дым над городом и ни души на трассе.', dur: 3.1 },
-          { type: 'say', speaker: 'АЛЕКС', text: 'Орлов последний раз выходил на связь здесь — надо осмотреться и проверить будку КПП.', dur: 3.6 }
+          { type: 'say', speaker: 'АЛЕКС', text: '02:17… Шоссе 41. Диспетчер сказал — на въезде пожары и с Орловым пропала связь.', dur: 3.4 },
+          { type: 'say', speaker: 'АЛЕКС', text: 'На трассе ни души… Странная тишина. Проверю багажник патрульной и пройду вперёд к КПП.', dur: 3.6 }
         ], { bars: true, lockInput: true }, () => {
-          global.HudSys.showWhisper('В магазине 5 патронов. Проверь багажник патрульной и пройди вперёд к КПП-41.', 4.6);
+          global.HudSys.showWhisper('Осмотри багажник патрульной и продвигайся по пустому шоссе к разбитому седану.', 4.8);
         });
       } else {
-        global.HudSys.showWhisper('02:17. Шоссе 41. В магазине пять патронов — проверь багажник патрульной.', 3.8);
+        global.HudSys.showWhisper('02:17. Шоссе 41. Проверь багажник патрульной и пройди вперёд.', 3.8);
       }
     },
 
@@ -474,12 +474,15 @@
       if (it.kind === 'sedan_trunk' && !it.used) {
         it.used = true;
         wd.sedanTrunkOpen = true;
-        // Scarce survival loot: +2 rounds, medkit, and the Quarantine Pass for «АЗС 24» gate (NO surprise car alarm!)
+        wd.partnerGearTaken = true;
+        wd.knowsOrlov = true;
+        // Grounded survival loot inside the crashed sedan: Orlov's dropped radio/tape, Quarantine Pass, +2 rounds & medkit
         p.reserve.pistol += 2;
         p.medkits += 1;
+        if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
         if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
         if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В багажнике седана: +2 патр. 9мм, аптечка и пропуск карантина от ворот «АЗС 24».', 5.0);
+        global.HudSys.showWhisper('В седане: разбитая рация Орлова, пропуск карантина «АЗС 24», аптечка и +2 патр. 9мм.', 5.4);
         return true;
       }
 
@@ -608,6 +611,42 @@
         global.PlayerSys.update(dt, this);
         global.ZombieSys.update(dt, this);
         global.VfxSys.update(dt);
+
+        // KEY FIRST ENCOUNTER HORROR SCENE (GAME_DESIGN_DOC.md §2.3):
+        // After quiet silent stretch on Zone 0, approaching the crashed red sedan triggers
+        // Alex calling out like an ordinary cop ("Эй! Полиция! Вам нужна помощь?") -> shock reveal!
+        const pEnc = this.player;
+        if (wd.sceneId === 'highway_41' && pEnc && global.StoryDirector && !global.StoryDirector.active && !(wd.storyFlags && wd.storyFlags.first_encounter_done)) {
+          if (pEnc.x >= wd.wx(1, 0.04)) {
+            const zList = global.ZombieSys ? global.ZombieSys.zombies : [];
+            const firstZ = zList.find((z) => z && !z.dead && z.spawnKey === 'h41_first_infected');
+            if (firstZ) {
+              if (!wd.storyFlags) wd.storyFlags = {};
+              wd.storyFlags.first_encounter_done = true;
+              pEnc.vx = 0;
+              global.StoryDirector.play([
+                { type: 'faceHero', dir: 1 },
+                { type: 'cameraFocus', x: wd.wx(1, 0.25) },
+                { type: 'call', fn: () => { pEnc.flashlightOn = true; } },
+                { type: 'say', speaker: 'АЛЕКС', text: 'Стоп… Впереди у разбитой машины кто-то есть. Он склонился над человеком.', dur: 3.1 },
+                { type: 'moveHero', x: wd.wx(1, 0.13), speed: 95 },
+                { type: 'say', speaker: 'АЛЕКС', text: 'Эй! Полиция! Отойдите от него! Вам нужна помощь?!', dur: 2.7 },
+                { type: 'wait', dur: 0.42 },
+                { type: 'call', fn: (g) => {
+                  firstZ.storyFrozen = false;
+                  if (global.ZombieSys) global.ZombieSys._triggerRoar(firstZ, -1);
+                  if (global.AudioSys) global.AudioSys.playZombieRoar();
+                  if (g) g.addShake(6.5, 0.24);
+                }},
+                { type: 'say', speaker: 'АЛЕКС', text: 'Чёрт… что с тобой?! Назад!!', dur: 1.15 },
+                { type: 'cameraFocus', x: null }
+              ], { bars: true, lockInput: true });
+            } else {
+              if (!wd.storyFlags) wd.storyFlags = {};
+              wd.storyFlags.first_encounter_done = true;
+            }
+          }
+        }
 
         // Closest valid interactable
         const p = this.player;

@@ -100,7 +100,13 @@
     },
 
     getEntityScaleMult() {
-      return Math.max(0.60, Math.min(1.30, (this.viewH * 0.180) / 176.0));
+      // Honest human scale relative to room doors/desks (~2.10m / 0.80m) & patrol cruiser (~1.50m):
+      // - Inside Safe Room KPP-41: ~313px tall (waist at tabletop, head cleanly under top of door — ZERO lilliputian!)
+      // - Outdoors on Highway 41:  ~173px tall (head rises cleanly above 148px police cruiser roof!)
+      if (this.isInterior) {
+        return Math.max(1.25, Math.min(2.05, (this.viewH * 0.435) / 176.0));
+      }
+      return Math.max(0.75, Math.min(1.30, (this.viewH * 0.240) / 176.0));
     },
 
     wx(zone, u) {
@@ -163,12 +169,12 @@
     },
 
     resolveEntityX(prevX, nextX, isHero) {
-      const margin = this.isInterior ? 115 : 52;
+      const margin = this.isInterior ? 135 : 52;
       if (this.isInterior) {
-        return Math.max(margin, Math.min(this.worldWidth - 115, nextX));
+        return Math.max(margin, Math.min(this.worldWidth - 135, nextX));
       }
       // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
-      const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.885) : (this.worldWidth - 68);
+      const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.905) : (this.worldWidth - 68);
       return Math.max(margin, Math.min(gateStop, nextX));
     },
 

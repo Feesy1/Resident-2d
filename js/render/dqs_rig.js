@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s22';
+  const VER = '?v=s23';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -35,10 +35,10 @@
       const img = new Image();
       img.onload = function () {
         const tex = new T.Texture(img);
-        // Full-res 896x1200 atlas + LinearMipmapNearestFilter + max anisotropy:
-        // picks exact crisp mip level -> ZERO trilinear blur AND ZERO jagged stair-stepping!
+        // Full-res 896x1200 zero-bleed atlas (24px pad) + trilinear + max aniso + -0.85 LOD bias in shader:
+        // matches world prop sharpness 1:1 on 1440p with ZERO bleed & ZERO aliasing!
         tex.generateMipmaps = true;
-        tex.minFilter = T.LinearMipmapNearestFilter;
+        tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
         if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
           tex.anisotropy = Math.min(16, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
@@ -994,7 +994,12 @@
       const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0 && !activePose)
         ? Math.max(-46, Math.min(48, p.aimPitchDeg || 0))
         : (activePose === 'kneel_inspect' ? -32 : (activePose === 'stand_work' ? -18 : 0));
-      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 48);
+      if (st.lastFacing !== undefined && st.lastFacing !== facing) {
+        // Carry aim pitch gently across facing flip so character never jerks violently!
+        st.smoothPitch = st.smoothPitch * 0.65 + targetPitch * 0.35;
+      }
+      st.lastFacing = facing;
+      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 24);
       if (Math.abs(st.smoothPitch) > 0.15) {
         const pd = st.smoothPitch;
         _tgtAngA.chest = (_tgtAngA.chest || 0) + pd * 0.14;

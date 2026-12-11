@@ -80,6 +80,7 @@
       if (p.meleeSwing > 0) p.meleeSwing = Math.max(0, p.meleeSwing - dt * 3.2);
       if (p.meleeCd > 0) p.meleeCd = Math.max(0, p.meleeCd - dt);
       if (p.doorReach > 0) p.doorReach = Math.max(0, p.doorReach - dt * 4.5);
+      if (p._flipCd > 0) p._flipCd = Math.max(0, p._flipCd - dt);
 
       if (game.isUiBlocked()) {
         p.vx = 0;
@@ -106,8 +107,11 @@
       p.aimWorldY = inp.mouseScreenY + (game.cameraY || 0);
       const adx = p.aimWorldX - p.x;
       const ady = p.aimWorldY - shoulderY;
-      if (Math.abs(adx) > 10) {
-        p.facing = adx >= 0 ? 1 : -1;
+      // Clean hysteresis (30px deadzone + 0.11s cooldown) prevents jerky facing flickers when moving mouse near hero!
+      const wantFacing = adx >= 0 ? 1 : -1;
+      if (Math.abs(adx) > 30 && wantFacing !== p.facing && (p._flipCd || 0) <= 0) {
+        p.facing = wantFacing;
+        p._flipCd = 0.11;
       }
       const horiz = Math.max(18, Math.abs(adx));
       const rawPitchDeg = Math.atan2(-ady, horiz) * (180 / Math.PI);

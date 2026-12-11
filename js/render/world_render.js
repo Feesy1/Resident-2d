@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s22';
+  const VER = '?v=s23';
 
   const BG_2D_PATHS = {};
 
@@ -30,15 +30,13 @@
     barrier_nrm:   './assets/slice/prop_jersey_barrier_nrm.webp',
     sawhorse:      './assets/slice/prop_police_sawhorse.webp',
     sawhorse_nrm:  './assets/slice/prop_police_sawhorse_nrm.webp',
-    gear:          './assets/slice/prop_partner_gear.webp',
-    gear_nrm:      './assets/slice/prop_partner_gear_nrm.webp',
     blood_0:       './assets/slice/blood_splat_0.webp',
     blood_1:       './assets/slice/blood_splat_1.webp',
     blood_2:       './assets/slice/blood_splat_2.webp'
   };
 
   // Streamed silently in background IMMEDIATELY after boot unlocks the Play button!
-  // (Zone 1 Highway + Open Trunk + Safe Room KPP-41 — zero blocking on initial load!)
+  // (Zone 1 Highway + Real KPP-41 Guardhouse Booth + Open Trunk + Safe Room KPP-41!)
   const DEFERRED_GL_TEX_PATHS = {
     road_b:        './assets/slice/bg_road_b.webp',
     road_b_nrm:    './assets/slice/bg_road_b_nrm.webp',
@@ -52,6 +50,9 @@
     flare:         './assets/slice/prop_road_flare.webp',
     flare_nrm:     './assets/slice/prop_road_flare_nrm.webp',
     flare_ems:     './assets/slice/prop_road_flare_ems.webp',
+    kpp_booth:     './assets/slice/prop_kpp_booth.webp',
+    kpp_booth_nrm: './assets/slice/prop_kpp_booth_nrm.webp',
+    kpp_booth_ems: './assets/slice/prop_kpp_booth_ems.webp',
     gate:          './assets/slice/prop_quarantine_gate.webp',
     gate_nrm:      './assets/slice/prop_quarantine_gate_nrm.webp',
     gate_ems:      './assets/slice/prop_quarantine_gate_ems.webp',
@@ -185,6 +186,7 @@
     _buildDeferredWorldMeshes() {
       this._makeWorldMesh('roadB',     'road_b',    'road_b_nrm',    'road_b_ems',    11,  1.05);
       this._makeWorldMesh('cruiserO',  'cruiser_o', 'cruiser_o_nrm', 'cruiser_o_ems', 55,  1.10);
+      this._makeWorldMesh('kppBooth',  'kpp_booth', 'kpp_booth_nrm', 'kpp_booth_ems', 642, 0.72);
       this._makeWorldMesh('sedan',     'sedan',     'sedan_nrm',     'sedan_ems',     650, 1.00);
       this._makeWorldMesh('gate',      'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
       this._makeWorldMesh('roadFlare', 'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
@@ -224,7 +226,6 @@
       this._makeWorldMesh('cruiser',     'cruiser',  'cruiser_nrm',  'cruiser_ems', 55, 1.10);
       this._makeWorldMesh('sawhorse',    'sawhorse', 'sawhorse_nrm', null,          52, 0.85);
       this._makeWorldMesh('barrier',     'barrier',  'barrier_nrm',  null,          56, 0.80);
-      this._makeWorldMesh('partnerGear', 'gear',     'gear_nrm',     null,          50, 0.90);
       this._buildDeferredWorldMeshes();
 
       // Wet specular GPU blood pool meshes (24 pooled quads!)
@@ -595,7 +596,7 @@
       // INTERIOR SCENE RENDERING (Safe Rooms, Shops, Police Station Rooms!)
       // ----------------------------------------------------------------------
       if (wd.isInterior) {
-        const extKeys = ['sky0', 'sky1', 'pine0', 'pine1', 'pine2', 'roadA', 'roadB', 'cruiser', 'cruiserO', 'sawhorse', 'barrier', 'partnerGear', 'sedan', 'gate', 'roadFlare'];
+        const extKeys = ['sky0', 'sky1', 'pine0', 'pine1', 'pine2', 'roadA', 'roadB', 'cruiser', 'cruiserO', 'kppBooth', 'sawhorse', 'barrier', 'sedan', 'gate', 'roadFlare'];
         for (let i = 0; i < extKeys.length; i++) {
           if (this.meshes[extKeys[i]]) this.meshes[extKeys[i]].visible = false;
         }
@@ -739,7 +740,7 @@
         sp.setLight(6, fx, fy, 560, 72, 0.90, 0.95, 1.0, 1.50, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
       }
 
-      // Light 7: Muzzle Flash OR Subtle Radio LED / Patrol Bag Accent near Roadblock
+      // Light 7: Muzzle Flash OR Subtle Warm Safe-Room Lamp Spill in front of KPP-41 Guardhouse Door!
       const sedX = wd.wx(1, 0.255);
       if (p && p.muzzleFlash > 0) {
         const muz = sp.lastHeroMuzzle;
@@ -747,10 +748,10 @@
         const my = muz ? muz.worldY : (p.y - 96);
         const mf = Math.min(1, p.muzzleFlash * 14);
         sp.setLight(7, mx, my, 420, 80, 1.0, 0.76, 0.34, 2.2 * mf, 0, 1, 0, -2, 0.36, 18.0, 1.0);
-      } else if (!wd.partnerGearTaken) {
-        const gx = wd.wx(0, 0.858);
-        const pulse = 0.65 + 0.35 * Math.sin(t * 4.2);
-        sp.setLight(7, gx + 28, gy - 14, 150, 28, 0.92, 0.62, 0.22, 0.62 * pulse, 0, 1, 0, -2, 0.24, 14.0, 1.0);
+      } else {
+        const kppX = wd.wx(1, 0.675);
+        const pulse = 0.94 + 0.06 * Math.sin(t * 2.4);
+        sp.setLight(7, kppX, gy - 155, 340, 75, 1.0, 0.80, 0.48, 0.88 * pulse, 0, 1, 0, -2, 0.16, 14.0, 1.0);
       }
 
       // ----------------------------------------------------------------------
@@ -825,23 +826,29 @@
         mBar.renderOrder = 660;
       }
 
-      // Partner's Grounded Patrol Duffel Bag, Cap & Radio leaned flush beside Concrete Roadblock Barrier!
-      const mGear = this.meshes.partnerGear;
-      if (mGear) {
-        const gm = this.glMeta.gear || { w: 512, h: 224 };
-        const gh = Math.round(h * 0.072);
-        const gw = Math.round(gh * (gm.w / gm.h));
-        this._placeQuad(mGear, wd.wx(0, 0.858), gy + 2, gw, gh, camX, h, false, w);
-        mGear.renderOrder = 665;
+      // Real Standalone Concrete Guardhouse «КПП-41» sitting flush on sidewalk beside Quarantine Gate!
+      // Steel entrance door sits at u = 0.655 (314px away from Gate lock at u = 0.905 -> ZERO overlapping prompts!)
+      const mBooth = this.meshes.kppBooth;
+      if (mBooth) {
+        const bm = this.glMeta.kpp_booth || { w: 640, h: 428 };
+        const bh = Math.round(h * 0.415);
+        const bw = Math.round(bh * (bm.w / bm.h));
+        this._placeQuad(mBooth, wd.wx(1, 0.696), gy - 14, bw, bh, camX, h, false, w);
+        if (mBooth.visible) {
+          mBooth.renderOrder = 642;
+          const bPulse = 0.94 + Math.sin(t * 2.1) * 0.04;
+          mBooth.material.uniforms.uEmsColR.value.set(1.55 * bPulse, 1.08 * bPulse, 0.50 * bPulse);
+          mBooth.material.uniforms.uEmsColG.value.set(0.22, 1.55, 0.68);
+        }
       }
 
-      // Locked Quarantine Checkpoint Steel Gate
+      // Locked Quarantine Checkpoint Steel Gate (strictly right of KPP-41 Booth!)
       const mGate = this.meshes.gate;
       if (mGate) {
         const gMeta = this.glMeta.gate || { w: 472, h: 384 };
         const gh = Math.round(h * 0.258);
         const gw = Math.round(gh * (gMeta.w / gMeta.h));
-        const gx = wd.wx(1, 0.922);
+        const gx = wd.wx(1, 0.942);
         this._placeQuad(mGate, gx, gy + 3, gw, gh, camX, h, false, w);
         if (mGate.visible) {
           mGate.renderOrder = 655;

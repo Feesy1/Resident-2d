@@ -113,6 +113,7 @@
         offscreenHoldT: d.offscreenHoldT || 0,
         offscreenStepT: 0.35,
         offscreenPan: d.offscreenPan || 1,
+        storyFrozen: !!d.storyFrozen,
         dead: false,
         deadT: 0,
         deadDir: 1,
@@ -296,6 +297,9 @@
         z._deathThudPlayed = false;
         z.pouncePhase = 'none';
         if (game) game.kills = (game.kills || 0) + 1;
+        if (z.spawnKey === 'h41_first_infected' && global.HudSys) {
+          global.HudSys.showWhisper('Это был не человек… Надо осмотреть красный седан и укрыться в будке КПП-41 впереди.', 5.4);
+        }
       } else if (z.aiState !== 'aggro' && z.aiState !== 'roar') {
         this._triggerRoar(z, -dirX);
       }
@@ -306,15 +310,8 @@
       const p = game.player;
       if (!p || wd.isSafeRoom) return;
 
-      // Dynamic horror pacing beats on Highway 41 only (never inside Safe Rooms or other scenes!)
-      if (wd.sceneId === 'highway_41') {
-        if (!this.wave1Triggered && (wd.partnerGearTaken || p.x >= wd.wx(0, 0.89))) {
-          this.triggerRoadblockWave(game);
-        }
-        if (!this.wave2Triggered && p.x >= wd.wx(1, 0.46)) {
-          this.triggerBreachWave(game);
-        }
-      }
+      // NO arcade spam waves on Highway 41! Pacing follows GAME_DESIGN_DOC.md:
+      // eerie silence -> scripted first encounter -> tense lone patrol at the gate!
 
       const camL = game.cameraX || 0;
       const camR = camL + (game.viewW || 1280);
@@ -397,9 +394,10 @@
           }
         }
 
-        // 1. DORMANT SHADOW FEEDER (beside Crashed Red Sedan!)
+        // 1. DORMANT SHADOW FEEDER (stays silent while storyFrozen until First Encounter scene triggers!)
         if (z.aiState === 'dormant') {
           z._isMoving = false;
+          if (z.storyFrozen) continue;
           if ((absDx < 145 && !p.crouching) || absDx < 84 || (litByFlashlight && absDx < 320)) {
             this._triggerRoar(z, dirToHero);
           }
