@@ -41,12 +41,29 @@
     streetlamps: [],
     interactables: [],
 
+    getInteriorRect() {
+      const h = this.viewH || 720;
+      const roomW = Math.round(this.panelW * 0.58);
+      const roomH = Math.round(h * 0.58);
+      const x = Math.round((this.panelW - roomW) * 0.5);
+      const bottomY = Math.round(h * 0.90);
+      const y = bottomY - roomH;
+      const groundY = Math.round(y + roomH * 0.875);
+      return { x, y, w: roomW, h: roomH, bottomY, groundY };
+    },
+
     syncMetrics(viewH) {
       const h = viewH || 720;
       this.viewH = h;
       this.panelW = Math.max(820, Math.round(h * (16 / 9)));
-      this.groundY = Math.round(h * 0.875);
-      this.worldWidth = this.panelW * (this.numZones || NUM_ZONES);
+      if (this.isInterior) {
+        const r = this.getInteriorRect();
+        this.groundY = r.groundY;
+        this.worldWidth = this.panelW;
+      } else {
+        this.groundY = Math.round(h * 0.875);
+        this.worldWidth = this.panelW * (this.numZones || NUM_ZONES);
+      }
       this._syncLamps();
     },
 
@@ -100,16 +117,16 @@
     },
 
     getEntityScaleMult() {
-      // Honest human scale relative to room doors/desks (~2.10m / 0.80m) & patrol cruiser (~1.50m):
-      // - Inside Safe Room KPP-41: ~313px tall (waist at tabletop, head cleanly under top of door — ZERO lilliputian!)
-      // - Outdoors on Highway 41:  ~173px tall (head rises cleanly above 148px police cruiser roof!)
-      if (this.isInterior) {
-        return Math.max(1.25, Math.min(2.05, (this.viewH * 0.435) / 176.0));
-      }
-      return Math.max(0.75, Math.min(1.30, (this.viewH * 0.240) / 176.0));
+      // Strictly uniform realistic hero scale everywhere (~160px tall at 720p):
+      // Alex NEVER changes size between exterior highway and interior cutaway rooms!
+      return Math.max(0.75, Math.min(1.25, (this.viewH * 0.222) / 176.0));
     },
 
     wx(zone, u) {
+      if (this.isInterior) {
+        const r = this.getInteriorRect();
+        return Math.round(r.x + u * r.w);
+      }
       return Math.round((zone + u) * this.panelW);
     },
 
@@ -153,9 +170,9 @@
     getCoverZones() {
       if (this.isInterior) return [];
       return [
-        { id: 'cruiser', x0: this.wx(0, 0.085), x1: this.wx(0, 0.265) },
+        { id: 'cruiser', x0: this.wx(0, 0.060), x1: this.wx(0, 0.330) },
         { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.985) },
-        { id: 'sedan',   x0: this.wx(1, 0.175), x1: this.wx(1, 0.335) }
+        { id: 'sedan',   x0: this.wx(1, 0.105), x1: this.wx(1, 0.410) }
       ];
     },
 
@@ -169,10 +186,12 @@
     },
 
     resolveEntityX(prevX, nextX, isHero) {
-      const margin = this.isInterior ? 135 : 52;
       if (this.isInterior) {
-        return Math.max(margin, Math.min(this.worldWidth - 135, nextX));
+        const r = this.getInteriorRect();
+        const pad = Math.round(r.w * 0.115);
+        return Math.max(r.x + pad, Math.min(r.x + r.w - pad, nextX));
       }
+      const margin = 52;
       // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
       const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.905) : (this.worldWidth - 68);
       return Math.max(margin, Math.min(gateStop, nextX));

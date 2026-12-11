@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s23';
+  const VER = '?v=s24';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -783,7 +783,7 @@
         const poseAngles = {};
         for (let i = 0; i < this.heroAsset.bones.length; i++) poseAngles[this.heroAsset.bones[i].name] = 0;
         this._heroState = {
-          mode: 'idle', walkT: 0, shootT: 0.38, drawT: 1.45,
+          mode: 'holster_idle', walkT: 0, crouchWalkT: 0, shootT: 0.38, drawT: 0.0,
           lastTime: time, prevShotKick: 0, prevWalkPhase: 0, prevWeaponId: 'pistol',
           crouchBlend: 0, smoothPitch: 0,
           blendActive: false, blendT: 0, blendDur: 0.11, blendUpperOnly: false,
@@ -844,14 +844,15 @@
 
       const isReloading = !!(p.reloading && !ws.isMelee);
       const isFiringAnim = !!(!ws.isMelee && !isReloading && (st.shootT < 0.34 || (p.muzzleFlash || 0) > 0));
-      const wantDrawn = !useNativePistol || isReloading || isFiringAnim || meleeSwing > 0 || p.weaponReady || p.flashlightOn;
+      // Holstered calmly by default & in Safe Rooms; flashlight [F] no longer forces pistol out!
+      const wantDrawn = !useNativePistol || isReloading || isFiringAnim || meleeSwing > 0 || !!p.weaponReady;
 
       if (!useNativePistol || freshShot || isFiringAnim || isReloading) {
         st.drawT = 1.45;
       } else if (wantDrawn) {
-        st.drawT = Math.min(1.45, st.drawT + dt * 3.4);
+        st.drawT = Math.min(1.45, st.drawT + dt * 3.8);
       } else {
-        st.drawT = Math.max(0, st.drawT - dt * 2.4);
+        st.drawT = Math.max(0, st.drawT - dt * 2.6);
       }
       const isHolstered = !!(useNativePistol && st.drawT <= 0.04);
       const isDrawing = !!(useNativePistol && st.drawT > 0.04 && st.drawT < 1.44);
@@ -862,6 +863,9 @@
         const clipName = isHolstered ? 'walk' : 'pistol_walk';
         const walkDur = asset.animations[clipName].duration_sec;
         st.walkT = ((st.walkT + dt * speedScale * walkDir) % walkDur + walkDur) % walkDur;
+        if (p.crouching) {
+          st.crouchWalkT = (st.crouchWalkT || 0) + dt * (vxAbs / 62) * walkDir * Math.PI * 2;
+        }
         const phase = st.walkT / walkDur;
         const prevP = st.prevWalkPhase;
         const crossed = function (mark) {
@@ -1010,40 +1014,80 @@
         _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + pd * 0.28;
       }
 
-      // Grounded Tactical Crouch (also smoothly kneels during low-ground inspections & bandaging!)
+      // Realistic Grounded Tactical Crouch & Dedicated Bent-Knee Stealth Crouch-Walk!
+      // Verified FK sign convention for police_v2 (+X forward):
+      //   thigh > 0 swings knee FORWARD, shin < 0 bends knee BACKWARD, foot > 0 keeps sole level,
+      //   pelvis/spine/chest < 0 leans torso FORWARD, head > 0 lifts gaze level ahead.
       const wantCrouch = (p.crouching || activePose === 'kneel_inspect') ? 1 : 0;
       st.crouchBlend += (wantCrouch - st.crouchBlend) * Math.min(1, dt * 13);
       if (st.crouchBlend > 0.01) {
         const cb = st.crouchBlend;
-        _tgtAngA.thigh_R = (_tgtAngA.thigh_R || 0) - 42 * cb;
-        _tgtAngA.shin_R = (_tgtAngA.shin_R || 0) + 58 * cb;
-        _tgtAngA.thigh_L = (_tgtAngA.thigh_L || 0) + 24 * cb;
-        _tgtAngA.shin_L = (_tgtAngA.shin_L || 0) + 46 * cb;
-        _tgtAngA.chest = (_tgtAngA.chest || 0) + 12 * cb;
-        _tgtAngA.head = (_tgtAngA.head || 0) - 6 * cb;
+        const inv = 1 - cb;
+        let cThighL, cShinL, cFootL, cThighR, cShinR, cFootR, cPelvisBob = 0;
+        if (moving && activePose !== 'kneel_inspect') {
+          // Dedicated stealth crouch-walk cycle (replaces standing walk legs -> ZERO crab-splits!)
+          const phi = st.crouchWalkT || 0;
+          const s = Math.sin(phi);
+          const c = Math.cos(phi);
+          cThighL = 62 + 18 * s;
+          cShinL  = -90 - 12 * Math.max(0, -c);
+          cFootL  = 22 + 12 * Math.max(0, -s);
+          cThighR = 56 - 18 * s;
+          cShinR  = -90 - 12 * Math.max(0, c);
+          cFootR  = 22 + 12 * Math.max(0, s);
+          cPelvisBob = 10 * Math.abs(c);
+          // Subtle low arm balance when holstered crouch-walking
+          if (isHolstered) {
+            _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) * inv + (10 - 10 * s) * cb;
+            _tgtAngA.forearm_R   = (_tgtAngA.forearm_R || 0) * inv + (18 + 6 * s) * cb;
+            _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) * inv + (-6 + 10 * s) * cb;
+            _tgtAngA.forearm_L   = (_tgtAngA.forearm_L || 0) * inv + (14 - 6 * s) * cb;
+          }
+        } else {
+          // Stationary deep tactical crouch (front knee forward, rear knee folded cleanly underneath)
+          cThighL = 78;
+          cShinL  = -86;
+          cFootL  = 14;
+          cThighR = 48;
+          cShinR  = -102;
+          cFootR  = 48;
+        }
+        // Blend lower-body angles INTO the crouch pose (never add standing stride on top!)
+        _tgtAngA.pelvis      = (_tgtAngA.pelvis || 0) * inv + (-6) * cb;
+        _tgtAngA.thigh_L     = (_tgtAngA.thigh_L || 0) * inv + cThighL * cb;
+        _tgtAngA.shin_L      = (_tgtAngA.shin_L || 0) * inv + cShinL * cb;
+        _tgtAngA.foot_L      = (_tgtAngA.foot_L || 0) * inv + cFootL * cb;
+        _tgtAngA.thigh_R     = (_tgtAngA.thigh_R || 0) * inv + cThighR * cb;
+        _tgtAngA.shin_R      = (_tgtAngA.shin_R || 0) * inv + cShinR * cb;
+        _tgtAngA.foot_R      = (_tgtAngA.foot_R || 0) * inv + cFootR * cb;
+        // Subtle forward combat hunch while keeping head level on target
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 12 * cb;
+        _tgtAngA.chest       = (_tgtAngA.chest || 0) - 12 * cb;
+        _tgtAngA.head        = (_tgtAngA.head || 0) + 22 * cb;
+        // Subtle grounded pelvis bob (computeGroundedFootY automatically drops hero to true crouched boot height!)
         const prevPelv = _tgtOffA.pelvis || [0, 0];
-        _tgtOffA.pelvis = [prevPelv[0], prevPelv[1] + 136 * cb];
+        _tgtOffA.pelvis = [prevPelv[0] * inv, prevPelv[1] * inv + cPelvisBob * cb];
       }
 
       // Physical inspection / trunk-working hand animation (replaces stiff mannequin!)
       if (activePose) {
         const workWig = Math.sin(time * 9.5);
         if (activePose === 'kneel_inspect') {
-          _tgtAngA.chest = (_tgtAngA.chest || 0) + 18 + workWig * 2.5;
-          _tgtAngA.head = (_tgtAngA.head || 0) + 16;
-          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) - 36 + workWig * 12;
-          _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) - 24 - workWig * 10;
+          _tgtAngA.chest = (_tgtAngA.chest || 0) - 14 + workWig * 2.5;
+          _tgtAngA.head = (_tgtAngA.head || 0) - 8;
+          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 42 + workWig * 12;
+          _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + 18 - workWig * 10;
         } else {
-          _tgtAngA.chest = (_tgtAngA.chest || 0) + 11 + workWig * 2.0;
-          _tgtAngA.head = (_tgtAngA.head || 0) + 6;
-          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 34 + workWig * 10;
+          _tgtAngA.chest = (_tgtAngA.chest || 0) - 9 + workWig * 2.0;
+          _tgtAngA.head = (_tgtAngA.head || 0) + 4;
+          _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + 44 + workWig * 10;
           _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + 18 - workWig * 8;
         }
       } else if ((p.doorReach || 0) > 0.01) {
         const da = Math.min(1, p.doorReach);
-        _tgtAngA.chest = (_tgtAngA.chest || 0) + 10 * da;
-        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 34 * da;
-        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 16 * da;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 8 * da;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) + 44 * da;
+        _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 18 * da;
       }
 
       // Hurt flinch
@@ -1070,7 +1114,8 @@
       rec.root.scale.set(1, 1, 1);
 
       const footX = asset.footPivot[0];
-      const footY = computeGroundedFootY(fk, asset.footPivot[1], 1134.0, 0.94);
+      const footLock = st.crouchBlend > 0.05 ? 1.0 : 0.94;
+      const footY = computeGroundedFootY(fk, asset.footPivot[1], 1134.0, footLock) - 48.0 * st.crouchBlend;
       const blinkAlpha = (p.invuln > 0 && Math.floor(time * 22) % 2 === 0) ? 0.62 : 1.0;
       const isHurt = hFl > 0.16;
 
@@ -1370,20 +1415,22 @@
         ];
         faceName = dtDead < 0.22 ? 'pain' : 'dead';
       } else if (st.state === 'dormant') {
-        // Anatomically clean low-crouch shadow stalker / feeder pose (zero neck distortion!)
+        // Deep hunched feeding posture over the fallen victim beside the red sedan (verified walker_v6 FK!)
         sampleClipInto(asset, 'idle', 0.25, _tgtAngA, _tgtOffA);
-        const breathe = Math.sin(time * 1.6 + (z.phase || 0));
-        _tgtAngA.spine_lower = 11 + breathe * 1.4;
-        _tgtAngA.chest = 12 + breathe * 1.2;
-        _tgtAngA.neck = 4;
-        _tgtAngA.head = -8 + breathe * 1.5;
-        _tgtAngA.upper_arm_R = -14;
-        _tgtAngA.forearm_R = -26;
-        _tgtAngA.upper_arm_L = 12;
-        _tgtAngA.forearm_L = -22;
-        _tgtAngA.thigh_R = -36; _tgtAngA.shin_R = 54;
-        _tgtAngA.thigh_L = -24; _tgtAngA.shin_L = 44;
-        _tgtOffA.pelvis = [0, 92];
+        const feed = Math.sin(time * 2.4 + (z.phase || 0));
+        const twitch = Math.sin(time * 5.6 + (z.phase || 0)) * 0.5;
+        _tgtAngA.pelvis      = 14;
+        _tgtAngA.spine_lower = 15 + feed * 2.2;
+        _tgtAngA.chest       = 16 + feed * 2.0;
+        _tgtAngA.neck        = 4;
+        _tgtAngA.head        = 6 + feed * 4.5 + twitch * 2.5;
+        _tgtAngA.upper_arm_R = -56 + feed * 7.0;
+        _tgtAngA.forearm_R   = -12 - feed * 5.0;
+        _tgtAngA.upper_arm_L = -128 - feed * 6.0;
+        _tgtAngA.forearm_L   = -20 + feed * 4.5;
+        _tgtAngA.thigh_R     = -72; _tgtAngA.shin_R = 88; _tgtAngA.foot_R = -24;
+        _tgtAngA.thigh_L     = -54; _tgtAngA.shin_L = 84; _tgtAngA.foot_L = -32;
+        _tgtOffA.pelvis = [0, 0];
         faceName = 'tense';
       } else if (st.state === 'banger') {
         // Heavy rhythmic shoulder/arm pounding (safe neck limits!)

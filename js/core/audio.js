@@ -98,6 +98,9 @@
       if (global.CutsceneSys && global.CutsceneSys.setMuted) {
         global.CutsceneSys.setMuted(this.muted);
       }
+      if (global.StoryDirector && global.StoryDirector.setMuted) {
+        global.StoryDirector.setMuted(this.muted);
+      }
     },
 
     _canPlay() {

@@ -18,19 +18,19 @@
       numZones: 2,
       autosaveOnEnter: false,
       spawns: {
-        default:  { zone: 0, u: 0.26, facing: 1 },
+        default:  { zone: 0, u: 0.315, facing: 1 },
         from_kpp: { zone: 1, u: 0.630, facing: -1 }
       },
       interactables: [
-        { id: 'cruiser_trunk',  zone: 0, u: 0.095, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',        shortLabel: 'БАГАЖНИК',  pyOff: -120, pose: 'stand_work' },
-        { id: 'sedan_trunk',    zone: 1, u: 0.165, radius: 76, used: false, kind: 'sedan_trunk',    label: 'Обыскать красный седан',  shortLabel: 'СЕДАН',     pyOff: -118, pose: 'stand_work' },
+        { id: 'cruiser_trunk',  zone: 0, u: 0.088, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',        shortLabel: 'БАГАЖНИК',  pyOff: -124, pose: 'stand_work' },
+        { id: 'sedan_trunk',    zone: 1, u: 0.145, radius: 76, used: false, kind: 'sedan_trunk',    label: 'Обыскать красный седан',  shortLabel: 'СЕДАН',     pyOff: -122, pose: 'stand_work' },
         { id: 'door_kpp_booth', zone: 1, u: 0.630, radius: 72, used: false, reusable: true, kind: 'door', label: 'Войти в будку КПП-41', shortLabel: 'БУДКА КПП', pyOff: -168, targetScene: 'kpp_safe_room', targetSpawn: 'from_highway', stepDir: 1 },
         { id: 'checkpoint_end', zone: 1, u: 0.905, radius: 68, used: false, reusable: true, kind: 'checkpoint_end', label: 'Ворота «АЗС 24»', shortLabel: 'ВОРОТА', pyOff: -160, pose: 'stand_work' }
       ],
       zombies: [
-        // FIRST ENCOUNTER HORROR BEAT (GAME_DESIGN_DOC.md): lone hunched figure by the crashed red sedan!
+        // FIRST ENCOUNTER HORROR BEAT (GAME_DESIGN_DOC.md): lone hunched figure feeding over a fallen victim beside the red sedan!
         // Zone 0 is 100% empty eerie silence for the first minutes — ZERO zombies at start!
-        { spawnKey: 'h41_first_infected', zone: 1, u: 0.355, arch: 'lurker', ai: 'dormant', beh: 'dormant', facing: 1, storyFrozen: true },
+        { spawnKey: 'h41_first_infected', zone: 1, u: 0.432, arch: 'lurker', ai: 'dormant', beh: 'dormant', facing: 1, storyFrozen: true },
         // Single armored cop infected far right near Quarantine Gate (only noticed after crossing the breach!)
         { spawnKey: 'h41_brute_gate',     zone: 1, u: 0.855, arch: 'brute',  ai: 'calm',    beh: 'patrol', pMinU: 0.79, pMaxU: 0.90, facing: -1 }
       ]
@@ -49,10 +49,10 @@
         from_highway: { zone: 0, u: 0.22, facing: 1 }
       },
       interactables: [
-        { id: 'door_to_highway', zone: 0, u: 0.200, radius: 84, used: false, reusable: true, kind: 'door', label: 'Выйти на Шоссе 41', shortLabel: 'НА ШОССЕ', pyOff: -255, targetScene: 'highway_41', targetSpawn: 'from_kpp', stepDir: -1 },
-        { id: 'save_desk',       zone: 0, u: 0.470, radius: 62, used: false, reusable: true, kind: 'save_point', label: 'Журнал дежурного (Сохранить)', shortLabel: 'СОХРАНИТЬ', pyOff: -205, pose: 'stand_work' },
-        { id: 'safe_radio',      zone: 0, u: 0.580, radius: 64, used: false, reusable: true, kind: 'story_radio', label: 'Рация КПП (проверить связь)', shortLabel: 'РАЦИЯ КПП', pyOff: -205, pose: 'stand_work' },
-        { id: 'door_azs_shutter',zone: 0, u: 0.900, radius: 84, used: false, reusable: true, kind: 'door', label: 'Служебный проход к «АЗС 24»', shortLabel: 'К «АЗС 24»', pyOff: -245, locked: true, requiredItem: 'azs_boltcutters', lockedHint: 'Решётка перетянута цепью — нужны кусачки. Этот путь откроется в «АЗС 24» (следующий этап).' }
+        { id: 'door_to_highway', zone: 0, u: 0.200, radius: 56, used: false, reusable: true, kind: 'door', label: 'Выйти на Шоссе 41', shortLabel: 'НА ШОССЕ', pyOff: -188, targetScene: 'highway_41', targetSpawn: 'from_kpp', stepDir: -1 },
+        { id: 'save_desk',       zone: 0, u: 0.460, radius: 48, used: false, reusable: true, kind: 'save_point', label: 'Журнал дежурного (Сохранить)', shortLabel: 'СОХРАНИТЬ', pyOff: -186, pose: 'stand_work' },
+        { id: 'safe_radio',      zone: 0, u: 0.585, radius: 50, used: false, reusable: true, kind: 'story_radio', label: 'Рация КПП (проверить связь)', shortLabel: 'РАЦИЯ КПП', pyOff: -186, pose: 'stand_work' },
+        { id: 'door_azs_shutter',zone: 0, u: 0.875, radius: 56, used: false, reusable: true, kind: 'door', label: 'Служебный проход к «АЗС 24»', shortLabel: 'К «АЗС 24»', pyOff: -188, locked: true, requiredItem: 'azs_boltcutters', lockedHint: 'Решётка перетянута цепью — нужны кусачки. Этот путь откроется в «АЗС 24» (следующий этап).' }
       ],
       zombies: []
     }
@@ -189,12 +189,22 @@
         game.player.reloading = false;
         game.player.crouching = false;
         game.player.crouchToggled = false;
+        // Holster pistol & turn off flashlight calmly when stepping into a warmly lit Safe Room!
+        if (def.isSafeRoom) {
+          game.player.weaponRaisedT = 0;
+          game.player.weaponReady = false;
+          game.player.flashlightOn = false;
+        }
       }
 
-      // Snap camera cleanly onto player in new room (no jarring horizontal whip!)
+      // Snap camera cleanly onto player in new room (centered cutaway for interiors!)
       const maxCam = Math.max(0, wd.worldWidth - (game.viewW || 1280));
-      const pX = game.player ? game.player.x : 0;
-      game.cameraX = Math.max(0, Math.min(maxCam, pX - (game.viewW || 1280) * 0.44));
+      if (def.isInterior) {
+        game.cameraX = Math.max(0, Math.min(maxCam, (wd.panelW - (game.viewW || 1280)) * 0.5));
+      } else {
+        const pX = game.player ? game.player.x : 0;
+        game.cameraX = Math.max(0, Math.min(maxCam, pX - (game.viewW || 1280) * 0.44));
+      }
       game.activeInteract = null;
 
       // Switch exterior vs interior rain acoustic muffle immediately

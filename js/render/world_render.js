@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s23';
+  const VER = '?v=s24';
 
   const BG_2D_PATHS = {};
 
@@ -608,23 +608,25 @@
           // Cozy sheltered Safe Room contrast (warmer & calmer than stormy night outside!)
           sp.sharedUniforms.uAmbient.value.set(0.24, 0.23, 0.25);
         }
+        const r = wd.getInteriorRect();
         const lampPulse = 0.94 + Math.sin(t * 2.1) * 0.04 + Math.sin(t * 6.3) * 0.02;
-        // Light 0: Warm amber banker desk lamp over save journal & radio
-        sp.setLight(0, wd.wx(0, 0.440), Math.round(h * 0.545), 620, 120, 1.0, 0.72, 0.34, 1.48 * lampPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
+        // Light 0: Warm amber banker desk lamp over save journal & radio (mapped to cutaway room!)
+        sp.setLight(0, wd.wx(0, 0.440), Math.round(r.y + r.h * 0.545), 430, 90, 1.0, 0.72, 0.34, 1.48 * lampPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
         // Light 1: Soft green "ВЫХОД" sign glow above left steel door
-        sp.setLight(1, wd.wx(0, 0.202), Math.round(h * 0.275), 320, 80, 0.26, 0.92, 0.56, 0.78, 0, 1, 0, -2, 0.20, 14.0, 1.5);
+        sp.setLight(1, wd.wx(0, 0.202), Math.round(r.y + r.h * 0.275), 240, 68, 0.26, 0.92, 0.56, 0.78, 0, 1, 0, -2, 0.20, 14.0, 1.5);
         // Light 2: Cool rainy night spill through barred window
-        sp.setLight(2, wd.wx(0, 0.575), Math.round(h * 0.415), 420, 95, 0.40, 0.62, 0.96, 0.68, 0, 1, 0, -2, 0.22, 16.0, 1.5);
+        sp.setLight(2, wd.wx(0, 0.575), Math.round(r.y + r.h * 0.415), 310, 75, 0.40, 0.62, 0.96, 0.68, 0, 1, 0, -2, 0.22, 16.0, 1.5);
         // Light 3: Subtle distant burning-city orange glint through right corner of window
-        sp.setLight(3, wd.wx(0, 0.625), Math.round(h * 0.495), 260, 70, 1.0, 0.48, 0.18, 0.36 * (0.85 + Math.sin(t * 3.8) * 0.15), 0, 1, 0, -2, 0.18, 12.0, 1.0);
-        // Light 6: Alex's aimable tactical flashlight [F] works naturally inside interiors!
+        sp.setLight(3, wd.wx(0, 0.625), Math.round(r.y + r.h * 0.495), 210, 58, 1.0, 0.48, 0.18, 0.36 * (0.85 + Math.sin(t * 3.8) * 0.15), 0, 1, 0, -2, 0.18, 12.0, 1.0);
+        // Light 6: Alex's aimable tactical flashlight [F] works naturally (from hand if drawn, or chest clip if holstered!)
         if (p && p.flashlightOn) {
           const muz = sp.lastHeroMuzzle;
           const sc = wd.getEntityScaleMult();
-          const fx = muz ? muz.worldX : (p.x + p.facing * 38 * sc);
-          const fy = muz ? muz.worldY : (p.y - (p.crouching ? 62 : 96) * sc);
-          const ang = muz ? muz.aimRad : p.aimRad;
-          sp.setLight(6, fx, fy, 520, 72, 0.90, 0.95, 1.0, 1.35, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
+          const useMuz = !!(muz && muz.drawn);
+          const fx = useMuz ? muz.worldX : (p.x + p.facing * 20 * sc);
+          const fy = useMuz ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
+          const ang = useMuz ? muz.aimRad : p.aimRad;
+          sp.setLight(6, fx, fy, 460, 68, 0.90, 0.95, 1.0, 1.35, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
         }
         // Light 7: Muzzle flash if fired
         if (p && p.muzzleFlash > 0) {
@@ -637,7 +639,7 @@
 
         const mSafe = this.meshes.safeKpp;
         if (mSafe) {
-          this._placeQuad(mSafe, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false, w);
+          this._placeQuad(mSafe, r.x + r.w * 0.5, r.bottomY, r.w, r.h, camX, h, false, w);
           mSafe.material.uniforms.uEmsColR.value.set(1.42 * lampPulse, 0.98 * lampPulse, 0.42 * lampPulse);
           mSafe.material.uniforms.uEmsColG.value.set(0.20, 0.88, 0.46);
         }
@@ -710,9 +712,9 @@
       // Light 2: Lamp 4 (cold pale halogen over Quarantine AЗС 24 barrier!)
       sp.setLight(2, lp3.x, lp3.y + 4, lp3.rad, 110, lp3.rgb[0], lp3.rgb[1], lp3.rgb[2], lp3.intensity * p3, 0, 1, 0.72, 0.24, 0.22, 22.0, 5.5);
 
-      // Light 3: Patrol Cruiser Roof Siren (moves seamlessly with cruiser during live intro arrival!)
-      const pcX = wd.wx(0, 0.175) + (game.cutsceneCruiserOffsetX || 0);
-      const crH = Math.round(h * 0.242);
+      // Light 3: Patrol Cruiser Roof Siren (scaled to weighty real-world proportions next to 160px Alex!)
+      const pcX = wd.wx(0, 0.195) + (game.cutsceneCruiserOffsetX || 0);
+      const crH = Math.round(h * 0.285);
       const crMeta = this.glMeta.cruiser || { w: 640, h: 361 };
       const crW = Math.round(crH * (crMeta.w / crMeta.h));
       const redPhase = Math.sin(t * 7.2) > 0;
@@ -730,13 +732,14 @@
       const flk = 0.86 + Math.sin(t * 19.0) * 0.09 + Math.sin(t * 35.0) * 0.05;
       sp.setLight(5, flareX - 16, gy - 2, 370, 58, 1.0, 0.20, 0.14, 1.90 * flk, 0, 1, 0, -2, 0.34, 18.0, 1.0);
 
-      // Light 6: Officer Alex's Aimable Tactical Flashlight [F] (ZERO white dot!)
+      // Light 6: Officer Alex's Aimable Tactical Flashlight [F] (from muzzle when drawn, chest/shoulder clip when holstered!)
       if (p && p.flashlightOn) {
         const muz = sp.lastHeroMuzzle;
         const sc = wd.getEntityScaleMult();
-        const fx = muz ? muz.worldX : (p.x + p.facing * 38 * sc);
-        const fy = muz ? muz.worldY : (p.y - (p.crouching ? 62 : 96) * sc);
-        const ang = muz ? muz.aimRad : p.aimRad;
+        const useMuz = !!(muz && muz.drawn);
+        const fx = useMuz ? muz.worldX : (p.x + p.facing * 20 * sc);
+        const fy = useMuz ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
+        const ang = useMuz ? muz.aimRad : p.aimRad;
         sp.setLight(6, fx, fy, 560, 72, 0.90, 0.95, 1.0, 1.50, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
       }
 
@@ -794,11 +797,11 @@
         }
       }
 
-      // Crashed Red Sedan — FIXED Z-Order (650) matching Cruiser!
+      // Crashed Red Sedan — weighty real-world scale matching Patrol Cruiser & 160px Alex!
       const mSed = this.meshes.sedan;
       if (mSed) {
         const sMeta = this.glMeta.sedan || { w: 640, h: 298 };
-        const sh = Math.round(h * 0.232);
+        const sh = Math.round(h * 0.268);
         const sw = Math.round(sh * (sMeta.w / sMeta.h));
         this._placeQuad(mSed, sedX, gy, sw, sh, camX, h, false, w);
         if (mSed.visible) {
@@ -831,7 +834,7 @@
       const mBooth = this.meshes.kppBooth;
       if (mBooth) {
         const bm = this.glMeta.kpp_booth || { w: 640, h: 428 };
-        const bh = Math.round(h * 0.415);
+        const bh = Math.round(h * 0.435);
         const bw = Math.round(bh * (bm.w / bm.h));
         this._placeQuad(mBooth, wd.wx(1, 0.696), gy - 14, bw, bh, camX, h, false, w);
         if (mBooth.visible) {
@@ -917,13 +920,72 @@
       oc.save();
       oc.translate(-camX + game.shakeX, -camY + game.shakeY);
 
-      // Subtle rising radiator steam from Red Sedan open hood (exterior only! pre-baked sprite!)
+      // Subtle cutaway concrete framing for interior rooms (This War of Mine / Signalis bunker cross-section!)
+      if (wd.isInterior) {
+        const r = wd.getInteriorRect();
+        oc.save();
+        // Thick reinforced concrete cutaway frame around the interior room
+        oc.strokeStyle = '#020408';
+        oc.lineWidth = 10;
+        oc.strokeRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10);
+        oc.strokeStyle = 'rgba(71, 85, 105, 0.34)';
+        oc.lineWidth = 1.5;
+        oc.strokeRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+        // Subtle concrete floor slab edge underneath room floor
+        oc.fillStyle = '#090c12';
+        oc.fillRect(r.x - 10, r.bottomY, r.w + 20, 14);
+        oc.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        oc.lineWidth = 1;
+        oc.beginPath();
+        oc.moveTo(r.x - 10, r.bottomY);
+        oc.lineTo(r.x + r.w + 10, r.bottomY);
+        oc.stroke();
+        oc.restore();
+      }
+
+      // Subtle rising radiator steam from Red Sedan open hood + fallen victim silhouette beside sedan (exterior only!)
       const spr = this._sprites;
       if (!wd.isInterior) {
       const sedX = wd.wx(1, 0.255);
+      // Grounded fallen victim silhouette on wet asphalt right in front of the hunched first infected!
+      // Matches Alex's First Encounter line: "Он склонился над человеком."
+      const vicX = wd.wx(1, 0.468);
+      if (vicX + 120 >= camL && vicX - 120 <= camR) {
+        oc.save();
+        // Dark wet blood stain seeping around fallen victim
+        oc.fillStyle = 'rgba(54, 9, 12, 0.72)';
+        oc.beginPath();
+        oc.ellipse(vicX + 4, gy + 5, 42, 7.5, 0, 0, Math.PI * 2);
+        oc.fill();
+        // Fallen dark coat & slumped torso silhouette (comic-noir ink outline)
+        oc.fillStyle = '#151a24';
+        oc.strokeStyle = '#05070c';
+        oc.lineWidth = 2;
+        oc.beginPath();
+        oc.moveTo(vicX - 34, gy + 4);
+        oc.quadraticCurveTo(vicX - 16, gy - 14, vicX + 6, gy - 10);
+        oc.quadraticCurveTo(vicX + 24, gy - 8, vicX + 36, gy + 4);
+        oc.closePath();
+        oc.fill();
+        oc.stroke();
+        // Slumped head & dark outstretched arm on asphalt
+        oc.fillStyle = '#1e2430';
+        oc.beginPath();
+        oc.ellipse(vicX - 24, gy - 3, 9, 7, -0.2, 0, Math.PI * 2);
+        oc.fill();
+        oc.stroke();
+        oc.strokeStyle = '#191f2a';
+        oc.lineWidth = 5;
+        oc.lineCap = 'round';
+        oc.beginPath();
+        oc.moveTo(vicX + 2, gy - 3);
+        oc.lineTo(vicX + 26, gy + 3);
+        oc.stroke();
+        oc.restore();
+      }
       if (spr && sedX + 200 >= camL && sedX - 200 <= camR) {
-        const hoodX = sedX + 102;
-        const hoodY = gy - 95;
+        const hoodX = sedX + 124;
+        const hoodY = gy - 108;
         for (let i = 0; i < this.hoodSteam.length; i++) {
           const st = this.hoodSteam[i];
           const sx = hoodX + st.drift * st.u + Math.sin(t * 1.8 + i) * 5;
@@ -1091,65 +1153,75 @@
         }
       }
 
-      // Sleek compact horizontal interaction pill on Desktop; clean pulsing amber diamond on Mobile
-      // (mobile bottom-right button already shows the active object name -> zero overlap with left touch pad!)
+      // Gritty comic-noir riveted steel [E] interaction tag on Desktop; pulsing amber diamond on Mobile
+      // STRICTLY HIDDEN during active StoryDirector dialogues/choices & door transitions!
       const it = game.activeInteract;
-      if (it && !(p && p.actionTask) && game.running && !game.ended && !global.HudSys.isModalOpen()) {
+      const inStoryNow = !!(global.StoryDirector && global.StoryDirector.active);
+      const inDoorNow = !!(global.SceneManager && global.SceneManager.isTransitioning());
+      if (it && !(p && p.actionTask) && !inStoryNow && !inDoorNow && game.running && !game.ended && !global.HudSys.isModalOpen()) {
         const ix = wd.getInteractableX(it);
-        const py = gy + (it.pyOff || -88) + Math.sin(t * 3.2) * 1.6;
+        const py = gy + (it.pyOff || -88) + Math.sin(t * 3.2) * 1.4;
         oc.save();
         if (isTouch) {
           const cx = Math.max(camX + 36, Math.min(camX + w - 36, ix));
           const cy = Math.min(py, gy - 118);
-          oc.fillStyle = 'rgba(230, 154, 66, 0.95)';
-          oc.strokeStyle = 'rgba(7, 10, 16, 0.95)';
-          oc.lineWidth = 1.8;
+          oc.fillStyle = '#d9822b';
+          oc.strokeStyle = '#040508';
+          oc.lineWidth = 2.2;
           oc.beginPath();
           oc.moveTo(cx, cy - 8); oc.lineTo(cx + 8, cy); oc.lineTo(cx, cy + 8); oc.lineTo(cx - 8, cy);
           oc.closePath();
           oc.fill(); oc.stroke();
         } else {
-          oc.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+          oc.font = '700 11px "Segoe UI", system-ui, sans-serif';
           const textW = Math.ceil(oc.measureText(it.label).width);
           const leadW = 24;
-          const padX = 10;
-          const pillW = leadW + textW + padX * 2 + 6;
+          const padX = 9;
+          const pillW = leadW + textW + padX * 2 + 8;
           const pillH = 26;
           const clampedX = Math.max(camX + pillW * 0.5 + 12, Math.min(camX + w - pillW * 0.5 - 12, ix));
-          const px0 = clampedX - pillW * 0.5;
-          const py0 = py - pillH * 0.5;
+          const px0 = Math.round(clampedX - pillW * 0.5);
+          const py0 = Math.round(py - pillH * 0.5);
 
-          oc.fillStyle = 'rgba(10, 14, 22, 0.90)';
-          oc.strokeStyle = 'rgba(148, 163, 184, 0.36)';
-          oc.lineWidth = 1.2;
-          oc.beginPath();
-          if (oc.roundRect) oc.roundRect(px0, py0, pillW, pillH, 4);
-          else oc.rect(px0, py0, pillW, pillH);
-          oc.fill(); oc.stroke();
+          // Heavy comic-noir dark iron plate with thick ink border (matches world art!)
+          oc.fillStyle = 'rgba(13, 15, 20, 0.94)';
+          oc.strokeStyle = '#040508';
+          oc.lineWidth = 2.4;
+          oc.fillRect(px0, py0, pillW, pillH);
+          oc.strokeRect(px0, py0, pillW, pillH);
 
-          oc.fillStyle = '#e69a42';
-          oc.fillRect(px0, py0 + 2, 3, pillH - 4);
+          // Subtle worn steel inner edge
+          oc.strokeStyle = 'rgba(156, 163, 175, 0.24)';
+          oc.lineWidth = 1;
+          oc.strokeRect(px0 + 1.5, py0 + 1.5, pillW - 3, pillH - 3);
 
-          const kx = px0 + 9;
+          // Warm amber left indicator strip
+          oc.fillStyle = '#d9822b';
+          oc.fillRect(px0 + 1.5, py0 + 1.5, 3, pillH - 3);
+
+          // Stamped dark brass [E] keycap
+          const kx = px0 + 8;
           const ky = py0 + 4;
-          oc.fillStyle = 'rgba(30, 41, 59, 0.95)';
-          oc.strokeStyle = 'rgba(230, 154, 66, 0.85)';
-          oc.lineWidth = 1.1;
-          oc.beginPath();
-          if (oc.roundRect) oc.roundRect(kx, ky, 18, 18, 3);
-          else oc.rect(kx, ky, 18, 18);
-          oc.fill(); oc.stroke();
+          oc.fillStyle = '#201c17';
+          oc.strokeStyle = '#040508';
+          oc.lineWidth = 1.4;
+          oc.fillRect(kx, ky, 18, 18);
+          oc.strokeRect(kx, ky, 18, 18);
+          oc.strokeStyle = 'rgba(214, 163, 84, 0.68)';
+          oc.lineWidth = 0.9;
+          oc.strokeRect(kx + 1, ky + 1, 16, 16);
+
           oc.font = '800 11px Consolas, monospace';
-          oc.fillStyle = '#fde68a';
+          oc.fillStyle = '#f3d7a3';
           oc.textAlign = 'center';
           oc.textBaseline = 'middle';
           oc.fillText('E', kx + 9, ky + 9.5);
 
-          oc.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
-          oc.fillStyle = '#f1f5f9';
+          oc.font = '700 11px "Segoe UI", system-ui, sans-serif';
+          oc.fillStyle = '#ede7da';
           oc.textAlign = 'left';
           oc.textBaseline = 'middle';
-          oc.fillText(it.label, px0 + leadW + 10, py + 0.5);
+          oc.fillText(it.label, px0 + leadW + 9, py + 0.5);
         }
         oc.restore();
       }

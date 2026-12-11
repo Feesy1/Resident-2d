@@ -34,7 +34,8 @@
         aimPitchDeg: 0,
         aimRad: 0,
         reticleSpread: 8,
-        weaponReady: true,
+        weaponReady: false,
+        weaponRaisedT: 0,
         flashlightOn: false,
 
         // Service 9mm Pistol (tense RE ammo scarcity!)
@@ -81,6 +82,28 @@
       if (p.meleeCd > 0) p.meleeCd = Math.max(0, p.meleeCd - dt);
       if (p.doorReach > 0) p.doorReach = Math.max(0, p.doorReach - dt * 4.5);
       if (p._flipCd > 0) p._flipCd = Math.max(0, p._flipCd - dt);
+
+      // Smart tactical weapon holstering:
+      // - Holstered by default on calm stretches & inside Safe Rooms (zero permanent gun-in-hand!).
+      // - Instinctively draws when an aggro/roaring infected closes within 560px, or when shooting/reloading/aiming!
+      let dangerNearby = false;
+      if (!wd.isSafeRoom && global.ZombieSys && Array.isArray(global.ZombieSys.zombies)) {
+        const zs = global.ZombieSys.zombies;
+        for (let i = 0; i < zs.length; i++) {
+          const z = zs[i];
+          if (z.dead || z.offscreenCue || z.storyFrozen || z.aiState === 'dormant' || z.aiState === 'calm') continue;
+          if (Math.abs(z.x - p.x) < 560) { dangerNearby = true; break; }
+        }
+      }
+      if (dangerNearby) {
+        p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 3.0);
+      } else if (inp && inp.touchAiming) {
+        p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 2.2);
+      } else if ((p.weaponRaisedT || 0) > 0) {
+        const decay = wd.isSafeRoom ? 2.4 : 1.0;
+        p.weaponRaisedT = Math.max(0, p.weaponRaisedT - dt * decay);
+      }
+      p.weaponReady = !!(p.reloading || p.meleeSwing > 0 || p.muzzleFlash > 0 || (p.weaponRaisedT || 0) > 0);
 
       if (game.isUiBlocked()) {
         p.vx = 0;
@@ -173,7 +196,7 @@
       }
 
       const injuryDrag = p.hp <= 34 ? 0.84 : 1.0;
-      const baseSpd = (p.crouching ? 102 : (p.reloading ? 116 : (wantSprint ? 242 : 162))) * injuryDrag;
+      const baseSpd = (p.crouching ? 84 : (p.reloading ? 116 : (wantSprint ? 242 : 162))) * injuryDrag;
       const targetVx = mx * baseSpd;
       p.vx += (targetVx - p.vx) * Math.min(1, dt * 15);
       if (Math.abs(p.vx) < 3 && mx === 0) p.vx = 0;
@@ -258,6 +281,8 @@
     startReload(p) {
       if (p.reloading || p.actionTask) return;
       if (p.mag.pistol >= p.magCap.pistol || p.reserve.pistol <= 0) return;
+      p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 5.0);
+      p.weaponReady = true;
       p.reloading = true;
       p.reloadTotal = 1.65;
       p.reloadTimer = 1.65;
@@ -281,6 +306,7 @@
       }
 
       p.mag.pistol -= 1;
+      p.weaponRaisedT = 5.5;
       p.weaponReady = true;
       p.shotKick = 1.0;
       p.fireCd = 0.25;
@@ -334,6 +360,8 @@
     performMelee(p, game) {
       if (p.stamina < 12) return;
       p.stamina = Math.max(0, p.stamina - 16);
+      p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 3.8);
+      p.weaponReady = true;
       p.meleeSwing = 1.0;
       p.meleeCd = 0.46;
       p.reloading = false;

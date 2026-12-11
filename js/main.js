@@ -275,8 +275,8 @@
         global.WorldData.knowsOrlov = true;
         global.StoryDirector.play([
           { type: 'wait', dur: 0.45 },
-          { type: 'say', speaker: 'АЛЕКС', text: '02:17… Шоссе 41. Диспетчер сказал — на въезде пожары и с Орловым пропала связь.', dur: 3.4 },
-          { type: 'say', speaker: 'АЛЕКС', text: 'На трассе ни души… Странная тишина. Проверю багажник патрульной и пройду вперёд к КПП.', dur: 3.6 }
+          { type: 'say', speaker: 'АЛЕКС', vo: 'vo_intro_1', text: '02:17… Шоссе 41. Диспетчер сказал — на въезде пожары и с Орловым пропала связь.', dur: 7.7 },
+          { type: 'say', speaker: 'АЛЕКС', vo: 'vo_intro_2', text: 'На трассе ни души… Странная тишина. Проверю багажник патрульной и пройду вперёд к КПП.', dur: 6.7 }
         ], { bars: true, lockInput: true }, () => {
           global.HudSys.showWhisper('Осмотри багажник патрульной и продвигайся по пустому шоссе к разбитому седану.', 4.8);
         });
@@ -370,18 +370,19 @@
           const alreadyHeard = !!(wd.storyFlags && wd.storyFlags.kpp_radio_orlov);
           if (alreadyHeard) {
             global.StoryDirector.play([
-              { type: 'say', speaker: 'РАЦИЯ КПП', radio: true, text: 'Только белый шум… Орлов сказал, что пробивается к Полицейскому участку.', dur: 3.4 }
+              { type: 'sfx', fn: 'playRadioStatic' },
+              { type: 'say', speaker: 'РАЦИЯ КПП', radio: true, vo: 'vo_kpp_dead', text: 'Только белый шум… Орлов сказал, что пробивается к Полицейскому участку.', dur: 5.3 }
             ], { bars: true, lockInput: true });
           } else {
             global.StoryDirector.play([
               { type: 'faceHero', dir: 1 },
-              { type: 'say', speaker: 'АЛЕКС', text: '«Борт 4-12, приём… Орлов, ответь! Кто-нибудь на частоте?»', dur: 3.2 },
-              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, text: '«…А-Алекс?! Чёрт, слышишь меня?! Не лезь напрямую по шоссе… у заправки завал и… они не люди, Алекс!»', dur: 4.6 },
-              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, text: '«Я пробиваюсь к участку… здесь на АЗС кто-то ещё прячется в магазине… помоги, если сможешь…»', dur: 4.5 },
+              { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_alex_1', text: '«Борт 4-12, приём… Орлов, ответь! Кто-нибудь на частоте?»', dur: 5.1 },
+              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, vo: 'vo_kpp_orlov_1', text: '«…А-Алекс?! Чёрт, слышишь меня?! Не лезь напрямую по шоссе… у заправки завал и… они не люди, Алекс!»', dur: 7.3 },
+              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, vo: 'vo_kpp_orlov_2', text: '«Я пробиваюсь к участку… здесь на АЗС кто-то ещё прячется в магазине… помоги, если сможешь…»', dur: 6.0 },
               { type: 'setFlag', key: 'kpp_radio_orlov', value: true },
               {
                 type: 'choice',
-                prompt: 'ОТВЕТ ПО РАЦИИ (ВЛИЯЕТ НА СЮЖЕТ)',
+                prompt: 'КАНАЛ 4-12 • ОТВЕТ ПО РАЦИИ (ВЛИЯЕТ НА СЮЖЕТ)',
                 options: [
                   {
                     label: '«Держись, Орлов! Я проверю АЗС и вытащу тебя из участка.»',
@@ -389,7 +390,7 @@
                     flag: 'promise_orlov',
                     value: 'help',
                     next: [
-                      { type: 'say', speaker: 'АЛЕКС', text: '«Держись, брат! Я пробьюсь через «АЗС 24» и найду тебя в участке!»', dur: 3.2 }
+                      { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_choice_help', text: '«Держись, брат! Я пробьюсь через «АЗС 24» и найду тебя в участке!»', dur: 5.2 }
                     ]
                   },
                   {
@@ -398,7 +399,7 @@
                     flag: 'promise_orlov',
                     value: 'cautious',
                     next: [
-                      { type: 'say', speaker: 'АЛЕКС', text: '«Связь сдохла… Нужно думать головой. Сначала разберусь, как пройти «АЗС 24».»', dur: 3.4 }
+                      { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_choice_cautious', text: '«Связь сдохла… Нужно думать головой. Сначала разберусь, как пройти «АЗС 24».»', dur: 6.8 }
                     ]
                   }
                 ]
@@ -626,19 +627,21 @@
               pEnc.vx = 0;
               global.StoryDirector.play([
                 { type: 'faceHero', dir: 1 },
-                { type: 'cameraFocus', x: wd.wx(1, 0.25) },
+                { type: 'cameraFocus', x: wd.wx(1, 0.34) },
                 { type: 'call', fn: () => { pEnc.flashlightOn = true; } },
-                { type: 'say', speaker: 'АЛЕКС', text: 'Стоп… Впереди у разбитой машины кто-то есть. Он склонился над человеком.', dur: 3.1 },
-                { type: 'moveHero', x: wd.wx(1, 0.13), speed: 95 },
-                { type: 'say', speaker: 'АЛЕКС', text: 'Эй! Полиция! Отойдите от него! Вам нужна помощь?!', dur: 2.7 },
+                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_1', text: 'Стоп… Впереди у разбитой машины кто-то есть. Он склонился над человеком.', dur: 5.6 },
+                { type: 'moveHero', x: wd.wx(1, 0.22), speed: 95 },
+                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_2', text: 'Эй! Полиция! Отойдите от него! Вам нужна помощь?!', dur: 4.2 },
                 { type: 'wait', dur: 0.42 },
                 { type: 'call', fn: (g) => {
                   firstZ.storyFrozen = false;
+                  pEnc.weaponRaisedT = 6.5;
+                  pEnc.weaponReady = true;
                   if (global.ZombieSys) global.ZombieSys._triggerRoar(firstZ, -1);
                   if (global.AudioSys) global.AudioSys.playZombieRoar();
                   if (g) g.addShake(6.5, 0.24);
                 }},
-                { type: 'say', speaker: 'АЛЕКС', text: 'Чёрт… что с тобой?! Назад!!', dur: 1.15 },
+                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_3', text: 'Чёрт… что с тобой?! Назад!!', dur: 2.6 },
                 { type: 'cameraFocus', x: null }
               ], { bars: true, lockInput: true });
             } else {
@@ -668,11 +671,16 @@
         this.activeInteract = bestIt;
       }
 
-      // Smooth forward-looking camera
+      // Smooth forward-looking camera (centered rock-steady cutaway inside interior rooms!)
       if (this.player) {
-        const lookAhead = this.player.facing * 95;
         const maxCam = Math.max(0, wd.worldWidth - this.viewW);
-        const tgtCam = Math.max(0, Math.min(maxCam, this.player.x - this.viewW * 0.44 + lookAhead));
+        let tgtCam;
+        if (wd.isInterior) {
+          tgtCam = Math.max(0, Math.min(maxCam, (wd.panelW - this.viewW) * 0.5));
+        } else {
+          const lookAhead = this.player.facing * 95;
+          tgtCam = Math.max(0, Math.min(maxCam, this.player.x - this.viewW * 0.44 + lookAhead));
+        }
         this.cameraX += (tgtCam - this.cameraX) * Math.min(1, dt * 6.5);
       }
 

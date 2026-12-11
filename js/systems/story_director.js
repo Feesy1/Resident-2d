@@ -21,6 +21,43 @@
     _activeChoice: null,
     _camFocusX: null,
     _moveTarget: null,
+    _voAudio: null,
+
+    _stopVoice() {
+      if (this._voAudio) {
+        try {
+          this._voAudio.pause();
+          this._voAudio.currentTime = 0;
+        } catch (_) {}
+        this._voAudio = null;
+      }
+    },
+
+    setMuted(m) {
+      if (this._voAudio) {
+        this._voAudio.muted = !!m;
+      }
+    },
+
+    _playVoice(voName, isRadio) {
+      this._stopVoice();
+      if (!voName) return;
+      try {
+        const a = new Audio('./assets/audio/vo/' + voName + '.mp3?v=s24');
+        a.preload = 'auto';
+        a.volume = isRadio ? 0.95 : 0.92;
+        a.muted = !!(global.AudioSys && global.AudioSys.muted);
+        this._voAudio = a;
+        // Extend subtitle duration automatically if spoken voice clip is slightly longer
+        a.addEventListener('loadedmetadata', () => {
+          if (this._voAudio === a && this._activeLine && isFinite(a.duration) && a.duration > 0.3) {
+            this._activeLine.dur = Math.max(this._activeLine.dur, a.duration + 0.35);
+          }
+        });
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (_) {}
+    },
 
     init() {
       const overlay = document.getElementById('story-choice-overlay');
@@ -73,6 +110,7 @@
     },
 
     stop() {
+      this._stopVoice();
       this.active = false;
       this._steps = [];
       this._idx = 0;
@@ -87,6 +125,7 @@
     },
 
     _advance() {
+      this._stopVoice();
       this._activeLine = null;
       this._activeChoice = null;
       this._moveTarget = null;
@@ -144,7 +183,9 @@
             dur: s.dur || Math.max(2.6, Math.min(6.2, 1.4 + (s.text || '').length * 0.048)),
             auto: s.auto !== false
           };
-          if (s.radio && global.AudioSys && global.AudioSys.playRadioStatic) {
+          if (s.vo) {
+            this._playVoice(s.vo, !!s.radio);
+          } else if (s.radio && global.AudioSys && global.AudioSys.playRadioStatic) {
             global.AudioSys.playRadioStatic();
           }
           return;
