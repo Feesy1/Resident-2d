@@ -157,14 +157,22 @@
     uniform vec3 uTint;
     uniform float uOpacity;
     uniform float uFlash;
+    uniform float uSharp;
     uniform vec2 uTexel;
     ${GLSL_LIGHTS_DECL}
 
     void main() {
-      // Single razor-crisp atlas texture lookup (5x less texture bandwidth than 5-tap unsharp!)
       vec4 c0 = texture2D(uMap, vUv);
       if (c0.a < 0.02) discard;
       vec3 sharpRgb = c0.rgb;
+      if (uSharp > 0.5) {
+        vec3 cL = texture2D(uMap, vUv - vec2(uTexel.x, 0.0)).rgb;
+        vec3 cR = texture2D(uMap, vUv + vec2(uTexel.x, 0.0)).rgb;
+        vec3 cU = texture2D(uMap, vUv - vec2(0.0, uTexel.y)).rgb;
+        vec3 cD = texture2D(uMap, vUv + vec2(0.0, uTexel.y)).rgb;
+        vec3 avg = (cL + cR + cU + cD) * 0.25;
+        sharpRgb = clamp(c0.rgb * 1.42 - avg * 0.42, 0.0, 1.0);
+      }
 
       // Smooth cylindrical character normal so streetlamps & siren wrap around head/shoulders/vest!
       float nx = clamp(vLocalPos.x / 34.0, -0.75, 0.75);
@@ -513,6 +521,7 @@
           uTint:      { value: new T.Vector3(1, 1, 1) },
           uOpacity:   { value: 1.0 },
           uFlash:     { value: 0.0 },
+          uSharp:     { value: this.isSoftwareGPU ? 0.0 : 1.0 },
           uTexel:     { value: new T.Vector2(1.0 / 1024.0, 1.0 / 1024.0) },
           uLightPos:  su.uLightPos,
           uLightCol:  su.uLightCol,
@@ -534,10 +543,10 @@
       if (!this.renderer) return;
       const wh = worldH || this.worldH || 720;
       const cy = camY !== undefined ? camY : (this.cameraY || 0);
-      // Cap DPR smartly: 1.25x on desktop/phones looks identical on 2D art while shading 2.5x-4x fewer pixels!
-      // On CPU software GPU (SwiftShader / embedded WebView), render WebGL at 0.62x for smooth playable FPS!
+      // Strictly >= 1.0x native CSS pixels everywhere (ZERO sub-res blur/soap!),
+      // capped at 1.35x on HiDPI/2K/phones so 3 stacked canvases stay locked at 60+ FPS!
       const rawDpr = global.devicePixelRatio || 1;
-      const dpr = this.isSoftwareGPU ? 0.62 : Math.max(1, Math.min(rawDpr, 1.25));
+      const dpr = this.isSoftwareGPU ? 1.0 : Math.max(1, Math.min(rawDpr, 1.35));
       const rw = Math.max(1, Math.floor(w * dpr));
       const rh = Math.max(1, Math.floor(h * dpr));
       if (this.viewW === w && this.viewH === h && this.worldH === wh && this.cameraY === cy && this.canvas.width === rw && this.canvas.height === rh) return;

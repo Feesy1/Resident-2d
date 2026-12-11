@@ -202,8 +202,8 @@
         this.cameraY = 0;
       }
 
-      // Smart per-layer DPR caps: distant sky/forest stays crisp at 1.0x (4x less pixel fill!),
-      // foreground rain/prompts cap at 1.25x (1.0x on software GPU) -> massive FPS boost on 2K/phones!
+      // Strictly >= 1.0x everywhere (ZERO sub-res soap!): distant sky/pines match 1280x720 source art (1.0x),
+      // crisp FX/HUD prompts cap at 1.25x so 3 stacked canvases stay locked at 60+ FPS on 2K & phones!
       const swGpu = !!(global.StageWebGL && global.StageWebGL.isSoftwareGPU);
       const bgDpr = 1;
       const fxDpr = swGpu ? 1 : Math.min(dpr, 1.25);

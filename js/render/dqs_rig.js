@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s19';
+  const VER = '?v=s20';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -38,6 +38,9 @@
         tex.generateMipmaps = true;
         tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
+        if (global.StageWebGL && global.StageWebGL.renderer && global.StageWebGL.renderer.capabilities) {
+          tex.anisotropy = Math.min(16, global.StageWebGL.renderer.capabilities.getMaxAnisotropy() || 1);
+        }
         tex.needsUpdate = true;
         resolve(tex);
       };
@@ -610,6 +613,7 @@
           bones: hRig.bones, renderOrder: hRig.render_order,
           pistolAnchors: hRig.pistol_vfx_anchors_rest || { bone: 'prop_R', muzzle_xy: [395, 912], eject_xy: [408, 804], magwell_xy: [288, 760] },
           layerTemplates: hTemplates, layerTextures: hTextures,
+          atlasSize: [hAtlas.w, hAtlas.h],
           swapUvOffsets: { leg_right_empty: legEmptyUv },
           animations: bundle.hero.animations
         };
@@ -649,6 +653,7 @@
           footPivot: [468.0, 1172.0], pixelHeight: 1114.0, targetPx: 162.0,
           bones: wBones, renderOrder: wOrder,
           layerTemplates: wTemplates, layerTextures: wTextures,
+          atlasSize: [wAtlas.w, wAtlas.h],
           headUvOffsets: wHeadUv,
           animations: bundle.walker.animations
         };
@@ -676,6 +681,7 @@
           footPivot: this.walkerAsset.footPivot, pixelHeight: this.walkerAsset.pixelHeight, targetPx: this.walkerAsset.targetPx,
           bones: wBones, renderOrder: cRig.render_order,
           layerTemplates: cTemplates, layerTextures: cTextures,
+          atlasSize: [cAtlas.w, cAtlas.h],
           headUvOffsets: cHeadUv,
           animations: bundle.walker.animations
         };
@@ -702,6 +708,9 @@
         geo.setAttribute('uv', new T.BufferAttribute(tpl.uvArr, 2));
         geo.setIndex(new T.BufferAttribute(tpl.indices, 1));
         const mat = makeDqsMaterial(asset.layerTextures[ln]);
+        if (mat.uniforms && mat.uniforms.uTexel && asset.atlasSize) {
+          mat.uniforms.uTexel.value.set(1.0 / asset.atlasSize[0], 1.0 / asset.atlasSize[1]);
+        }
         const mesh = new T.Mesh(geo, mat);
         mesh.frustumCulled = false;
         mesh.visible = false;

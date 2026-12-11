@@ -762,8 +762,23 @@
       if (!this._canPlay()) return;
       const t = this.ctx.currentTime;
       this._tone(680, 420, 0.035, 'triangle', 0.09, t, this.sfxGain, 1800);
+    },
+
+    shutdown() {
+      try {
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        }
+        if (this.ctx && this.ctx.state !== 'closed') {
+          this.ctx.suspend().catch(() => {});
+        }
+      } catch (_) {}
     }
   };
+
+  window.addEventListener('pagehide', () => AudioSys.shutdown());
+  window.addEventListener('beforeunload', () => AudioSys.shutdown());
 
   global.AudioSys = AudioSys;
 })(window);
