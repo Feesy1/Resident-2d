@@ -260,30 +260,44 @@
       return best;
     },
 
-    damageZombie(z, baseDmg, zone, dirX, knockback, game) {
+    damageZombie(z, baseDmg, zone, dirX, knockback, game, opts) {
       if (!z || z.dead) return;
-      const mult = zone === 'head' ? 2.4 : (zone === 'legs' ? 0.65 : 1.0);
-      const dmg = Math.round(baseDmg * mult);
+      const o = opts || {};
+      const armoredHit = !!(z.arch === 'brute' && zone === 'torso' && !o.armorPiercing && !o.isMelee);
+      const mult = armoredHit ? 0.30 : (zone === 'head' ? 2.4 : (zone === 'legs' ? 0.65 : 1.0));
+      const dmg = Math.max(4, Math.round(baseDmg * mult));
       z.hp -= dmg;
-      z.hitFlash = 0.08;
-      z.flinch = Math.max(z.flinch, zone === 'head' ? 0.78 : 0.44);
+      z.hitFlash = armoredHit ? 0.05 : 0.08;
+      z.flinch = Math.max(z.flinch, armoredHit ? 0.16 : (zone === 'head' ? 0.78 : 0.44));
 
       const hpFrac = z.hp / z.maxHp;
       z.woundStage = hpFrac <= 0.42 ? 2 : (hpFrac <= 0.78 ? 1 : 0);
 
       if (zone === 'legs' && z.hp > 0) {
-        z.crippleTimer = z.arch === 'brute' ? 5.2 : 4.2;
+        z.crippleTimer = z.arch === 'brute' ? 5.5 : 4.2;
       }
 
       if (knockback) {
-        const effKb = knockback * (z.kbMult !== undefined ? z.kbMult : 1.0);
+        const armorKb = armoredHit ? 0.25 : (o.armorPiercing ? 1.55 : 1.0);
+        const effKb = knockback * (z.kbMult !== undefined ? z.kbMult : 1.0) * armorKb;
         z.x = global.WorldData.resolveEntityX(z.x, z.x + dirX * effKb);
       }
 
-      if (global.AudioSys) global.AudioSys.playBulletHit(zone === 'head');
-      if (global.VfxSys) {
-        const hy = zone === 'head' ? (z.y - 114) : (zone === 'legs' ? (z.y - 32) : (z.y - 74));
-        global.VfxSys.spawnBlood(z.x, hy, dirX, zone === 'head' ? 16 : 9, zone === 'head', z.y);
+      if (armoredHit) {
+        // Visceral Kevlar/Plate Ricochet feedback: sparks + metallic ping + Alex's tactical warning!
+        if (global.AudioSys && global.AudioSys.playArmorRicochet) global.AudioSys.playArmorRicochet();
+        if (global.VfxSys) global.VfxSys.spawnSparks(z.x - dirX * 14, z.y - 78, -dirX, 12, '#fef08a');
+        if (global.AudioSys && global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_armor', 14000, 0.90);
+        if (global.HudSys) global.HudSys.showWhisper('Бронежилет держит 9мм — целься в голову, по ногам или бей из дробовика!', 3.6);
+      } else {
+        if (global.AudioSys) global.AudioSys.playBulletHit(zone === 'head');
+        if (global.VfxSys) {
+          const hy = zone === 'head' ? (z.y - 114) : (zone === 'legs' ? (z.y - 32) : (z.y - 74));
+          global.VfxSys.spawnBlood(z.x, hy, dirX, zone === 'head' ? 16 : 9, zone === 'head', z.y);
+          if (o.armorPiercing && z.arch === 'brute' && zone === 'torso') {
+            global.VfxSys.spawnSparks(z.x - dirX * 10, hy, -dirX, 7, '#fdba74');
+          }
+        }
       }
       if (zone === 'head' && game) {
         game.hitstop = Math.max(game.hitstop, 0.040);
@@ -404,8 +418,26 @@
           continue;
         }
 
-        // 2. CALM PATROL WITH STEALTH COVER & FLASHLIGHT PROVOCATION
+        // 2. CALM PATROL WITH STEALTH COVER, ROAD FLARE DISTRACTION & FLASHLIGHT PROVOCATION
         if (z.aiState === 'calm') {
+          // Check if a burning thrown Road Flare is distracting this patrolling infected!
+          const flare = global.VfxSys && global.VfxSys.getBrightestFlare ? global.VfxSys.getBrightestFlare() : null;
+          if (flare && Math.abs(flare.x - z.x) < 460 && (!litByFlashlight || hiddenCover)) {
+            const fdx = flare.x - z.x;
+            z.facing = fdx >= 0 ? 1 : -1;
+            if (Math.abs(fdx) > 54) {
+              const spd = 42;
+              const prevX = z.x;
+              z.x = wd.resolveEntityX(prevX, z.x + z.facing * spd * dt);
+              z._isMoving = Math.abs(z.x - prevX) > 0.05;
+              z._actualSpeed = spd;
+            } else {
+              z._isMoving = false;
+            }
+            z.awareness = Math.max(0, z.awareness - dt * 0.5);
+            continue;
+          }
+
           let detectRate = 0;
           const facingHero = (z.facing * dirToHero) > 0;
           const sightRange = (p.crouching ? 145 : 300) * z.sightMult;

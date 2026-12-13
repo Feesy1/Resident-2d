@@ -19,13 +19,14 @@
       autosaveOnEnter: false,
       spawns: {
         default:  { zone: 0, u: 0.315, facing: 1 },
-        from_kpp: { zone: 1, u: 0.630, facing: -1 }
+        from_kpp: { zone: 1, u: 0.630, facing: -1 },
+        from_azs: { zone: 1, u: 0.875, facing: -1 }
       },
       interactables: [
         { id: 'cruiser_trunk',  zone: 0, u: 0.088, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',        shortLabel: 'БАГАЖНИК',  pyOff: -124, pose: 'stand_work' },
         { id: 'sedan_trunk',    zone: 1, u: 0.145, radius: 76, used: false, kind: 'sedan_trunk',    label: 'Обыскать красный седан',  shortLabel: 'СЕДАН',     pyOff: -122, pose: 'stand_work' },
         { id: 'door_kpp_booth', zone: 1, u: 0.630, radius: 72, used: false, reusable: true, kind: 'door', label: 'Войти в будку КПП-41', shortLabel: 'БУДКА КПП', pyOff: -168, targetScene: 'kpp_safe_room', targetSpawn: 'from_highway', stepDir: 1 },
-        { id: 'checkpoint_end', zone: 1, u: 0.905, radius: 68, used: false, reusable: true, kind: 'checkpoint_end', label: 'Ворота «АЗС 24»', shortLabel: 'ВОРОТА', pyOff: -160, pose: 'stand_work' }
+        { id: 'checkpoint_end', zone: 1, u: 0.905, radius: 72, used: false, reusable: true, kind: 'checkpoint_end', label: 'Ворота «АЗС 24»', shortLabel: 'К «АЗС 24»', pyOff: -160, pose: 'stand_work' }
       ],
       zombies: [
         // FIRST ENCOUNTER HORROR BEAT (GAME_DESIGN_DOC.md): lone hunched figure feeding over a fallen victim beside the red sedan!
@@ -45,16 +46,90 @@
       numZones: 1,
       autosaveOnEnter: true,
       spawns: {
-        default:      { zone: 0, u: 0.23, facing: 1 },
-        from_highway: { zone: 0, u: 0.22, facing: 1 }
+        default:       { zone: 0, u: 0.23, facing: 1 },
+        from_highway:  { zone: 0, u: 0.22, facing: 1 },
+        from_backroom: { zone: 0, u: 0.82, facing: -1 }
       },
       interactables: [
-        { id: 'door_to_highway', zone: 0, u: 0.200, radius: 56, used: false, reusable: true, kind: 'door', label: 'Выйти на Шоссе 41', shortLabel: 'НА ШОССЕ', pyOff: -188, targetScene: 'highway_41', targetSpawn: 'from_kpp', stepDir: -1 },
-        { id: 'save_desk',       zone: 0, u: 0.460, radius: 48, used: false, reusable: true, kind: 'save_point', label: 'Журнал дежурного (Сохранить)', shortLabel: 'СОХРАНИТЬ', pyOff: -186, pose: 'stand_work' },
-        { id: 'safe_radio',      zone: 0, u: 0.585, radius: 50, used: false, reusable: true, kind: 'story_radio', label: 'Рация КПП (проверить связь)', shortLabel: 'РАЦИЯ КПП', pyOff: -186, pose: 'stand_work' },
-        { id: 'door_azs_shutter',zone: 0, u: 0.875, radius: 56, used: false, reusable: true, kind: 'door', label: 'Служебный проход к «АЗС 24»', shortLabel: 'К «АЗС 24»', pyOff: -188, locked: true, requiredItem: 'azs_boltcutters', lockedHint: 'Решётка перетянута цепью — нужны кусачки. Этот путь откроется в «АЗС 24» (следующий этап).' }
+        { id: 'door_to_highway',  zone: 0, u: 0.200, radius: 56, used: false, reusable: true, kind: 'door', label: 'Выйти на Шоссе 41', shortLabel: 'НА ШОССЕ', pyOff: -188, targetScene: 'highway_41', targetSpawn: 'from_kpp', stepDir: -1 },
+        { id: 'talk_kira_safe',   zone: 0, u: 0.320, radius: 46, used: false, reusable: true, kind: 'talk_kira_safe', label: 'Поговорить с Кирой', shortLabel: 'КИРА', pyOff: -182, requireChoice: { key: 'saved_kira', val: 'saved' } },
+        { id: 'save_desk',        zone: 0, u: 0.460, radius: 48, used: false, reusable: true, kind: 'save_point', label: 'Журнал дежурного (Сохранить)', shortLabel: 'СОХРАНИТЬ', pyOff: -186, pose: 'stand_work' },
+        { id: 'safe_radio',       zone: 0, u: 0.585, radius: 50, used: false, reusable: true, kind: 'story_radio', label: 'Рация КПП (проверить связь)', shortLabel: 'РАЦИЯ КПП', pyOff: -186, pose: 'stand_work' },
+        { id: 'door_azs_shutter', zone: 0, u: 0.875, radius: 58, used: false, reusable: true, kind: 'door', label: 'Срезка в подсобку «АЗС 24»', shortLabel: 'В ПОДСОБКУ', pyOff: -188, targetScene: 'azs_backroom', targetSpawn: 'from_kpp_shortcut', stepDir: 1, locked: true, requiredItem: 'azs_boltcutters', unlockPaired: { scene: 'azs_backroom', doorId: 'door_shortcut_kpp' }, lockedHint: 'Решётка перетянута ржавой цепью — нужны кусачки из подсобки «АЗС 24».' }
       ],
       zombies: []
+    },
+
+    azs_yard: {
+      id: 'azs_yard',
+      name: 'АЗС 24 • ДВОР И ЗАВАЛ НА ТРАССЕ',
+      shortName: 'АЗС 24 (Двор)',
+      isInterior: false,
+      isSafeRoom: false,
+      numZones: 1,
+      autosaveOnEnter: true,
+      spawns: {
+        default:      { zone: 0, u: 0.12, facing: 1 },
+        from_highway: { zone: 0, u: 0.12, facing: 1 },
+        from_shop:    { zone: 0, u: 0.60, facing: -1 }
+      },
+      interactables: [
+        { id: 'door_azs_to_h41', zone: 0, u: 0.085, radius: 66, used: false, reusable: true, kind: 'door', label: 'Назад на Шоссе 41', shortLabel: 'НА ШОССЕ', pyOff: -162, targetScene: 'highway_41', targetSpawn: 'from_azs', stepDir: -1 },
+        { id: 'orlov_cruiser',   zone: 0, u: 0.435, radius: 74, used: false, kind: 'orlov_cruiser', label: 'Осмотреть машину Орлова (4-12)', shortLabel: 'БОРТ 4-12', pyOff: -138, pose: 'stand_work' },
+        { id: 'door_azs_shop',   zone: 0, u: 0.600, radius: 68, used: false, reusable: true, kind: 'door', label: 'Войти в «Магазин 24»', shortLabel: 'МАГАЗИН', pyOff: -168, targetScene: 'azs_shop', targetSpawn: 'from_yard', stepDir: 1 },
+        { id: 'azs_exit_gate',   zone: 0, u: 0.885, radius: 76, used: false, reusable: true, kind: 'azs_exit_gate', label: 'Боковой проход за завалом', shortLabel: 'ПРОХОД', pyOff: -158, pose: 'stand_work' }
+      ],
+      zombies: [
+        { spawnKey: 'azs_brute_pumps',  zone: 0, u: 0.56, arch: 'brute',  ai: 'calm', beh: 'patrol', pMinU: 0.46, pMaxU: 0.72, facing: -1 },
+        { spawnKey: 'azs_lurker_truck', zone: 0, u: 0.83, arch: 'lurker', ai: 'calm', beh: 'patrol', pMinU: 0.76, pMaxU: 0.90, facing: -1 }
+      ]
+    },
+
+    azs_shop: {
+      id: 'azs_shop',
+      name: 'АЗС 24 • МАГАЗИН',
+      shortName: 'Магазин «АЗС 24»',
+      isInterior: true,
+      isSafeRoom: true,
+      numZones: 1,
+      autosaveOnEnter: true,
+      spawns: {
+        default:       { zone: 0, u: 0.18, facing: 1 },
+        from_yard:     { zone: 0, u: 0.17, facing: 1 },
+        from_backroom: { zone: 0, u: 0.83, facing: -1 }
+      },
+      interactables: [
+        { id: 'door_shop_to_yard', zone: 0, u: 0.130, radius: 56, used: false, reusable: true, kind: 'door', label: 'Выйти во двор «АЗС 24»', shortLabel: 'ВО ДВОР', pyOff: -188, targetScene: 'azs_yard', targetSpawn: 'from_shop', stepDir: -1 },
+        { id: 'azs_shop_shelves',  zone: 0, u: 0.365, radius: 54, used: false, kind: 'azs_shop_shelves', label: 'Осмотреть полки и журнал смены', shortLabel: 'ПОЛКИ', pyOff: -182, pose: 'stand_work' },
+        { id: 'talk_kira_shop',    zone: 0, u: 0.650, radius: 58, used: false, reusable: true, kind: 'talk_kira_shop', label: 'Поговорить с Кирой', shortLabel: 'КИРА', pyOff: -184, hideWhenChoice: { key: 'saved_kira', val: 'saved' } },
+        { id: 'door_to_backroom',  zone: 0, u: 0.885, radius: 56, used: false, reusable: true, kind: 'door', label: 'Открыть дверь «СКЛАД»', shortLabel: 'СКЛАД', pyOff: -188, targetScene: 'azs_backroom', targetSpawn: 'from_shop', stepDir: 1, locked: true, requiredItem: 'azs_backroom_key', lockedHint: 'Дверь на склад заперта — ключ у девушки за прилавком.' }
+      ],
+      zombies: []
+    },
+
+    azs_backroom: {
+      id: 'azs_backroom',
+      name: 'АЗС 24 • ПОДСОБКА И ГЕНЕРАТОР',
+      shortName: 'Подсобка «АЗС 24»',
+      isInterior: true,
+      isSafeRoom: false,
+      numZones: 1,
+      autosaveOnEnter: false,
+      spawns: {
+        default:           { zone: 0, u: 0.19, facing: 1 },
+        from_shop:         { zone: 0, u: 0.18, facing: 1 },
+        from_kpp_shortcut: { zone: 0, u: 0.80, facing: -1 }
+      },
+      interactables: [
+        { id: 'door_back_to_shop',   zone: 0, u: 0.155, radius: 54, used: false, reusable: true, kind: 'door', label: 'Вернуться в магазин', shortLabel: 'В МАГАЗИН', pyOff: -188, targetScene: 'azs_shop', targetSpawn: 'from_backroom', stepDir: -1 },
+        { id: 'azs_shotgun_rack',    zone: 0, u: 0.340, radius: 50, used: false, kind: 'azs_shotgun_rack', label: 'Оружейный шкаф (Дробовик 12К)', shortLabel: 'ШКАФ', pyOff: -186, pose: 'stand_work' },
+        { id: 'azs_boltcutters_box', zone: 0, u: 0.440, radius: 50, used: false, kind: 'azs_boltcutters_box', label: 'Красный ящик (Кусачки)', shortLabel: 'КУСАЧКИ', pyOff: -186, pose: 'stand_work' },
+        { id: 'azs_generator',       zone: 0, u: 0.625, radius: 54, used: false, kind: 'azs_generator', label: 'Запустить генератор света', shortLabel: 'ГЕНЕРАТОР', pyOff: -182, pose: 'stand_work' },
+        { id: 'door_shortcut_kpp',   zone: 0, u: 0.840, radius: 58, used: false, reusable: true, kind: 'door', label: 'Срезка в будку КПП-41', shortLabel: 'В КПП-41', pyOff: -188, targetScene: 'kpp_safe_room', targetSpawn: 'from_backroom', stepDir: 1, locked: true, requiredItem: 'azs_boltcutters', unlockPaired: { scene: 'kpp_safe_room', doorId: 'door_azs_shutter' }, lockedHint: 'Решётка на КПП-41 перетянута цепью — возьми кусачки на верстаке.' }
+      ],
+      zombies: [
+        { spawnKey: 'azs_back_lurker', zone: 0, u: 0.72, arch: 'lurker', ai: 'dormant', beh: 'dormant', facing: -1 }
+      ]
     }
   };
 
@@ -189,8 +264,10 @@
         game.player.reloading = false;
         game.player.crouching = false;
         game.player.crouchToggled = false;
-        // Holster pistol & turn off flashlight calmly when stepping into a warmly lit Safe Room!
+        // Holster pistol, level gaze & turn off flashlight calmly when stepping into a warmly lit Safe Room!
         if (def.isSafeRoom) {
+          game.player.activeWeapon = 'pistol';
+          game.player.aimPitchDeg = 0;
           game.player.weaponRaisedT = 0;
           game.player.weaponReady = false;
           game.player.flashlightOn = false;
@@ -239,13 +316,30 @@
         );
         if (!hasKey) {
           p.doorReach = 0.65;
-          if (global.AudioSys && global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
-          if (global.HudSys) global.HudSys.showWhisper(doorIt.lockedHint || 'Дверь заперта.', 4.0);
+          if (global.AudioSys) {
+            if (global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
+            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_locked', 6000, 0.86);
+          }
+          if (global.HudSys) global.HudSys.showWhisper(doorIt.lockedHint || 'Дверь заперта.', 4.4);
           return true;
         }
         doorIt.locked = false;
-        if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
-        if (global.HudSys) global.HudSys.showWhisper('Замок открыт.', 2.2);
+        // Unlock paired two-way Resident Evil shortcut door in target scene memory too!
+        if (doorIt.unlockPaired && doorIt.unlockPaired.scene && doorIt.unlockPaired.doorId) {
+          const pSc = doorIt.unlockPaired.scene;
+          const pMem = this._memory[pSc] || { usedIds: [], deadKeys: [], unlockedDoors: [], visited: false };
+          if (!pMem.unlockedDoors.includes(doorIt.unlockPaired.doorId)) {
+            pMem.unlockedDoors.push(doorIt.unlockPaired.doorId);
+          }
+          this._memory[pSc] = pMem;
+        }
+        if (doorIt.requiredItem === 'azs_boltcutters') {
+          if (global.AudioSys && global.AudioSys.playBoltcuttersSnap) global.AudioSys.playBoltcuttersSnap();
+          if (global.HudSys) global.HudSys.showWhisper('Цепь перекушена! Короткая срезка между «АЗС 24» и КПП-41 открыта.', 3.4);
+        } else {
+          if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
+          if (global.HudSys) global.HudSys.showWhisper('Замок открыт.', 2.2);
+        }
       }
 
       const targetX = wd.getInteractableX(doorIt);
@@ -325,7 +419,15 @@
           const entered = this.getCurrentScene();
           this.transition = null;
           if (entered && entered.isSafeRoom && global.HudSys) {
-            global.HudSys.showWhisper('Будка КПП-41. Здесь тихо и безопасно — можно сохраниться у журнала на столе.', 4.4);
+            if (entered.id === 'kpp_safe_room') {
+              global.HudSys.showWhisper('Будка КПП-41. Здесь тихо и безопасно — можно сохраниться у журнала на столе.', 4.4);
+            } else if (entered.id === 'azs_shop' && !(global.WorldData && global.WorldData.storyFlags && global.WorldData.storyFlags.kira_met)) {
+              if (game.triggerKiraEncounter) game.triggerKiraEncounter();
+            }
+          } else if (entered && entered.id === 'azs_backroom' && global.HudSys && !(global.WorldData && global.WorldData.azsGeneratorOn)) {
+            global.HudSys.showWhisper('Подсобка «АЗС 24». В темноте что-то скребётся — включи фонарь [F] или осторожно пройди к верстаку.', 4.6);
+          } else if (entered && entered.id === 'azs_yard' && global.HudSys) {
+            global.HudSys.showWhisper('«АЗС 24». Трассу перегородила фура — осмотри машину Орлова и зайди в «Магазин 24».', 4.6);
           }
         }
       }

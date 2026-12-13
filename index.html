@@ -10,7 +10,7 @@
   <title>Resident 2D — 911: Последняя смена</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090d16'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='110' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s24" />
+  <link rel="stylesheet" href="./css/style.css?v=s25" />
 </head>
 <body>
   <div id="game-root">
@@ -59,11 +59,12 @@
           </div>
         </div>
 
-        <div class="weapon-col">
+        <div class="weapon-col" id="hud-weapon-box" title="Сменить оружие [1 / 2]">
           <span id="weapon-name" class="weapon-name">ТАБЕЛЬНЫЙ 9ММ</span>
           <div id="ammo-readout" class="ammo-readout">
             <span id="ammo-mag" class="ammo-mag">5</span><span class="ammo-sep">/</span><span id="ammo-res" class="ammo-res">0</span>
           </div>
+          <span id="weapon-swap-hint" class="weapon-swap-hint hidden">[1/2] СМЕНА</span>
         </div>
       </div>
 
@@ -72,9 +73,13 @@
           <span class="qs-key">[F]</span>
           <span class="qs-val">ФОНАРЬ</span>
         </button>
+        <button id="qs-flare" class="quick-slot is-empty" type="button">
+          <span class="qs-key">[G] ФАЕР</span>
+          <span id="qs-flare-val" class="qs-val">🔥×0</span>
+        </button>
         <button id="qs-medkit" class="quick-slot is-empty" type="button">
           <span class="qs-key">[H] АПТ</span>
-          <span id="qs-medkit-val" class="qs-val">×0</span>
+          <span id="qs-medkit-val" class="qs-val">✚×0</span>
         </button>
         <button id="qs-bag" class="quick-slot" type="button">
           <span class="qs-key">[TAB]</span>
@@ -88,6 +93,7 @@
           <div class="tc-row-mini">
             <button id="tc-crouch" class="tc-btn tc-mini" type="button">ПРИСЕД</button>
             <button id="tc-sprint" class="tc-btn tc-mini" type="button">БЕГ</button>
+            <button id="tc-flare" class="tc-btn tc-mini hidden" type="button">ФАЕР</button>
           </div>
           <div id="tc-move-pad" class="tc-row-move">
             <button id="tc-left" class="tc-btn tc-move" type="button">◀</button>
@@ -97,6 +103,7 @@
         <div class="tc-right">
           <div id="tc-cancel" class="tc-cancel" aria-hidden="true">✕ ОТМЕНА</div>
           <div class="tc-row-mini">
+            <button id="tc-weapon" class="tc-btn tc-mini hidden" type="button">12К</button>
             <button id="tc-reload" class="tc-btn tc-mini" type="button">ПЕРЕЗ.</button>
             <button id="tc-shove" class="tc-btn tc-mini" type="button">НОЖ</button>
           </div>
@@ -113,20 +120,20 @@
     <!-- Atmospheric Prologue Title Screen -->
     <div id="screen-title" class="title-overlay">
       <div class="title-card">
-        <div class="title-eyebrow">ПРОЛОГ • ШОССЕ 41 • 02:17</div>
+        <div class="title-eyebrow">АКТ I • ШОССЕ 41 → «АЗС 24» • 02:17</div>
         <h1>ПОСЛЕДНЯЯ СМЕНА</h1>
         <p class="title-desc">
-          Напарник ушёл к разбитому седану три минуты назад и пропал со связи. В обойме пять патронов. Осмотри трассу, найди его следы и доберись до подхода к «АЗС 24».
+          Напарник Орлов ушёл к въезду в город и пропал со связи. В обойме пять патронов. Осмотри пустое Шоссе 41, найди укрытие в КПП-41 и прорвись через «АЗС 24».
         </p>
         <div class="controls-grid desktop-only">
           <div><b>A / D</b> Движение</div>
-          <div><b>МЫШЬ + ЛКМ</b> Прицел и выстрел</div>
+          <div><b>ПКМ + ЛКМ</b> Прицел и выстрел</div>
           <div><b>SHIFT</b> Рывок</div>
           <div><b>S / C</b> Присед / укрытие</div>
-          <div><b>V / ПКМ</b> Нож / оттолкнуть</div>
-          <div><b>F</b> Тактический фонарь</div>
-          <div><b>E</b> Осмотр (требует времени!)</div>
-          <div><b>TAB / R / H</b> Планшет / Перез. / Аптечка</div>
+          <div><b>V / Q</b> Нож / оттолкнуть</div>
+          <div><b>1 / 2</b> Пистолет / Дробовик</div>
+          <div><b>F / G</b> Фонарь / Фаер</div>
+          <div><b>E / TAB / R / H</b> Осмотр / Планшет / Перез. / Апт.</div>
         </div>
         <div class="controls-grid mobile-only-grid">
           <div><b>◀ / ▶</b> Ходьба (перекат пальца)</div>
@@ -139,6 +146,27 @@
           <button id="btn-start-game" class="btn-primary" type="button" disabled>НОВАЯ ИГРА</button>
         </div>
         <div id="load-progress" class="load-progress">Загрузка ассетов...</div>
+      </div>
+    </div>
+
+    <!-- Resident Evil Style Evidence & Discovery Inspection Card -->
+    <div id="modal-evidence" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-evidence-card">
+        <div class="ev-header">
+          <span id="ev-kind" class="ev-kind">ДОКУМЕНТ • УЛИКА</span>
+          <span class="ev-stamp">СЕКТОР 4 • 911</span>
+        </div>
+        <div class="ev-body">
+          <div class="ev-art-box"><img id="ev-art" class="ev-art" src="" alt="" /></div>
+          <div class="ev-text-col">
+            <h3 id="ev-title" class="ev-title"></h3>
+            <p id="ev-desc" class="ev-desc"></p>
+          </div>
+        </div>
+        <div class="ev-actions">
+          <button id="ev-btn-audio" class="btn-continue hidden" type="button">▶ ПРОСЛУШАТЬ ЗАПИСЬ</button>
+          <button id="ev-btn-close" class="btn-primary" type="button">ВЗЯТЬ И ЗАКРЫТЬ [E]</button>
+        </div>
       </div>
     </div>
 
@@ -205,21 +233,21 @@
     </div>
   </div>
 
-  <script src="./js/vendor/three.min.js?v=s24"></script>
-  <script src="./js/render/weapons_art.js?v=s24"></script>
-  <script src="./js/core/input.js?v=s24"></script>
-  <script src="./js/core/audio.js?v=s24"></script>
-  <script src="./js/core/save_system.js?v=s24"></script>
-  <script src="./js/world/world_data.js?v=s24"></script>
-  <script src="./js/world/scene_manager.js?v=s24"></script>
-  <script src="./js/systems/vfx.js?v=s24"></script>
-  <script src="./js/systems/zombies.js?v=s24"></script>
-  <script src="./js/systems/player.js?v=s24"></script>
-  <script src="./js/systems/story_director.js?v=s24"></script>
-  <script src="./js/render/webgl_stage.js?v=s24"></script>
-  <script src="./js/render/dqs_rig.js?v=s24"></script>
-  <script src="./js/render/world_render.js?v=s24"></script>
-  <script src="./js/ui/hud.js?v=s24"></script>
-  <script src="./js/main.js?v=s24"></script>
+  <script src="./js/vendor/three.min.js?v=s25"></script>
+  <script src="./js/render/weapons_art.js?v=s25"></script>
+  <script src="./js/core/input.js?v=s25"></script>
+  <script src="./js/core/audio.js?v=s25"></script>
+  <script src="./js/core/save_system.js?v=s25"></script>
+  <script src="./js/world/world_data.js?v=s25"></script>
+  <script src="./js/world/scene_manager.js?v=s25"></script>
+  <script src="./js/systems/vfx.js?v=s25"></script>
+  <script src="./js/systems/zombies.js?v=s25"></script>
+  <script src="./js/systems/player.js?v=s25"></script>
+  <script src="./js/systems/story_director.js?v=s25"></script>
+  <script src="./js/render/webgl_stage.js?v=s25"></script>
+  <script src="./js/render/dqs_rig.js?v=s25"></script>
+  <script src="./js/render/world_render.js?v=s25"></script>
+  <script src="./js/ui/hud.js?v=s25"></script>
+  <script src="./js/main.js?v=s25"></script>
 </body>
 </html>

@@ -56,6 +56,7 @@
         reserve: Object.assign({}, p.reserve || { pistol: 0 }),
         flashlightOn: !!p.flashlightOn,
         medkits: p.medkits || 0,
+        flares: p.flares || 0,
         evidence: Array.isArray(p.evidence) ? p.evidence.slice() : [],
         tools: Array.isArray(p.tools) ? p.tools.slice() : []
       };
@@ -92,7 +93,8 @@
           partnerGearTaken: !!wd.partnerGearTaken,
           horrorBeatTriggered: !!wd.horrorBeatTriggered,
           sedanTrunkOpen: !!wd.sedanTrunkOpen,
-          gateUnlocked: !!wd.gateUnlocked
+          gateUnlocked: !!wd.gateUnlocked,
+          azsGeneratorOn: !!wd.azsGeneratorOn
         },
         storyFlags: Object.assign({}, wd.storyFlags || {}),
         choices: Object.assign({}, wd.choices || {}),
@@ -140,6 +142,7 @@
       wd.horrorBeatTriggered = !!wf.horrorBeatTriggered;
       wd.sedanTrunkOpen = !!wf.sedanTrunkOpen;
       wd.gateUnlocked = !!wf.gateUnlocked;
+      wd.azsGeneratorOn = !!wf.azsGeneratorOn;
       wd.storyFlags = Object.assign({}, data.storyFlags || {});
       wd.choices = Object.assign({}, data.choices || {});
 
@@ -155,11 +158,12 @@
       p.stamina = sp.stamina !== undefined ? sp.stamina : 100;
       p.activeWeapon = sp.activeWeapon || 'pistol';
       p.ownedWeapons = Array.isArray(sp.ownedWeapons) ? sp.ownedWeapons.slice() : ['pistol'];
-      p.mag = Object.assign({ pistol: 5 }, sp.mag || {});
-      p.magCap = Object.assign({ pistol: 8 }, sp.magCap || {});
-      p.reserve = Object.assign({ pistol: 0 }, sp.reserve || {});
+      p.mag = Object.assign({ pistol: 5, doublebarrel: 0 }, sp.mag || {});
+      p.magCap = Object.assign({ pistol: 8, doublebarrel: 4 }, sp.magCap || {});
+      p.reserve = Object.assign({ pistol: 0, doublebarrel: 0 }, sp.reserve || {});
       p.flashlightOn = !!sp.flashlightOn;
       p.medkits = sp.medkits || 0;
+      p.flares = sp.flares || 0;
       p.evidence = Array.isArray(sp.evidence) ? sp.evidence.slice() : [];
       p.tools = Array.isArray(sp.tools) ? sp.tools.slice() : [];
       p.facing = sp.facing || 1;

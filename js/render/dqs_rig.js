@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s24';
+  const VER = '?v=s25';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -1090,7 +1090,17 @@
         _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + 18 * da;
       }
 
-      // Hurt flinch
+      // Hurt flinch + dynamic injured limp/hunch when HP <= 35%
+      if ((p.hp || 100) <= 35 && !activePose) {
+        const limp = moving ? Math.sin((st.walkT || 0) * 6.0) : Math.sin(time * 2.6);
+        _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 5.5;
+        _tgtAngA.chest = (_tgtAngA.chest || 0) - 7.0 - Math.max(0, limp) * 3.5;
+        _tgtAngA.head = (_tgtAngA.head || 0) + 6.5;
+        if (moving && !p.crouching) {
+          const prevP = _tgtOffA.pelvis || [0, 0];
+          _tgtOffA.pelvis = [prevP[0], prevP[1] + Math.max(0, limp) * 18];
+        }
+      }
       const hFl = p.hurtFlash || 0;
       if (hFl > 0.04) {
         _tgtAngA.chest = (_tgtAngA.chest || 0) + hFl * 12;
@@ -1211,9 +1221,16 @@
         // Visible Tactical Suppressor cylinder bolted right onto barrel muzzle!
         if (pistolVisible && p.silencerAttached && rec.supMesh && sp._weaponTex.suppressor) {
           const sTex = sp._weaponTex.suppressor;
-          if (rec.supMesh.material.map !== sTex) { rec.supMesh.material.map = sTex; rec.supMesh.material.needsUpdate = true; }
-          rec.supMesh.material.color.setRGB(L.r, L.g, L.b);
-          rec.supMesh.material.opacity = blinkAlpha;
+          if (rec.supMesh.material.uniforms) {
+            rec.supMesh.material.uniforms.uMap.value = sTex;
+            rec.supMesh.material.uniforms.uTint.value.set(1.0, 1.0, 1.0);
+            rec.supMesh.material.uniforms.uOpacity.value = blinkAlpha;
+            rec.supMesh.material.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
+          } else {
+            if (rec.supMesh.material.map !== sTex) { rec.supMesh.material.map = sTex; rec.supMesh.material.needsUpdate = true; }
+            if (rec.supMesh.material.color) rec.supMesh.material.color.setRGB(L.r, L.g, L.b);
+            rec.supMesh.material.opacity = blinkAlpha;
+          }
           const sW = 24 * scaleMult;
           const sH = 7.5 * scaleMult;
           const barrelRot = (pr.rad - Math.PI * 0.5) * flipSign;
@@ -1244,7 +1261,7 @@
         let wTex = sp._weaponTex[wid];
         let wAsp = sp._weaponAspect[wid] || 2.5;
         if (!wTex && global.WeaponsArt && global.WeaponsArt.getCanvasTexture) {
-          const wc = global.WeaponsArt.getCanvasTexture(wid);
+          const wc = global.WeaponsArt.getCanvasTexture(wid === 'doublebarrel' ? 'shotgun' : wid);
           if (wc) {
             const ct = new global.THREE.CanvasTexture(wc);
             ct.encoding = global.THREE.sRGBEncoding;
@@ -1259,9 +1276,16 @@
           }
         }
         if (wTex) {
-          if (rec.weapMesh.material.map !== wTex) { rec.weapMesh.material.map = wTex; rec.weapMesh.material.needsUpdate = true; }
-          rec.weapMesh.material.color.setRGB(isHurt ? 1.8 * L.r : L.r, isHurt ? 0.85 * L.g : L.g, isHurt ? 0.80 * L.b : L.b);
-          rec.weapMesh.material.opacity = blinkAlpha;
+          if (rec.weapMesh.material.uniforms) {
+            rec.weapMesh.material.uniforms.uMap.value = wTex;
+            rec.weapMesh.material.uniforms.uTint.value.set(1.0, 1.0, 1.0);
+            rec.weapMesh.material.uniforms.uOpacity.value = blinkAlpha;
+            rec.weapMesh.material.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
+          } else {
+            if (rec.weapMesh.material.map !== wTex) { rec.weapMesh.material.map = wTex; rec.weapMesh.material.needsUpdate = true; }
+            if (rec.weapMesh.material.color) rec.weapMesh.material.color.setRGB(isHurt ? 1.8 * L.r : L.r, isHurt ? 0.85 * L.g : L.g, isHurt ? 0.80 * L.b : L.b);
+            rec.weapMesh.material.opacity = blinkAlpha;
+          }
 
           const cP = Math.cos(pr.rad);
           const sP = Math.sin(pr.rad);

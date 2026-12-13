@@ -12,7 +12,7 @@
   // - Modern compact diegetic [E] keycap badge (zero 2010 black banners!)
   // ============================================================================
 
-  const VER = '?v=s24';
+  const VER = '?v=s25';
 
   const BG_2D_PATHS = {};
 
@@ -58,7 +58,18 @@
     gate_ems:      './assets/slice/prop_quarantine_gate_ems.webp',
     safe_kpp:      './assets/slice/bg_safe_kpp.webp',
     safe_kpp_nrm:  './assets/slice/bg_safe_kpp_nrm.webp',
-    safe_kpp_ems:  './assets/slice/bg_safe_kpp_ems.webp'
+    safe_kpp_ems:  './assets/slice/bg_safe_kpp_ems.webp',
+    azs_yard:      './assets/slice/bg_azs_yard.webp',
+    azs_yard_nrm:  './assets/slice/bg_azs_yard_nrm.webp',
+    azs_yard_ems:  './assets/slice/bg_azs_yard_ems.webp',
+    azs_shop:      './assets/slice/bg_azs_shop.webp',
+    azs_shop_nrm:  './assets/slice/bg_azs_shop_nrm.webp',
+    azs_shop_ems:  './assets/slice/bg_azs_shop_ems.webp',
+    azs_back:      './assets/slice/bg_azs_backroom.webp',
+    azs_back_nrm:  './assets/slice/bg_azs_backroom_nrm.webp',
+    azs_back_ems:  './assets/slice/bg_azs_backroom_ems.webp',
+    npc_kira:      './assets/slice/npc_kira.webp',
+    npc_kira_nrm:  './assets/slice/npc_kira_nrm.webp'
   };
 
   const WorldRender = {
@@ -191,6 +202,10 @@
       this._makeWorldMesh('gate',      'gate',      'gate_nrm',      'gate_ems',      655, 1.05);
       this._makeWorldMesh('roadFlare', 'flare',     'flare_nrm',     'flare_ems',     680, 0.95);
       this._makeWorldMesh('safeKpp',   'safe_kpp',  'safe_kpp_nrm',  'safe_kpp_ems',  12,  0.42);
+      this._makeWorldMesh('azsYard',   'azs_yard',  'azs_yard_nrm',  'azs_yard_ems',  12,  1.02);
+      this._makeWorldMesh('azsShop',   'azs_shop',  'azs_shop_nrm',  'azs_shop_ems',  12,  0.42);
+      this._makeWorldMesh('azsBack',   'azs_back',  'azs_back_nrm',  'azs_back_ems',  12,  0.55);
+      this._makeWorldMesh('npcKira',   'npc_kira',  'npc_kira_nrm',  null,            1180, 0.25);
     },
 
     _makeBackdropMesh(key, texKey, order, isOpaque, sharpAmt) {
@@ -592,8 +607,14 @@
       const gy = wd.groundY;
       const t = game.time || 0;
 
+      // Hide scene-specific meshes cleanly every frame before activating the current scene
+      const sceneSpecific = ['safeKpp', 'azsYard', 'azsShop', 'azsBack', 'npcKira'];
+      for (let i = 0; i < sceneSpecific.length; i++) {
+        if (this.meshes[sceneSpecific[i]]) this.meshes[sceneSpecific[i]].visible = false;
+      }
+
       // ----------------------------------------------------------------------
-      // INTERIOR SCENE RENDERING (Safe Rooms, Shops, Police Station Rooms!)
+      // INTERIOR SCENE RENDERING (KPP-41 Safe Room, AZS 24 Shop, AZS Backroom!)
       // ----------------------------------------------------------------------
       if (wd.isInterior) {
         const extKeys = ['sky0', 'sky1', 'pine0', 'pine1', 'pine2', 'roadA', 'roadB', 'cruiser', 'cruiserO', 'kppBooth', 'sawhorse', 'barrier', 'sedan', 'gate', 'roadFlare'];
@@ -604,21 +625,86 @@
           this.preloadInteriorLazy();
         }
         sp.clearLights();
-        if (sp.sharedUniforms) {
-          // Cozy sheltered Safe Room contrast (warmer & calmer than stormy night outside!)
-          sp.sharedUniforms.uAmbient.value.set(0.24, 0.23, 0.25);
-        }
         const r = wd.getInteriorRect();
         const lampPulse = 0.94 + Math.sin(t * 2.1) * 0.04 + Math.sin(t * 6.3) * 0.02;
-        // Light 0: Warm amber banker desk lamp over save journal & radio (mapped to cutaway room!)
-        sp.setLight(0, wd.wx(0, 0.440), Math.round(r.y + r.h * 0.545), 430, 90, 1.0, 0.72, 0.34, 1.48 * lampPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
-        // Light 1: Soft green "ВЫХОД" sign glow above left steel door
-        sp.setLight(1, wd.wx(0, 0.202), Math.round(r.y + r.h * 0.275), 240, 68, 0.26, 0.92, 0.56, 0.78, 0, 1, 0, -2, 0.20, 14.0, 1.5);
-        // Light 2: Cool rainy night spill through barred window
-        sp.setLight(2, wd.wx(0, 0.575), Math.round(r.y + r.h * 0.415), 310, 75, 0.40, 0.62, 0.96, 0.68, 0, 1, 0, -2, 0.22, 16.0, 1.5);
-        // Light 3: Subtle distant burning-city orange glint through right corner of window
-        sp.setLight(3, wd.wx(0, 0.625), Math.round(r.y + r.h * 0.495), 210, 58, 1.0, 0.48, 0.18, 0.36 * (0.85 + Math.sin(t * 3.8) * 0.15), 0, 1, 0, -2, 0.18, 12.0, 1.0);
-        // Light 6: Alex's aimable tactical flashlight [F] works naturally (from hand if drawn, or chest clip if holstered!)
+
+        if (wd.sceneId === 'azs_shop') {
+          if (sp.sharedUniforms) sp.sharedUniforms.uAmbient.value.set(0.20, 0.21, 0.24);
+          const fluoFlk = Math.sin(t * 17) * Math.sin(t * 4.3) > 0.78 ? 0.45 : 0.92;
+          // Light 0: Warm amber desk lamp on checkout counter
+          sp.setLight(0, wd.wx(0, 0.72), Math.round(r.y + r.h * 0.62), 380, 82, 1.0, 0.72, 0.34, 1.38 * lampPulse, 0, 1, 0, -2, 0.22, 16.0, 2.0);
+          // Light 1: Green «ВЫХОД» sign over left door
+          sp.setLight(1, wd.wx(0, 0.13), Math.round(r.y + r.h * 0.31), 250, 68, 0.24, 0.94, 0.56, 0.85, 0, 1, 0, -2, 0.20, 14.0, 1.5);
+          // Light 2: Flickering cool overhead fluorescent tube
+          sp.setLight(2, wd.wx(0, 0.50), Math.round(r.y + r.h * 0.14), 480, 95, 0.76, 0.88, 0.96, 0.64 * fluoFlk, 0, 1, 0, -2, 0.16, 16.0, 1.5);
+          // Light 3: Burning city fire spill through shattered store window
+          sp.setLight(3, wd.wx(0, 0.44), Math.round(r.y + r.h * 0.40), 290, 72, 1.0, 0.48, 0.18, 0.52 * (0.86 + Math.sin(t * 4.1) * 0.14), 0, 1, 0, -2, 0.18, 12.0, 1.0);
+          const mShop = this.meshes.azsShop;
+          if (mShop) {
+            this._placeQuad(mShop, r.x + r.w * 0.5, r.bottomY, r.w, r.h, camX, h, false, w);
+            mShop.material.uniforms.uEmsColR.value.set(1.40 * lampPulse, 0.95 * lampPulse, 0.44 * lampPulse);
+            mShop.material.uniforms.uEmsColG.value.set(0.20, 0.92, 0.50);
+          }
+          // Live Survivor Kira standing cautiously by the checkout counter (until escorted to KPP-41!)
+          const mKira = this.meshes.npcKira;
+          const kiraMoved = !!(wd.choices && wd.choices.saved_kira === 'saved');
+          if (mKira && !kiraMoved) {
+            const km = this.glMeta.npc_kira || { w: 190, h: 440 };
+            const kh = Math.round(156 * wd.getEntityScaleMult() / 0.908);
+            const kw = Math.round(kh * (km.w / km.h));
+            const bob = Math.sin(t * 2.2) * 1.2;
+            this._placeQuad(mKira, wd.wx(0, 0.655), r.groundY + 2 + bob, kw, kh, camX, h, false, w);
+          }
+        } else if (wd.sceneId === 'azs_backroom') {
+          const genOn = !!wd.azsGeneratorOn;
+          if (sp.sharedUniforms) {
+            if (genOn) sp.sharedUniforms.uAmbient.value.set(0.22, 0.22, 0.24);
+            else sp.sharedUniforms.uAmbient.value.set(0.065, 0.075, 0.095);
+          }
+          // Light 0: Dim dangling bulb over workbench/gun cabinet (brightens dramatically when generator starts!)
+          sp.setLight(0, wd.wx(0, 0.375), Math.round(r.y + r.h * 0.38), genOn ? 520 : 230, 72, 1.0, 0.78, 0.42, (genOn ? 1.55 : 0.72) * lampPulse, 0, 1, 0, -2, 0.22, 16.0, 2.0);
+          // Light 1: Green bulkhead light over left shop door
+          sp.setLight(1, wd.wx(0, 0.165), Math.round(r.y + r.h * 0.39), 180, 62, 0.24, 0.92, 0.54, 0.52, 0, 1, 0, -2, 0.18, 12.0, 1.2);
+          // Light 2: Blinking red standby LED (or warm green power-on glow) on electrical fusebox above generator
+          const ledBlink = genOn ? 1.0 : (Math.sin(t * 4.5) > -0.2 ? 0.85 : 0.20);
+          sp.setLight(2, wd.wx(0, 0.555), Math.round(r.y + r.h * 0.50), genOn ? 380 : 155, 58, genOn ? 0.95 : 1.0, genOn ? 0.80 : 0.18, genOn ? 0.45 : 0.16, (genOn ? 1.15 : 0.55) * ledBlink, 0, 1, 0, -2, 0.20, 12.0, 1.2);
+          const mBack = this.meshes.azsBack;
+          if (mBack) {
+            this._placeQuad(mBack, r.x + r.w * 0.5, r.bottomY, r.w, r.h, camX, h, false, w);
+            mBack.material.uniforms.uEmsColR.value.set((genOn ? 1.65 : 1.05) * lampPulse, (genOn ? 1.15 : 0.65) * lampPulse, 0.36 * lampPulse);
+            mBack.material.uniforms.uEmsColG.value.set(0.20, 0.90, 0.50);
+          }
+        } else {
+          // Safe Room KPP-41
+          if (sp.sharedUniforms) sp.sharedUniforms.uAmbient.value.set(0.24, 0.23, 0.25);
+          sp.setLight(0, wd.wx(0, 0.440), Math.round(r.y + r.h * 0.545), 430, 90, 1.0, 0.72, 0.34, 1.48 * lampPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
+          sp.setLight(1, wd.wx(0, 0.202), Math.round(r.y + r.h * 0.275), 240, 68, 0.26, 0.92, 0.56, 0.78, 0, 1, 0, -2, 0.20, 14.0, 1.5);
+          sp.setLight(2, wd.wx(0, 0.575), Math.round(r.y + r.h * 0.415), 310, 75, 0.40, 0.62, 0.96, 0.68, 0, 1, 0, -2, 0.22, 16.0, 1.5);
+          sp.setLight(3, wd.wx(0, 0.625), Math.round(r.y + r.h * 0.495), 210, 58, 1.0, 0.48, 0.18, 0.36 * (0.85 + Math.sin(t * 3.8) * 0.15), 0, 1, 0, -2, 0.18, 12.0, 1.0);
+          const mSafe = this.meshes.safeKpp;
+          if (mSafe) {
+            this._placeQuad(mSafe, r.x + r.w * 0.5, r.bottomY, r.w, r.h, camX, h, false, w);
+            mSafe.material.uniforms.uEmsColR.value.set(1.42 * lampPulse, 0.98 * lampPulse, 0.42 * lampPulse);
+            mSafe.material.uniforms.uEmsColG.value.set(0.20, 0.88, 0.46);
+          }
+          // If Alex helped Kira escape to KPP-41, she stands safely beside the warm desk!
+          const mKira = this.meshes.npcKira;
+          if (mKira && wd.choices && wd.choices.saved_kira === 'saved') {
+            const km = this.glMeta.npc_kira || { w: 190, h: 440 };
+            const kh = Math.round(156 * wd.getEntityScaleMult() / 0.908);
+            const kw = Math.round(kh * (km.w / km.h));
+            const bob = Math.sin(t * 2.0) * 1.0;
+            this._placeQuad(mKira, wd.wx(0, 0.320), r.groundY + 2 + bob, kw, kh, camX, h, true, w);
+          }
+        }
+
+        // Light 5: Burning Thrown Road Flare inside dark backroom/interior!
+        const thrownFl = global.VfxSys && global.VfxSys.getBrightestFlare ? global.VfxSys.getBrightestFlare() : null;
+        if (thrownFl) {
+          const ff = 0.85 + Math.sin(t * 22.0) * 0.10 + Math.sin(t * 37.0) * 0.05;
+          sp.setLight(5, thrownFl.x, thrownFl.y - 6, 360, 62, 1.0, 0.22, 0.16, 1.85 * ff, 0, 1, 0, -2, 0.30, 16.0, 1.0);
+        }
+        // Light 6: Alex's aimable tactical flashlight [F] (from hand if drawn, or chest clip if holstered!)
         if (p && p.flashlightOn) {
           const muz = sp.lastHeroMuzzle;
           const sc = wd.getEntityScaleMult();
@@ -626,7 +712,7 @@
           const fx = useMuz ? muz.worldX : (p.x + p.facing * 20 * sc);
           const fy = useMuz ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
           const ang = useMuz ? muz.aimRad : p.aimRad;
-          sp.setLight(6, fx, fy, 460, 68, 0.90, 0.95, 1.0, 1.35, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
+          sp.setLight(6, fx, fy, 480, 68, 0.92, 0.96, 1.0, 1.48, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
         }
         // Light 7: Muzzle flash if fired
         if (p && p.muzzleFlash > 0) {
@@ -637,19 +723,104 @@
           sp.setLight(7, mx, my, 420, 80, 1.0, 0.76, 0.34, 2.0 * mf, 0, 1, 0, -2, 0.32, 18.0, 1.0);
         }
 
-        const mSafe = this.meshes.safeKpp;
-        if (mSafe) {
-          this._placeQuad(mSafe, r.x + r.w * 0.5, r.bottomY, r.w, r.h, camX, h, false, w);
-          mSafe.material.uniforms.uEmsColR.value.set(1.42 * lampPulse, 0.98 * lampPulse, 0.42 * lampPulse);
-          mSafe.material.uniforms.uEmsColG.value.set(0.20, 0.88, 0.46);
-        }
+        const poolsIn = global.VfxSys ? global.VfxSys.bloodPools : [];
         for (let i = 0; i < this.bloodMeshes.length; i++) {
-          this.bloodMeshes[i].visible = false;
+          const bm = this.bloodMeshes[i];
+          if (i < poolsIn.length) {
+            const b = poolsIn[i];
+            const ease = 1 - Math.pow(1 - b.grow, 3);
+            const wDraw = b.targetW * ease * 0.75;
+            const tk = 'blood_' + (b.variant % 3);
+            const tex = this.glTex[tk] || this.glTex.blood_0;
+            const meta = this.glMeta[tk] || { w: 280, h: 115 };
+            const hDraw = wDraw * (meta.h / meta.w);
+            bm.material.uniforms.uMap.value = tex;
+            bm.material.uniforms.uOpacity.value = b.alpha;
+            bm.renderOrder = 740;
+            this._placeQuad(bm, b.x, b.y + hDraw * 0.48, wDraw, hDraw, camX, h, b.flipX, w);
+          } else {
+            bm.visible = false;
+          }
         }
         return;
       }
 
-      if (this.meshes.safeKpp) this.meshes.safeKpp.visible = false;
+      // ----------------------------------------------------------------------
+      // EXTERIOR LOCATION 2: «АЗС 24 • ДВОР И ЗАВАЛ НА ТРАССЕ»
+      // ----------------------------------------------------------------------
+      if (wd.sceneId === 'azs_yard') {
+        const h41Keys = ['sky0', 'sky1', 'pine0', 'pine1', 'pine2', 'roadA', 'roadB', 'cruiser', 'cruiserO', 'kppBooth', 'sawhorse', 'barrier', 'sedan', 'gate', 'roadFlare'];
+        for (let i = 0; i < h41Keys.length; i++) {
+          if (this.meshes[h41Keys[i]]) this.meshes[h41Keys[i]].visible = false;
+        }
+        if (!this.meshes.azsYard && !this._interiorLazyProm) {
+          this.preloadInteriorLazy();
+        }
+        sp.clearLights();
+        if (sp.sharedUniforms) sp.sharedUniforms.uAmbient.value.set(0.14, 0.17, 0.24);
+        const signPulse = 0.92 + Math.sin(t * 2.5) * 0.05 + (Math.sin(t * 29) > 0.88 ? -0.18 : 0);
+        const firePulse = 0.86 + Math.sin(t * 5.4) * 0.10 + Math.sin(t * 13.0) * 0.04;
+        const sirenAmb = Math.sin(t * 6.5) > 0;
+        // Light 0: Warm red-amber «АЗС 24» gas station canopy illumination
+        sp.setLight(0, wd.wx(0, 0.34), Math.round(h * 0.36), 540, 105, 1.0, 0.56, 0.30, 1.32 * signPulse, 0, 1, 0, -2, 0.24, 18.0, 2.0);
+        // Light 1: Warm amber «МАГАЗИН 24» facade & barred window light
+        sp.setLight(1, wd.wx(0, 0.64), Math.round(h * 0.50), 480, 96, 1.0, 0.72, 0.38, 1.36, 0, 1, 0, -2, 0.22, 18.0, 2.0);
+        // Light 2: Orlov's abandoned police cruiser #4-12 flashing hazard/beacon
+        sp.setLight(2, wd.wx(0, 0.435), Math.round(h * 0.57), 380, 80, sirenAmb ? 1.0 : 0.25, sirenAmb ? 0.62 : 0.56, sirenAmb ? 0.18 : 1.0, 1.15, 0, 1, 0, -2, 0.26, 16.0, 1.2);
+        // Light 3: Burning overturned truck blockade orange fire glow on far right
+        sp.setLight(3, wd.wx(0, 0.92), Math.round(h * 0.52), 520, 92, 1.0, 0.42, 0.14, 1.48 * firePulse, 0, 1, 0, -2, 0.24, 16.0, 1.5);
+        // Light 5: Live Thrown Road Flare crimson GPU light!
+        const thrownAzs = global.VfxSys && global.VfxSys.getBrightestFlare ? global.VfxSys.getBrightestFlare() : null;
+        if (thrownAzs) {
+          const ff = 0.85 + Math.sin(t * 21.0) * 0.10;
+          sp.setLight(5, thrownAzs.x, thrownAzs.y - 6, 400, 65, 1.0, 0.20, 0.14, 1.95 * ff, 0, 1, 0, -2, 0.32, 18.0, 1.0);
+        }
+        // Light 6: Alex's aimable tactical flashlight [F]
+        if (p && p.flashlightOn) {
+          const muz = sp.lastHeroMuzzle;
+          const sc = wd.getEntityScaleMult();
+          const useMuz = !!(muz && muz.drawn);
+          const fx = useMuz ? muz.worldX : (p.x + p.facing * 20 * sc);
+          const fy = useMuz ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
+          const ang = useMuz ? muz.aimRad : p.aimRad;
+          sp.setLight(6, fx, fy, 560, 72, 0.90, 0.95, 1.0, 1.50, Math.cos(ang), Math.sin(ang), 0.945, 0.82, 0.24, 0.0, 14.0);
+        }
+        // Light 7: Muzzle flash
+        if (p && p.muzzleFlash > 0) {
+          const muz = sp.lastHeroMuzzle;
+          const mx = muz ? muz.worldX : (p.x + p.facing * 42);
+          const my = muz ? muz.worldY : (p.y - 96);
+          const mf = Math.min(1, p.muzzleFlash * 14);
+          sp.setLight(7, mx, my, 460, 82, 1.0, 0.76, 0.34, 2.3 * mf, 0, 1, 0, -2, 0.36, 18.0, 1.0);
+        }
+
+        const mYard = this.meshes.azsYard;
+        if (mYard) {
+          this._placeQuad(mYard, wd.panelW * 0.5, h, wd.panelW, h, camX, h, false, w);
+          mYard.material.uniforms.uEmsColR.value.set(1.55 * signPulse, 0.96 * signPulse, 0.45 * signPulse);
+          mYard.material.uniforms.uEmsColG.value.set(sirenAmb ? 1.65 : 0.35, sirenAmb ? 1.05 : 0.85, sirenAmb ? 0.30 : 1.85);
+        }
+        const poolsY = global.VfxSys ? global.VfxSys.bloodPools : [];
+        for (let i = 0; i < this.bloodMeshes.length; i++) {
+          const bm = this.bloodMeshes[i];
+          if (i < poolsY.length) {
+            const b = poolsY[i];
+            const ease = 1 - Math.pow(1 - b.grow, 3);
+            const wDraw = b.targetW * ease;
+            const tk = 'blood_' + (b.variant % 3);
+            const tex = this.glTex[tk] || this.glTex.blood_0;
+            const meta = this.glMeta[tk] || { w: 280, h: 115 };
+            const hDraw = wDraw * (meta.h / meta.w);
+            bm.material.uniforms.uMap.value = tex;
+            bm.material.uniforms.uOpacity.value = b.alpha;
+            bm.renderOrder = 740;
+            this._placeQuad(bm, b.x, b.y + hDraw * 0.48, wDraw, hDraw, camX, h, b.flipX, w);
+          } else {
+            bm.visible = false;
+          }
+        }
+        return;
+      }
 
       // ----------------------------------------------------------------------
       // 0. GPU PARALLAX SKY & PINE FOREST (replaces #bg-canvas completely!)
@@ -727,10 +898,15 @@
       const hlY = gy - crH * 0.420;
       sp.setLight(4, hlX, hlY, 440, 82, 1.0, 0.90, 0.68, 1.25, 0.96, 0.26, 0.92, 0.56, 0.24, 16.0, 12.0);
 
-      // Light 5: Burning Emergency Crimson Road Flare at Torn Breach!
+      // Light 5: Thrown Tactical Road Flare (if active) OR Burning Emergency Crimson Road Flare at Torn Breach!
       const flareX = wd.wx(1, 0.505);
       const flk = 0.86 + Math.sin(t * 19.0) * 0.09 + Math.sin(t * 35.0) * 0.05;
-      sp.setLight(5, flareX - 16, gy - 2, 370, 58, 1.0, 0.20, 0.14, 1.90 * flk, 0, 1, 0, -2, 0.34, 18.0, 1.0);
+      const thrownHw = global.VfxSys && global.VfxSys.getBrightestFlare ? global.VfxSys.getBrightestFlare() : null;
+      if (thrownHw) {
+        sp.setLight(5, thrownHw.x, thrownHw.y - 6, 400, 64, 1.0, 0.20, 0.14, 1.95 * flk, 0, 1, 0, -2, 0.34, 18.0, 1.0);
+      } else {
+        sp.setLight(5, flareX - 16, gy - 2, 370, 58, 1.0, 0.20, 0.14, 1.90 * flk, 0, 1, 0, -2, 0.34, 18.0, 1.0);
+      }
 
       // Light 6: Officer Alex's Aimable Tactical Flashlight [F] (from muzzle when drawn, chest/shoulder clip when holstered!)
       if (p && p.flashlightOn) {
@@ -943,9 +1119,9 @@
         oc.restore();
       }
 
-      // Subtle rising radiator steam from Red Sedan open hood + fallen victim silhouette beside sedan (exterior only!)
+      // Highway 41 specific exterior effects (fallen victim beside sedan, hood steam, breach flare smoke!)
       const spr = this._sprites;
-      if (!wd.isInterior) {
+      if (!wd.isInterior && wd.sceneId === 'highway_41') {
       const sedX = wd.wx(1, 0.255);
       // Grounded fallen victim silhouette on wet asphalt right in front of the hunched first infected!
       // Matches Alex's First Encounter line: "Он склонился над человеком."
@@ -1012,19 +1188,21 @@
         }
         oc.globalAlpha = 1;
       }
-
-      // Wet asphalt puddle splash ripples
-      oc.save();
-      oc.lineWidth = 1.0;
-      for (let i = 0; i < this.rainSplashes.length; i++) {
-        const s = this.rainSplashes[i];
-        if (s.x < camL || s.x > camR) continue;
-        const u = s.t / s.dur;
-        const rr = 2 + u * s.maxR;
-        oc.strokeStyle = 'rgba(186, 214, 255, ' + ((1 - u) * 0.24).toFixed(3) + ')';
-        oc.beginPath(); oc.ellipse(s.x, s.y, rr, rr * 0.24, 0, 0, Math.PI * 2); oc.stroke();
       }
-      oc.restore();
+
+      // Wet asphalt puddle splash ripples (ALL exterior scenes: Highway 41 + AZS 24 Yard!)
+      if (!wd.isInterior) {
+        oc.save();
+        oc.lineWidth = 1.0;
+        for (let i = 0; i < this.rainSplashes.length; i++) {
+          const s = this.rainSplashes[i];
+          if (s.x < camL || s.x > camR) continue;
+          const u = s.t / s.dur;
+          const rr = 2 + u * s.maxR;
+          oc.strokeStyle = 'rgba(186, 214, 255, ' + ((1 - u) * 0.24).toFixed(3) + ')';
+          oc.beginPath(); oc.ellipse(s.x, s.y, rr, rr * 0.24, 0, 0, Math.PI * 2); oc.stroke();
+        }
+        oc.restore();
       }
 
       // Grounded Contact Shadows (pre-baked AO oval sprite — ZERO per-frame gradients!)
@@ -1033,6 +1211,11 @@
           const prx = p.crouching ? 28 : 24;
           oc.globalAlpha = 0.72;
           oc.drawImage(spr.shadow, p.x - prx, gy + 3 - 6.5, prx * 2, 13);
+        }
+        if (this.meshes.npcKira && this.meshes.npcKira.visible) {
+          const kx = wd.sceneId === 'kpp_safe_room' ? wd.wx(0, 0.320) : wd.wx(0, 0.655);
+          oc.globalAlpha = 0.66;
+          oc.drawImage(spr.shadow, kx - 22, gy + 3 - 6.0, 44, 12);
         }
         const zsAll = global.ZombieSys ? global.ZombieSys.zombies : [];
         for (let i = 0; i < zsAll.length; i++) {

@@ -46,6 +46,9 @@
     _throttles: {},
     _vocalLockUntil: 0,
     _activeVocalSrc: null,
+    _humNode: null,
+    _humGain: null,
+    _voCueAudio: null,
 
     unlock() {
       const AC = global.AudioContext || global.webkitAudioContext;
@@ -100,6 +103,9 @@
       }
       if (global.StoryDirector && global.StoryDirector.setMuted) {
         global.StoryDirector.setMuted(this.muted);
+      }
+      if (this._voCueAudio) {
+        this._voCueAudio.muted = this.muted;
       }
     },
 
@@ -216,6 +222,7 @@
 
     setInteriorMuffle(isInterior) {
       this._interiorMuffled = !!isInterior;
+      this._syncInteriorHum(!!isInterior);
       if (!this.ctx || !this._rainFilter || !this._rainGain) return;
       const t = this.ctx.currentTime;
       this._rainFilter.frequency.setTargetAtTime(isInterior ? 420 : 2600, t, 0.16);
@@ -765,6 +772,110 @@
       if (!this._canPlay()) return;
       const t = this.ctx.currentTime;
       this._tone(680, 420, 0.035, 'triangle', 0.09, t, this.sfxGain, 1800);
+    },
+
+    // Metallic kevlar/plate ricochet when 9mm hits Brute SWAT body armor!
+    playArmorRicochet() {
+      if (!this._canPlay() || !this._throttle('ricochet', 90)) return;
+      const t = this.ctx.currentTime;
+      this._tone(2150 + Math.random() * 450, 920, 0.14, 'sawtooth', 0.24, t, this.sfxGain, 4200);
+      this._tone(3400 + Math.random() * 500, 1650, 0.10, 'triangle', 0.16, t + 0.015, this.sfxGain, 5200);
+      this._noise(0.06, 1800, 6200, 0.22, t);
+    },
+
+    // Heavy 12-gauge Pump Shotgun blast + tactile pump rack clack-clack!
+    playShotgun() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.32, 70, 2800, 0.78, t);
+      this._tone(135, 32, 0.26, 'sawtooth', 0.62, t, this.sfxGain, 360);
+      this._tone(68, 22, 0.34, 'sine', 0.50, t, this.sfxGain, 140);
+      // Distinct pump-action rack sound 0.36s after blast
+      this._noise(0.065, 950, 3400, 0.22, t + 0.36);
+      this._tone(420, 260, 0.05, 'square', 0.14, t + 0.36, this.sfxGain, 1350);
+      this._noise(0.070, 1100, 3900, 0.25, t + 0.48);
+      this._tone(520, 340, 0.05, 'square', 0.16, t + 0.48, this.sfxGain, 1600);
+    },
+
+    // Emergency road flare strike & chemical hiss
+    playFlareThrow() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.14, 1600, 5600, 0.26, t);
+      this._tone(860, 380, 0.09, 'sawtooth', 0.11, t, this.sfxGain, 2400);
+      this._noise(0.55, 1100, 4200, 0.12, t + 0.12);
+    },
+
+    // Heavy metallic boltcutters snap cutting rusty chain!
+    playBoltcuttersSnap() {
+      if (!this._canPlay()) return;
+      const t = this.ctx.currentTime;
+      this._tone(1680, 420, 0.09, 'sawtooth', 0.32, t, this.sfxGain, 3600);
+      this._noise(0.12, 1200, 4800, 0.34, t);
+      this._tone(310, 120, 0.22, 'triangle', 0.24, t + 0.09, this.sfxGain, 900);
+      this._noise(0.18, 400, 1800, 0.18, t + 0.14);
+    },
+
+    // Subtle strained breathing when Alex is below 35% HP
+    playInjuredBreath() {
+      if (!this._canPlay() || !this._throttle('ibreath', 2600)) return;
+      const t = this.ctx.currentTime;
+      this._noise(0.45, 280, 1150, 0.09, t);
+      this._noise(0.55, 220, 920, 0.075, t + 0.62);
+    },
+
+    // Short voiced reaction cue (e.g., empty clip, locked door, armor ricochet, tape playback)
+    playVoiceCue(voName, throttleMs, vol) {
+      if (!voName) return null;
+      if (throttleMs && !this._throttle('vo_' + voName, throttleMs)) return null;
+      if (global.StoryDirector && global.StoryDirector.active) return null;
+      try {
+        if (this._voCueAudio) {
+          try { this._voCueAudio.pause(); } catch (_) {}
+        }
+        const a = new Audio('./assets/audio/vo/' + voName + '.mp3?v=s25');
+        a.volume = vol !== undefined ? vol : 0.90;
+        a.muted = !!this.muted;
+        this._voCueAudio = a;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+        return a;
+      } catch (_) {
+        return null;
+      }
+    },
+
+    stopVoiceCue() {
+      if (this._voCueAudio) {
+        try { this._voCueAudio.pause(); this._voCueAudio.currentTime = 0; } catch (_) {}
+        this._voCueAudio = null;
+      }
+    },
+
+    // Subtle indoor fluorescent/desk lamp 50Hz buzz when inside interior rooms!
+    _syncInteriorHum(isInterior) {
+      if (!this.ctx || !this.ambGain) return;
+      const t = this.ctx.currentTime;
+      if (isInterior) {
+        if (!this._humNode) {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.value = 100;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'bandpass';
+          lp.frequency.value = 120;
+          lp.Q.value = 2.4;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          osc.connect(lp); lp.connect(g); g.connect(this.ambGain);
+          osc.start(t);
+          this._humNode = osc;
+          this._humGain = g;
+        }
+        this._humGain.gain.setTargetAtTime(0.032, t, 0.25);
+      } else if (this._humGain) {
+        this._humGain.gain.setTargetAtTime(0.0001, t, 0.22);
+      }
     },
 
     shutdown() {

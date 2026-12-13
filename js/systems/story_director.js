@@ -43,7 +43,7 @@
       this._stopVoice();
       if (!voName) return;
       try {
-        const a = new Audio('./assets/audio/vo/' + voName + '.mp3?v=s24');
+        const a = new Audio('./assets/audio/vo/' + voName + '.mp3?v=s25');
         a.preload = 'auto';
         a.volume = isRadio ? 0.95 : 0.92;
         a.muted = !!(global.AudioSys && global.AudioSys.muted);

@@ -35,6 +35,7 @@
     sedanAlarmTriggeredEver: false,
     breachInspected: false,
     gateUnlocked: false,
+    azsGeneratorOn: false,
     storyFlags: {},
     choices: {},
 
@@ -151,6 +152,7 @@
       this.sedanAlarmTriggeredEver = false;
       this.breachInspected = false;
       this.gateUnlocked = false;
+      this.azsGeneratorOn = false;
       this.storyFlags = {};
       this.choices = {};
 
@@ -169,6 +171,11 @@
 
     getCoverZones() {
       if (this.isInterior) return [];
+      if (this.sceneId === 'azs_yard') {
+        return [
+          { id: 'azs_pumps', x0: this.wx(0, 0.24), x1: this.wx(0, 0.50) }
+        ];
+      }
       return [
         { id: 'cruiser', x0: this.wx(0, 0.060), x1: this.wx(0, 0.330) },
         { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.985) },
@@ -192,6 +199,9 @@
         return Math.max(r.x + pad, Math.min(r.x + r.w - pad, nextX));
       }
       const margin = 52;
+      if (this.sceneId === 'azs_yard') {
+        return Math.max(margin, Math.min(this.wx(0, 0.905), nextX));
+      }
       // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
       const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.905) : (this.worldWidth - 68);
       return Math.max(margin, Math.min(gateStop, nextX));

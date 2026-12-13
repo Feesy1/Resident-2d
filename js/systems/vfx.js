@@ -14,6 +14,7 @@
     tracers: [],
     slashArcs: [],
     bloodPools: [],
+    activeFlares: [],
     bloodImgs: [],
 
     preload() {
@@ -36,6 +37,25 @@
       this.tracers = [];
       this.slashArcs = [];
       this.bloodPools = [];
+      this.activeFlares = [];
+    },
+
+    spawnRoadFlare(x, y, vx, vy, groundY) {
+      this.activeFlares.push({
+        x: x, y: y, vx: vx, vy: vy, groundY: groundY || 630,
+        rot: 0, vrot: (vx >= 0 ? 1 : -1) * 9.5,
+        bounces: 0, life: 18.0, maxLife: 18.0, sparkT: 0
+      });
+      if (this.activeFlares.length > 3) this.activeFlares.shift();
+    },
+
+    getBrightestFlare() {
+      let best = null;
+      for (let i = 0; i < this.activeFlares.length; i++) {
+        const f = this.activeFlares[i];
+        if (!best || f.life > best.life) best = f;
+      }
+      return best;
     },
 
     addSlashArc(x, y, dir, isFinisher) {
@@ -50,11 +70,11 @@
       this.tracers.push({ x0, y0, x1, y1, color: color || '#fef08a', width: width || 1.9, life: 0.075, maxLife: 0.075 });
     },
 
-    spawnShell(x, y, vx, vy, groundY) {
+    spawnShell(x, y, vx, vy, groundY, isShotgun) {
       this.shells.push({
         x, y, vx, vy, groundY,
         rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 18,
-        bounces: 0, life: 9.0
+        bounces: 0, life: 9.0, isShotgun: !!isShotgun
       });
     },
 
@@ -143,6 +163,40 @@
           p.vy = -p.vy * 0.22;
         }
       }
+      for (let i = this.activeFlares.length - 1; i >= 0; i--) {
+        const f = this.activeFlares[i];
+        f.life -= dt;
+        if (f.life <= 0) { this.activeFlares.splice(i, 1); continue; }
+        if (f.bounces < 3) {
+          f.vy += 640 * dt;
+          const prevX = f.x;
+          f.x = global.WorldData ? global.WorldData.resolveEntityX(prevX, f.x + f.vx * dt, false) : (f.x + f.vx * dt);
+          f.y += f.vy * dt;
+          f.rot += f.vrot * dt;
+          if (f.y >= f.groundY) {
+            f.y = f.groundY;
+            f.vy = -f.vy * 0.34;
+            f.vx *= 0.48;
+            f.vrot *= 0.50;
+            f.bounces++;
+          }
+        }
+        f.sparkT -= dt;
+        if (f.sparkT <= 0) {
+          f.sparkT = 0.055;
+          this.particles.push({
+            x: f.x + 5, y: f.y - 2,
+            vx: (Math.random() - 0.5) * 34,
+            vy: -28 - Math.random() * 44,
+            g: 95,
+            size: 1.4 + Math.random() * 1.4,
+            color: Math.random() < 0.55 ? '#fca5a5' : '#ef4444',
+            life: 0.25 + Math.random() * 0.22,
+            maxLife: 0.47,
+            groundY: f.groundY + 4
+          });
+        }
+      }
       for (let i = this.shells.length - 1; i >= 0; i--) {
         const s = this.shells[i];
         s.life -= dt;
@@ -227,7 +281,7 @@
         ctx.beginPath(); ctx.arc(2, 0, r + 2, a0 + 0.14, a1 - 0.10); ctx.stroke();
         ctx.restore();
       }
-      // Ejected brass shell casings on wet asphalt
+      // Ejected brass 9mm & red 12ga shotgun shell casings on wet asphalt
       for (let i = 0; i < this.shells.length; i++) {
         const s = this.shells[i];
         if (s.x < camL - 20 || s.x > camR + 20) continue;
@@ -235,10 +289,40 @@
         ctx.globalAlpha = Math.min(0.92, s.life / 1.2);
         ctx.translate(s.x, s.y);
         ctx.rotate(s.rot);
-        ctx.fillStyle = '#ca8a04';
-        ctx.fillRect(-3.0, -1.3, 6.0, 2.6);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(1.2, -1.3, 1.6, 2.6);
+        if (s.isShotgun) {
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillRect(-4.6, -1.9, 9.2, 3.8);
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(2.0, -1.9, 2.6, 3.8);
+        } else {
+          ctx.fillStyle = '#ca8a04';
+          ctx.fillRect(-3.0, -1.3, 6.0, 2.6);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(1.2, -1.3, 1.6, 2.6);
+        }
+        ctx.restore();
+      }
+      // Burning thrown tactical road flares (with glowing crimson tip!)
+      for (let i = 0; i < this.activeFlares.length; i++) {
+        const f = this.activeFlares[i];
+        if (f.x < camL - 40 || f.x > camR + 40) continue;
+        const flk = 0.78 + Math.sin(performance.now() * 0.032 + i) * 0.22;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.bounces >= 3 ? 0.08 : f.rot);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.strokeStyle = '#040508';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-9, -2.5, 16, 5);
+        ctx.strokeRect(-9, -2.5, 16, 5);
+        ctx.fillStyle = '#fef2f2';
+        ctx.beginPath();
+        ctx.arc(8, 0, 3.4 * flk, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(239, 68, 68, ' + (0.42 * flk).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.arc(8, 0, 12 * flk, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       for (let i = 0; i < this.tracers.length; i++) {

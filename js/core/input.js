@@ -317,6 +317,8 @@
 
       bindHold('tc-sprint', 'ShiftLeft');
       bindTap('tc-crouch', 'KeyC');
+      bindTap('tc-flare', 'KeyG');
+      bindTap('tc-weapon', 'KeyX');
       bindTap('tc-reload', 'KeyR');
       bindTap('tc-shove', 'KeyV');
       bindTap('tc-interact', 'KeyE');

@@ -412,24 +412,73 @@
         return true;
       }
 
-      // Locked Quarantine Checkpoint Gate — cannot sprint past without Quarantine Pass from Red Sedan!
+      // Locked Quarantine Checkpoint Gate -> NOW TRANSITIONS DIRECTLY INTO LOCATION 2 («АЗС 24»)!
       if (it.kind === 'checkpoint_end') {
-        if (!p.evidence.includes('sedan_pass')) {
-          if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
+        if (!wd.gateUnlocked && !p.evidence.includes('sedan_pass')) {
+          if (global.AudioSys) {
+            if (global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
+            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_locked', 6000, 0.86);
+          }
           global.HudSys.showWhisper('Калитка кордона на электронном замке — нужен пропуск карантина из красного седана.', 4.6);
           return true;
         }
+        if (wd.gateUnlocked && global.SceneManager) {
+          return global.SceneManager.startDoorTransition(this, {
+            id: 'checkpoint_end', kind: 'door', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
+          });
+        }
         p.reloading = false;
-        p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА', t: 0, dur: 1.35, targetIt: it, targetX: targetX, pose: 'stand_work' };
+        p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА', t: 0, dur: 1.25, targetIt: it, targetX: targetX, pose: 'stand_work' };
         if (global.AudioSys) global.AudioSys.playTrunkWork();
+        return true;
+      }
+
+      // AZS 24 Blocked Highway Side-Gate Exit (requires Boltcutters from Backroom!)
+      if (it.kind === 'azs_exit_gate') {
+        if (!Array.isArray(p.tools) || !p.tools.includes('azs_boltcutters')) {
+          if (global.AudioSys) {
+            if (global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
+            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_locked', 6000, 0.86);
+          }
+          global.HudSys.showWhisper('Выезд перекрыт фурой, а боковой проход замотан цепью — нужны кусачки. Проверь «Магазин 24» и подсобку!', 4.8);
+          return true;
+        }
+        p.reloading = false;
+        p.actionTask = { kind: 'azs_exit_gate', label: 'ПЕРЕКУСЫВАНИЕ ЦЕПИ', t: 0, dur: 1.45, targetIt: it, targetX: targetX, pose: 'stand_work' };
+        if (global.AudioSys) global.AudioSys.playTrunkWork();
+        return true;
+      }
+
+      // Talk to Kira inside AZS Shop or KPP-41 Safe Room!
+      if (it.kind === 'talk_kira_shop') {
+        if (!(wd.storyFlags && wd.storyFlags.kira_met)) {
+          this.triggerKiraEncounter();
+        } else if (global.StoryDirector) {
+          global.StoryDirector.play([
+            { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_left', text: '«Нет… не оставляй меня здесь одну… пожалуйста!»', dur: 3.8 }
+          ], { bars: true, lockInput: true });
+        }
+        return true;
+      }
+      if (it.kind === 'talk_kira_safe') {
+        if (global.StoryDirector) {
+          global.StoryDirector.play([
+            { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_saved', text: '«Здесь за железной дверью тихо… Спасибо, что вытащил меня. Будь осторожен у завала!»', dur: 5.2 }
+          ], { bars: true, lockInput: true });
+        }
         return true;
       }
 
       // Actions with physical animation + real-time survival tension (zombies keep closing in!)
       const TIMED = {
-        cruiser_trunk: { dur: 1.45, label: 'ОТКРЫТИЕ БАГАЖНИКА', pose: 'stand_work' },
-        partner_gear:  { dur: 1.15, label: 'ОСМОТР СУМКИ',        pose: 'kneel_inspect' },
-        sedan_trunk:   { dur: 1.55, label: 'ВСКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' }
+        cruiser_trunk:       { dur: 1.35, label: 'ОТКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' },
+        partner_gear:        { dur: 1.15, label: 'ОСМОТР СУМКИ',        pose: 'kneel_inspect' },
+        sedan_trunk:         { dur: 1.45, label: 'ВСКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' },
+        orlov_cruiser:       { dur: 1.35, label: 'ОСМОТР БОРТА 4-12',   pose: 'stand_work' },
+        azs_shop_shelves:    { dur: 1.15, label: 'ОСМОТР ПРИЛАВКА',     pose: 'stand_work' },
+        azs_shotgun_rack:    { dur: 1.30, label: 'ВСКРЫТИЕ ШКАФА',      pose: 'stand_work' },
+        azs_boltcutters_box: { dur: 1.10, label: 'ПОИСК ИНСТРУМЕНТА',   pose: 'stand_work' },
+        azs_generator:       { dur: 1.45, label: 'ЗАПУСК ГЕНЕРАТОРА',   pose: 'stand_work' }
       };
       const spec = TIMED[it.kind];
       if (spec && !it.used) {
@@ -452,38 +501,79 @@
         wd.cruiserTrunkOpen = true;
         wd.knowsOrlov = true;
         p.medkits += 1;
+        p.flares = (p.flares || 0) + 1;
         if (!p.evidence.includes('dispatch_clipboard')) p.evidence.push('dispatch_clipboard');
         if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('Патронов нет — Орлов забрал коробку с собой. Взял аптечку и сводку 911. Береги 5 пуль.', 5.0);
-        return true;
-      }
-
-      if (it.kind === 'partner_gear' && !it.used) {
-        it.used = true;
-        wd.partnerGearTaken = true;
-        wd.knowsOrlov = true;
-        if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
-        if (global.AudioSys) global.AudioSys.playRadioStatic();
-        if (!wd.horrorBeatTriggered) {
-          wd.horrorBeatTriggered = true;
-          wd.lamp2BlackoutTimer = 2.6;
-        }
-        global.HudSys.showWhisper('Сумка и разбитая рация Орлова… на плёнке запись о красном седане. Тихо — впереди шаги!', 5.2);
+        global.HudSys.showWhisper('В багажнике: полевая аптечка, дорожный фаер [G] и сводка вызова 911.', 4.8);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('dispatch_clipboard');
         return true;
       }
 
       if (it.kind === 'sedan_trunk' && !it.used) {
         it.used = true;
         wd.sedanTrunkOpen = true;
-        wd.partnerGearTaken = true;
         wd.knowsOrlov = true;
-        // Grounded survival loot inside the crashed sedan: Orlov's dropped radio/tape, Quarantine Pass, +2 rounds & medkit
         p.reserve.pistol += 2;
         p.medkits += 1;
-        if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
         if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
         if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В седане: разбитая рация Орлова, пропуск карантина «АЗС 24», аптечка и +2 патр. 9мм.', 5.4);
+        global.HudSys.showWhisper('В седане: пропуск карантина «АЗС 24», аптечка и +2 патр. 9мм.', 5.0);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('sedan_pass');
+        return true;
+      }
+
+      if (it.kind === 'orlov_cruiser' && !it.used) {
+        it.used = true;
+        p.reserve.pistol += 4;
+        if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
+        if (global.AudioSys) global.AudioSys.playDoor(false);
+        global.HudSys.showWhisper('В патрульной Орлова (4-12): диктофон с записью и +4 патр. 9мм.', 5.0);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('partner_radio');
+        return true;
+      }
+
+      if (it.kind === 'azs_shop_shelves' && !it.used) {
+        it.used = true;
+        p.flares = (p.flares || 0) + 1;
+        p.reserve.pistol += 2;
+        if (!p.evidence.includes('azs_shift_log')) p.evidence.push('azs_shift_log');
+        global.HudSys.showWhisper('За прилавком найдены: журнал смены АЗС, дорожный фаер [G] и +2 патр. 9мм.', 4.8);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('azs_shift_log');
+        return true;
+      }
+
+      if (it.kind === 'azs_shotgun_rack' && !it.used) {
+        it.used = true;
+        if (!p.ownedWeapons.includes('doublebarrel')) p.ownedWeapons.push('doublebarrel');
+        p.mag.doublebarrel = 4;
+        p.magCap.doublebarrel = 4;
+        p.reserve.doublebarrel = (p.reserve.doublebarrel || 0) + 2;
+        p.activeWeapon = 'doublebarrel';
+        p.weaponRaisedT = 4.5;
+        p.weaponReady = true;
+        if (global.AudioSys && global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_shotgun', 0, 0.92);
+        global.HudSys.showWhisper('Получен Помповый дробовик 12К (4 + 2 картечи)! Переключение: [1] / [2].', 5.2);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('doublebarrel');
+        return true;
+      }
+
+      if (it.kind === 'azs_boltcutters_box' && !it.used) {
+        it.used = true;
+        if (!p.tools.includes('azs_boltcutters')) p.tools.push('azs_boltcutters');
+        if (global.AudioSys && global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_cutters', 0, 0.92);
+        global.HudSys.showWhisper('Найдены кусачки! Можно срезать цепь на КПП-41 и открыть проход за завалом во дворе.', 5.4);
+        if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('azs_boltcutters');
+        return true;
+      }
+
+      if (it.kind === 'azs_generator' && !it.used) {
+        it.used = true;
+        wd.azsGeneratorOn = true;
+        if (global.AudioSys && global.AudioSys.playGateMotor) global.AudioSys.playGateMotor();
+        this.addShake(4.2, 0.22);
+        // Noisy generator start wakes up any dormant infected inside the backroom!
+        if (global.ZombieSys) global.ZombieSys.alertBySound(p.x, 900, true);
+        global.HudSys.showWhisper('Генератор запущен — свет включился, но шум разбудил тварь в углу!', 4.6);
         return true;
       }
 
@@ -499,10 +589,80 @@
         wd.gateUnlocked = true;
         if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
         if (global.AudioSys && global.AudioSys.playGateMotor) global.AudioSys.playGateMotor();
+        if (global.SceneManager) {
+          global.SceneManager.startDoorTransition(this, {
+            id: 'checkpoint_end', kind: 'door', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
+          });
+        }
+        return true;
+      }
+
+      if (it.kind === 'azs_exit_gate') {
+        if (global.AudioSys && global.AudioSys.playBoltcuttersSnap) global.AudioSys.playBoltcuttersSnap();
         this.finish(true);
         return true;
       }
       return false;
+    },
+
+    triggerKiraEncounter() {
+      const wd = global.WorldData;
+      const p = this.player;
+      if (!wd || !p || !global.StoryDirector) return;
+      if (!wd.storyFlags) wd.storyFlags = {};
+      if (wd.storyFlags.kira_met) return;
+      wd.storyFlags.kira_met = true;
+      p.vx = 0;
+
+      const hasMed = (p.medkits || 0) > 0;
+      global.StoryDirector.play([
+        { type: 'faceHero', dir: 1 },
+        { type: 'say', speaker: 'КИРА (ВЫЖИВШАЯ)', color: '#86efac', vo: 'vo_kira_1', text: '«Не подходите! Я… я не заражена! Не стреляйте, пожалуйста!»', dur: 4.3 },
+        { type: 'moveHero', x: wd.wx(0, 0.44), speed: 95 },
+        { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_1', text: '«Тихо, тихо! Я из полиции, опусти фонарь. Что здесь произошло? Орлов сказал, здесь кто-то есть.»', dur: 7.1 },
+        { type: 'say', speaker: 'КИРА (ВЫЖИВШАЯ)', color: '#86efac', vo: 'vo_kira_2', text: '«Они повалили из леса, когда перевернулся грузовик на трассе… Я повредила ногу. Ключ от подсобки у меня — там в шкафу дробовик охраны и кусачки. Пожалуйста… помоги мне добраться до будки КПП!»', dur: 14.4 },
+        {
+          type: 'choice',
+          prompt: 'ВЫЖИВШАЯ В МАГАЗИНЕ «АЗС 24» • МОРАЛЬНЫЙ ВЫБОР',
+          options: [
+            {
+              label: hasMed ? '«Держи аптечку! Пробирайся в будку КПП-41 — я прикрою.»' : '«Отдам походную перевязку — беги в будку КПП-41, я прикрою!»',
+              sub: hasMed ? 'Потратить 1 аптечку → Кира спасётся в КПП-41 и отдаст +2 картечи 12К + ключ от склада' : 'Помочь добраться до КПП-41 → Кира спасётся и отдаст +2 картечи 12К + ключ от склада',
+              flag: 'saved_kira',
+              value: 'saved',
+              next: [
+                { type: 'call', fn: (g) => {
+                  const pl = g && g.player;
+                  if (pl) {
+                    if (pl.medkits > 0) pl.medkits -= 1;
+                    if (!pl.tools.includes('azs_backroom_key')) pl.tools.push('azs_backroom_key');
+                    pl.reserve.doublebarrel = (pl.reserve.doublebarrel || 0) + 2;
+                  }
+                }},
+                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_help', text: '«Держи перевязку. Пробирайся прямо в будку КПП-41, там крепкая дверь. Я прикрою.»', dur: 5.9 },
+                { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_saved', text: '«Спасибо… спасибо тебе! Вот ключ от подсобки и патроны из-под прилавка. Увидимся в будке!»', dur: 7.0 }
+              ]
+            },
+            {
+              label: '«Прости, лишних припасов нет. Дай ключ от подсобки и сиди тихо.»',
+              sub: 'Сохранить все аптечки → получить ключ от склада, но оставить Киру одну в магазине',
+              flag: 'saved_kira',
+              value: 'abandoned',
+              next: [
+                { type: 'call', fn: (g) => {
+                  const pl = g && g.player;
+                  if (pl && !pl.tools.includes('azs_backroom_key')) pl.tools.push('azs_backroom_key');
+                }},
+                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_leave', text: '«Прости… но лишних припасов у меня нет. Дай ключ от подсобки и сиди тихо за стойкой, пока я не расчищу трассу.»', dur: 8.2 },
+                { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_left', text: '«Нет… не оставляй меня здесь одну… пожалуйста!»', dur: 3.8 }
+              ]
+            }
+          ]
+        }
+      ], { bars: true, lockInput: true }, () => {
+        if (global.SaveSystem) global.SaveSystem.save(this, { type: 'auto', label: 'Магазин «АЗС 24»' });
+        if (global.HudSys) global.HudSys.showWhisper('Ключ от подсобки получен! Открой дверь «СКЛАД» справа за дробовиком и кусачками.', 5.0);
+      });
     },
 
     finish(victory) {
@@ -540,6 +700,13 @@
       }
 
       if (this.running && !this.ended) {
+        if (global.HudSys.evidenceOpen) {
+          if (inp.consume('Escape') || inp.consume('KeyE') || inp.consume('Enter') || inp.consume('Space')) {
+            global.HudSys.closeEvidenceCard();
+          }
+          inp.endFrame();
+          return;
+        }
         if (inp.consume('Escape')) {
           if (global.HudSys.backpackOpen) {
             global.HudSys.closeModals();
@@ -655,11 +822,15 @@
         const p = this.player;
         let bestIt = null;
         let bestD = 9999;
-        // Update Quarantine Gate prompt dynamically once player holds the Quarantine Pass!
+        // Update Quarantine Gate & AZS Exit prompts dynamically + filter conditional NPC interactables!
         for (let i = 0; i < wd.interactables.length; i++) {
           const it = wd.interactables[i];
+          if (it.requireChoice && !(wd.choices && wd.choices[it.requireChoice.key] === it.requireChoice.val)) continue;
+          if (it.hideWhenChoice && wd.choices && wd.choices[it.hideWhenChoice.key] === it.hideWhenChoice.val) continue;
           if (it.kind === 'checkpoint_end') {
-            it.label = p.evidence.includes('sedan_pass') ? 'Открыть кордон' : 'Замок (нужен пропуск)';
+            it.label = (wd.gateUnlocked || p.evidence.includes('sedan_pass')) ? 'Пройти на «АЗС 24»' : 'Ворота «АЗС 24» (нужен пропуск)';
+          } else if (it.kind === 'azs_exit_gate') {
+            it.label = (Array.isArray(p.tools) && p.tools.includes('azs_boltcutters')) ? 'Перекусить цепь и выйти в город' : 'Завал и цепь (нужны кусачки)';
           }
           if (it.used && !it.reusable) continue;
           const d = Math.abs(p.x - wd.getInteractableX(it));

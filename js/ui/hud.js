@@ -8,17 +8,64 @@
   // ============================================================================
 
   const ICON = {
-    pistol:     './assets/slice/icon_pistol.webp?v=s7',
-    ammo:       './assets/slice/icon_ammo.webp?v=s7',
-    medkit:     './assets/slice/icon_medkit.webp?v=s7',
-    flashlight: './assets/slice/icon_flashlight.webp?v=s7',
-    clipboard:  './assets/slice/icon_clipboard.webp?v=s7',
-    radio_tape: './assets/slice/icon_radio_tape.webp?v=s7'
+    pistol:      './assets/slice/icon_pistol.webp?v=s25',
+    shotgun:     './assets/slice/icon_shotgun.webp?v=s25',
+    ammo:        './assets/slice/icon_ammo.webp?v=s25',
+    shells:      './assets/slice/icon_shells.webp?v=s25',
+    medkit:      './assets/slice/icon_medkit.webp?v=s25',
+    flashlight:  './assets/slice/icon_flashlight.webp?v=s25',
+    flare:       './assets/slice/icon_flare.webp?v=s25',
+    boltcutters: './assets/slice/icon_boltcutters.webp?v=s25',
+    clipboard:   './assets/slice/icon_clipboard.webp?v=s25',
+    radio_tape:  './assets/slice/icon_radio_tape.webp?v=s25'
+  };
+
+  // Resident Evil Evidence & Key-Item Dossier Registry (shared by Pickup Card & Backpack!)
+  const EVIDENCE_DB = {
+    dispatch_clipboard: {
+      title: 'Сводка вызова 911',
+      kind: 'ДОКУМЕНТ • 02:04',
+      icon: ICON.clipboard,
+      desc: '«ПАТРУЛЬ 4-12 (Алекс / Орлов). Сектор 4, Шоссе 41. Сработала тревожная кнопка на "АЗС 24", затем — ДТП в 200 метрах южнее. Военный кордон у КПП не отвечает. Приказ: проверить разбитый седан, избегать контакта с агрессивными гражданскими.»'
+    },
+    sedan_pass: {
+      title: 'Пропуск карантина «АЗС 24»',
+      kind: 'СПЕЦПРОПУСК • САНИТАРНЫЙ КОРДОН',
+      icon: ICON.clipboard,
+      desc: 'Промокшая ключ-карта с пометкой от руки: «Образец вырвался при перевозке на 41-м км. Пробило ограждение со стороны леса. Всем экипажам — перекрыть ворота "АЗС 24" и ждать зачистки.» Открывает электронный замок ворот к заправке.'
+    },
+    partner_radio: {
+      title: 'Диктофон и кассета Орлова',
+      kind: 'АУДИОЗАПИСЬ • БОРТ 4-12',
+      icon: ICON.radio_tape,
+      vo: 'vo_tape_orlov',
+      desc: '«Запись на диктофон… борт 4-12. Машину прижало у заправки. В магазине "АЗС 24" прячется девушка… а в подсобке остался служебный дробовик и кусачки. Я ухожу к участку… Алекс, если слышишь это — не верь тем, кто в темноте!»'
+    },
+    azs_shift_log: {
+      title: 'Журнал смены «АЗС 24»',
+      kind: 'ЗАПИСЬ КАССИРА • 01:48',
+      icon: ICON.clipboard,
+      desc: '«Ночная смена, Кира. В 01:35 из леса на дорогу выскочило нечто, фура ушла в кювет и перегородила выезд в город. Охранник запер дробовик и кусачки в подсобке за дверью "СКЛАД", чтобы никто не паниковал, а сам не вернулся с улицы…»'
+    },
+    azs_boltcutters: {
+      title: 'Тяжёлые кусачки',
+      kind: 'ИНСТРУМЕНТ • ВЗЛОМ ЦЕПЕЙ',
+      icon: ICON.boltcutters,
+      desc: 'Промышленные стальные кусачки из подсобки «АЗС 24». Легко перекусывают ржавую цепь на служебной решётке к будке КПП-41 (быстрая срезка!) и замок на боковом проходе за завалом у заправки.'
+    },
+    doublebarrel: {
+      title: 'Помповый дробовик 12К',
+      kind: 'СЛУЖЕБНОЕ ОРУЖИЕ • [2]',
+      icon: ICON.shotgun,
+      desc: 'Служебный помповый дробовик 12-го калибра. Разрушительная мощь вблизи: сбивает заражённых с ног и пробивает бронежилеты, но патроны крайне редки. Переключение оружия: клавиши [1] / [2] или колёсико мыши.'
+    }
   };
 
   const HudSys = {
     backpackOpen: false,
     pauseOpen: false,
+    evidenceOpen: false,
+    _activeEvId: null,
     selectedItemId: 'pistol',
     _whisperTimer: 0,
 
@@ -52,8 +99,17 @@
         const p = global.Game && global.Game.player;
         if (p) { p.flashlightOn = !p.flashlightOn; if (global.AudioSys) global.AudioSys.playFlashlight(); }
       });
+      bind('qs-flare', () => global.Game && global.Game.player && global.PlayerSys.throwFlare && global.PlayerSys.throwFlare(global.Game.player, global.Game));
       bind('qs-medkit', () => global.Game && global.Game.player && global.PlayerSys.useMedkit(global.Game.player));
       bind('qs-bag', () => this.toggleBackpack());
+      bind('hud-weapon-box', () => global.Game && global.Game.player && global.PlayerSys.cycleWeapon && global.PlayerSys.cycleWeapon(global.Game.player));
+      bind('ev-btn-close', () => this.closeEvidenceCard());
+      bind('ev-btn-audio', () => {
+        const spec = this._activeEvId && EVIDENCE_DB[this._activeEvId];
+        if (spec && spec.vo && global.AudioSys && global.AudioSys.playVoiceCue) {
+          global.AudioSys.playVoiceCue(spec.vo, 0, 0.96);
+        }
+      });
       this._els = {
         whisper: document.getElementById('whisper-bar'),
         zTag: document.getElementById('zone-tag'),
@@ -62,13 +118,18 @@
         hpVal: document.getElementById('val-hp'),
         smFill: document.getElementById('bar-stamina'),
         wName: document.getElementById('weapon-name'),
+        wSwap: document.getElementById('weapon-swap-hint'),
         aMag: document.getElementById('ammo-mag'),
         aRes: document.getElementById('ammo-res'),
         aWrap: document.getElementById('ammo-readout'),
         qFl: document.getElementById('qs-flashlight'),
+        qFlare: document.getElementById('qs-flare'),
+        qFlareV: document.getElementById('qs-flare-val'),
         qMed: document.getElementById('qs-medkit'),
         qMedV: document.getElementById('qs-medkit-val'),
         tcCrouch: document.getElementById('tc-crouch'),
+        tcFlare: document.getElementById('tc-flare'),
+        tcWeapon: document.getElementById('tc-weapon'),
         tcInt: document.getElementById('tc-interact'),
         tcRel: document.getElementById('tc-reload')
       };
@@ -134,18 +195,65 @@
       this.setPause(!this.pauseOpen);
     },
 
-    closeModals() {
+    showEvidenceCard(itemId) {
+      const spec = EVIDENCE_DB[itemId];
+      const modal = document.getElementById('modal-evidence');
+      if (!spec || !modal) return false;
       this.backpackOpen = false;
       this.pauseOpen = false;
       const mb = document.getElementById('modal-backpack');
       if (mb) mb.classList.add('hidden');
       const mp = document.getElementById('modal-pause');
       if (mp) mp.classList.add('hidden');
+
+      this._activeEvId = itemId;
+      this.evidenceOpen = true;
+      const kindEl = document.getElementById('ev-kind');
+      const artEl = document.getElementById('ev-art');
+      const titleEl = document.getElementById('ev-title');
+      const descEl = document.getElementById('ev-desc');
+      const audBtn = document.getElementById('ev-btn-audio');
+      if (kindEl) kindEl.textContent = spec.kind;
+      if (artEl) artEl.src = spec.icon;
+      if (titleEl) titleEl.textContent = spec.title;
+      if (descEl) descEl.textContent = spec.desc;
+      if (audBtn) audBtn.classList.toggle('hidden', !spec.vo);
+      modal.classList.remove('hidden');
+      if (global.AudioSys && global.AudioSys.playPickup) global.AudioSys.playPickup();
+      if (spec.vo && global.AudioSys && global.AudioSys.playVoiceCue) {
+        global.AudioSys.playVoiceCue(spec.vo, 0, 0.96);
+      }
+      this._syncCursor();
+      return true;
+    },
+
+    closeEvidenceCard() {
+      this.evidenceOpen = false;
+      this._activeEvId = null;
+      const modal = document.getElementById('modal-evidence');
+      if (modal) modal.classList.add('hidden');
+      if (global.AudioSys && global.AudioSys.stopVoiceCue) global.AudioSys.stopVoiceCue();
+      if (global.AudioSys && global.AudioSys.playUiClick) global.AudioSys.playUiClick();
+      this._syncCursor();
+    },
+
+    closeModals() {
+      this.backpackOpen = false;
+      this.pauseOpen = false;
+      this.evidenceOpen = false;
+      this._activeEvId = null;
+      const mb = document.getElementById('modal-backpack');
+      if (mb) mb.classList.add('hidden');
+      const mp = document.getElementById('modal-pause');
+      if (mp) mp.classList.add('hidden');
+      const me = document.getElementById('modal-evidence');
+      if (me) me.classList.add('hidden');
+      if (global.AudioSys && global.AudioSys.stopVoiceCue) global.AudioSys.stopVoiceCue();
       this._syncCursor();
     },
 
     isModalOpen() {
-      return this.backpackOpen || this.pauseOpen;
+      return this.backpackOpen || this.pauseOpen || this.evidenceOpen;
     },
 
     _syncCursor() {
@@ -162,28 +270,62 @@
         {
           id: 'pistol',
           title: 'Табельный 9мм',
-          badge: p.mag.pistol + ' / ' + p.magCap.pistol,
-          kind: 'СЛУЖЕБНОЕ ОРУЖИЕ',
+          badge: (p.activeWeapon === 'pistol' ? '★ ' : '') + (p.mag.pistol || 0) + ' / ' + (p.magCap.pistol || 8),
+          kind: 'СЛУЖЕБНОЕ ОРУЖИЕ • [1]',
           icon: ICON.pistol,
-          desc: 'Стандартный полицейский пистолет калибра 9×19 мм. В темноте и под дождём стрелять стоит только наверняка — точный выстрел в голову останавливает заражённого сразу, а выстрел по ногам сбивает темп атаки.',
-          actionLabel: (p.mag.pistol < p.magCap.pistol && p.reserve.pistol > 0) ? 'Перезарядить обойму' : null,
-          onAction: () => { global.PlayerSys.startReload(p); this.closeModals(); }
-        },
+          desc: 'Стандартный полицейский пистолет калибра 9×19 мм. Удерживай ПКМ для точного прицела в голову — бронежилет заражённых полицейских держит 9мм, целься в голову или по ногам.',
+          actionLabel: p.activeWeapon !== 'pistol'
+            ? 'Взять в руки [1]'
+            : ((p.mag.pistol < p.magCap.pistol && p.reserve.pistol > 0) ? 'Перезарядить обойму' : null),
+          onAction: () => {
+            if (p.activeWeapon !== 'pistol') { global.PlayerSys.switchWeapon(p, 'pistol'); this.renderBackpack(); }
+            else { global.PlayerSys.startReload(p); this.closeModals(); }
+          }
+        }
+      ];
+
+      if (Array.isArray(p.ownedWeapons) && p.ownedWeapons.includes('doublebarrel')) {
+        list.push({
+          id: 'doublebarrel',
+          title: 'Дробовик 12К',
+          badge: (p.activeWeapon === 'doublebarrel' ? '★ ' : '') + (p.mag.doublebarrel || 0) + ' / ' + (p.magCap.doublebarrel || 4),
+          kind: 'СЛУЖЕБНОЕ ОРУЖИЕ • [2]',
+          icon: ICON.shotgun,
+          desc: EVIDENCE_DB.doublebarrel.desc,
+          actionLabel: p.activeWeapon !== 'doublebarrel'
+            ? 'Взять в руки [2]'
+            : (((p.mag.doublebarrel || 0) < (p.magCap.doublebarrel || 4) && (p.reserve.doublebarrel || 0) > 0) ? 'Зарядить дробь' : null),
+          onAction: () => {
+            if (p.activeWeapon !== 'doublebarrel') { global.PlayerSys.switchWeapon(p, 'doublebarrel'); this.renderBackpack(); }
+            else { global.PlayerSys.startReload(p); this.closeModals(); }
+          }
+        });
+        list.push({
+          id: 'shells',
+          title: 'Картечь 12К',
+          badge: '×' + (p.reserve.doublebarrel || 0),
+          kind: 'БОЕПРИПАСЫ',
+          icon: ICON.shells,
+          desc: 'Редкие патроны 12-го калибра с крупной картечью. Береги для бронированных врагов и засад в тесных помещениях.'
+        });
+      }
+
+      list.push(
         {
           id: 'ammo',
           title: 'Патроны 9×19 мм',
-          badge: '×' + p.reserve.pistol,
+          badge: '×' + (p.reserve.pistol || 0),
           kind: 'БОЕПРИПАСЫ',
           icon: ICON.ammo,
-          desc: 'Остаток штатных боеприпасов в подсумке. Каждая пуля на счету: выстрел разносится по пустой трассе и привлекает всех тварей в радиусе полусотни метров.'
+          desc: 'Остаток штатных боеприпасов в подсумке. Выстрел слышен по всей зоне и привлекает заражённых.'
         },
         {
           id: 'flashlight',
           title: 'Тактический фонарь',
           badge: p.flashlightOn ? 'ВКЛ' : 'ВЫКЛ',
-          kind: 'СНАРЯЖЕНИЕ',
+          kind: 'СНАРЯЖЕНИЕ • [F]',
           icon: ICON.flashlight,
-          desc: 'Армейский алюминиевый фонарь. Пробивает провал темноты у разбитого седана, но прямой луч света провоцирует заражённых и выдаёт твою позицию издалека.',
+          desc: 'Армейский алюминиевый фонарь. Открывает тёмные подсобки, но прямой луч света выдаёт тебя заражённым издалека.',
           actionLabel: p.flashlightOn ? 'Выключить фонарь' : 'Включить фонарь',
           onAction: () => {
             p.flashlightOn = !p.flashlightOn;
@@ -191,16 +333,32 @@
             this.renderBackpack();
           }
         }
-      ];
+      );
+
+      if ((p.flares || 0) > 0) {
+        list.push({
+          id: 'flare',
+          title: 'Дорожный фаер',
+          badge: '×' + p.flares,
+          kind: 'ТАКТИЧЕСКИЙ РАСХОДНИК • [G]',
+          icon: ICON.flare,
+          desc: 'Аварийный сигнальный фаер. Бросок клавишей [G] освещает тёмный участок дороги на 18 секунд и отвлекает ближайших патрулирующих заражённых — можно проскочить мимо без боя.',
+          actionLabel: 'Бросить вперёд [G]',
+          onAction: () => {
+            this.closeModals();
+            if (global.PlayerSys.throwFlare) global.PlayerSys.throwFlare(p, global.Game);
+          }
+        });
+      }
 
       if (p.medkits > 0) {
         list.push({
           id: 'medkit',
           title: 'Полевая аптечка',
           badge: '×' + p.medkits,
-          kind: 'МЕДИЦИНА',
+          kind: 'МЕДИЦИНА • [H]',
           icon: ICON.medkit,
-          desc: 'Бинты, жгут и антисептик из багажника. Восстанавливает +55 единиц здоровья. Лучше использовать в укрытии, пока никто не дышит в спину.',
+          desc: 'Бинты, жгут и антисептик. Восстанавливает +55 единиц здоровья. Перевязка занимает ~1.4 секунды в реальном времени.',
           actionLabel: p.hp < p.maxHp ? 'Использовать (+55 ОЗ)' : 'Здоровье в норме',
           disabledAction: p.hp >= p.maxHp,
           onAction: () => {
@@ -209,42 +367,41 @@
         });
       }
 
-      if (p.evidence.includes('dispatch_clipboard')) {
+      if (Array.isArray(p.tools) && p.tools.includes('azs_boltcutters')) {
         list.push({
-          id: 'dispatch_clipboard',
-          title: 'Сводка вызова 911',
-          badge: 'УЛИКА',
-          kind: 'ДОКУМЕНТ • 02:04',
-          icon: ICON.clipboard,
-          desc: '«ПАТРУЛЬ 4-12 (Алекс / Орлов). Сектор 4, Шоссе 41. Сработала тревожная кнопка на "АЗС 24", затем — ДТП в 200 метрах южнее. Военный кордон у КПП не отвечает. Приказ: проверить брошенный красный седан, избегать контакта с агрессивными гражданскими.»'
+          id: 'azs_boltcutters',
+          title: EVIDENCE_DB.azs_boltcutters.title,
+          badge: 'ИНСТР.',
+          kind: EVIDENCE_DB.azs_boltcutters.kind,
+          icon: ICON.boltcutters,
+          desc: EVIDENCE_DB.azs_boltcutters.desc
         });
       }
 
-      if (p.evidence.includes('partner_radio')) {
-        list.push({
-          id: 'partner_radio',
-          title: 'Рация и кассета Орлова',
+      const evKeys = ['dispatch_clipboard', 'sedan_pass', 'partner_radio', 'azs_shift_log'];
+      for (let i = 0; i < evKeys.length; i++) {
+        const k = evKeys[i];
+        if (!p.evidence.includes(k)) continue;
+        const spec = EVIDENCE_DB[k];
+        if (!spec) continue;
+        const entry = {
+          id: k,
+          title: spec.title,
           badge: 'УЛИКА',
-          kind: 'АУДИОЗАПИСЬ • 02:14',
-          icon: ICON.radio_tape,
-          desc: '«…если слышишь меня, не подходи к красному седану с включённым фонарём… в темноте у бампера кто-то затаился… водитель оставил электронный пропуск карантина в багажнике, без него калитка у "АЗС 24" не откроется… а у заправки ходит наш бывший опер в броне…»',
-          actionLabel: 'Прослушать эфир',
-          onAction: () => {
-            if (global.AudioSys) global.AudioSys.playRadioStatic();
-            this.showWhisper('КАССЕТА ОРЛОВА: «…пропуск от ворот "АЗС 24" в багажнике красного седана, берегись твари в броне…»', 5.5);
-          }
-        });
-      }
-
-      if (p.evidence.includes('sedan_pass')) {
-        list.push({
-          id: 'sedan_pass',
-          title: 'Пропуск карантина «АЗС 24»',
-          badge: 'УЛИКА',
-          kind: 'ДОКУМЕНТ ВОДИТЕЛЯ',
-          icon: ICON.clipboard,
-          desc: 'Промокший спецпропуск сотрудника санитарного кордона с пометкой от руки: «Образец вырвался при перевозке на 41-м км. Пробило ограждение со стороны леса. Всем экипажам — перекрыть АЗС 24 и ждать зачистки.»'
-        });
+          kind: spec.kind,
+          icon: spec.icon,
+          desc: spec.desc
+        };
+        if (spec.vo) {
+          entry.actionLabel = '▶ Прослушать запись Орлова';
+          entry.onAction = () => {
+            if (global.AudioSys && global.AudioSys.playVoiceCue) {
+              global.AudioSys.playVoiceCue(spec.vo, 0, 0.96);
+            }
+            this.showWhisper('ДИКТОФОН ОРЛОВА: «…в магазине АЗС прячется девушка… в подсобке дробовик и кусачки…»', 6.5);
+          };
+        }
+        list.push(entry);
       }
 
       return list;
@@ -315,8 +472,32 @@
       }
 
       if (els.stEl) {
-        const hid = !wd.isPlayerInCover(p);
-        if (prev.stHid !== hid) { prev.stHid = hid; els.stEl.classList.toggle('hidden', hid); }
+        const inCov = wd.isPlayerInCover(p);
+        let spotted = false;
+        if (!wd.isSafeRoom && global.ZombieSys && Array.isArray(global.ZombieSys.zombies)) {
+          const zs = global.ZombieSys.zombies;
+          for (let i = 0; i < zs.length; i++) {
+            const z = zs[i];
+            if (!z.dead && (z.aiState === 'aggro' || z.aiState === 'roar') && Math.abs(z.x - p.x) < 580) {
+              spotted = true; break;
+            }
+          }
+        }
+        const stMode = inCov ? (p.flashlightOn ? 'cover_lit' : 'cover') : (spotted ? 'alert' : 'none');
+        if (prev.stMode !== stMode) {
+          prev.stMode = stMode;
+          els.stEl.classList.toggle('hidden', stMode === 'none');
+          els.stEl.classList.toggle('is-alert', stMode === 'alert' || stMode === 'cover_lit');
+          if (stMode === 'cover') els.stEl.textContent = 'В УКРЫТИИ (СКРЫТ)';
+          else if (stMode === 'cover_lit') els.stEl.textContent = 'ФОНАРЬ ВЫДАЁТ!';
+          else if (stMode === 'alert') els.stEl.textContent = 'ОБНАРУЖЕН';
+        }
+      }
+
+      const injured = (p.hp <= 35 && !game.ended);
+      if (prev.injured !== injured && document.body) {
+        prev.injured = injured;
+        document.body.classList.toggle('is-injured', injured);
       }
 
       const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)).toFixed(1) + '%';
@@ -327,27 +508,53 @@
       const smPct = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)).toFixed(1) + '%';
       if (els.smFill && prev.smPct !== smPct) { prev.smPct = smPct; els.smFill.style.width = smPct; }
 
-      const wTxt = p.reloading ? 'ПЕРЕЗАРЯДКА...' : 'ТАБЕЛЬНЫЙ 9ММ';
+      const wid = p.activeWeapon || 'pistol';
+      const hasShotgun = !!(Array.isArray(p.ownedWeapons) && p.ownedWeapons.includes('doublebarrel'));
+      const wLabel = wid === 'doublebarrel' ? 'ДРОБОВИК 12К' : 'ТАБЕЛЬНЫЙ 9ММ';
+      const wTxt = p.reloading ? 'ПЕРЕЗАРЯДКА...' : wLabel;
       if (els.wName && prev.wTxt !== wTxt) { prev.wTxt = wTxt; els.wName.textContent = wTxt; }
-      const magN = p.mag.pistol || 0;
+      if (els.wSwap && prev.hasShotgun !== hasShotgun) {
+        prev.hasShotgun = hasShotgun;
+        els.wSwap.classList.toggle('hidden', !hasShotgun);
+      }
+      const magN = (p.mag && p.mag[wid]) || 0;
+      const capN = (p.magCap && p.magCap[wid]) || (wid === 'doublebarrel' ? 4 : 8);
       if (els.aMag && prev.magN !== magN) { prev.magN = magN; els.aMag.textContent = String(magN); }
-      const resN = p.reserve.pistol || 0;
+      const resN = (p.reserve && p.reserve[wid]) || 0;
       if (els.aRes && prev.resN !== resN) { prev.resN = resN; els.aRes.textContent = String(resN); }
-      const isLow = magN <= 2;
+      const isLow = magN <= (wid === 'doublebarrel' ? 1 : 2);
       if (els.aWrap && prev.isLow !== isLow) { prev.isLow = isLow; els.aWrap.classList.toggle('is-low', isLow); }
 
       const flOn = !!p.flashlightOn;
       if (els.qFl && prev.flOn !== flOn) { prev.flOn = flOn; els.qFl.classList.toggle('is-on', flOn); }
+      const flareN = p.flares || 0;
+      if (prev.flareN !== flareN) {
+        prev.flareN = flareN;
+        if (els.qFlare) els.qFlare.classList.toggle('is-empty', flareN <= 0);
+        if (els.qFlareV) els.qFlareV.textContent = '🔥×' + flareN;
+        if (els.tcFlare) {
+          els.tcFlare.classList.toggle('hidden', flareN <= 0);
+          els.tcFlare.textContent = 'ФАЕР ×' + flareN;
+        }
+      }
       const medN = p.medkits || 0;
       if (prev.medN !== medN) {
         prev.medN = medN;
         if (els.qMed) els.qMed.classList.toggle('is-empty', medN <= 0);
-        if (els.qMedV) els.qMedV.textContent = '×' + medN;
+        if (els.qMedV) els.qMedV.textContent = '✚×' + medN;
       }
 
       // Sync mobile touch button states only when changed
       const cr = !!p.crouching;
       if (els.tcCrouch && prev.cr !== cr) { prev.cr = cr; els.tcCrouch.classList.toggle('is-active', cr); }
+      if (els.tcWeapon) {
+        const wKey = hasShotgun ? (wid === 'doublebarrel' ? '9ММ' : '12К') : '';
+        if (prev.tcW !== wKey) {
+          prev.tcW = wKey;
+          els.tcWeapon.classList.toggle('hidden', !hasShotgun);
+          if (wKey) els.tcWeapon.textContent = wKey;
+        }
+      }
       if (els.tcInt) {
         const it = game.activeInteract;
         const intTxt = it ? (it.shortLabel || 'ОСМОТР').toUpperCase() : 'ОСМОТР';
@@ -356,7 +563,7 @@
         if (prev.intTxt !== intTxt) { prev.intTxt = intTxt; els.tcInt.textContent = intTxt; }
       }
       if (els.tcRel) {
-        const needRel = !p.reloading && magN < (p.magCap.pistol || 8) && resN > 0;
+        const needRel = !p.reloading && magN < capN && resN > 0;
         if (prev.needRel !== needRel) { prev.needRel = needRel; els.tcRel.classList.toggle('is-active', needRel); }
       }
     },
@@ -397,16 +604,20 @@
       if (!m) return;
       const wd = global.WorldData;
       const p = game.player;
+      const kiraSaved = !!(wd && wd.choices && wd.choices.saved_kira === 'saved');
+      const kiraNote = kiraSaved
+        ? ' Кира в безопасности в будке КПП-41.'
+        : ((wd && wd.choices && wd.choices.saved_kira === 'abandoned') ? ' Кира осталась одна в магазине «АЗС 24».' : '');
       document.getElementById('debrief-title').textContent = victory
-        ? 'УЧАСТОК ПРОЙДЕН • ВПЕРЕДИ «АЗС 24»'
+        ? '«АЗС 24» ПРОЙДЕНА • ВПЕРЕДИ ЖИЛОЙ КВАРТАЛ'
         : 'СВЯЗЬ С ПАТРУЛЁМ 4-12 ПРЕРВАНА';
       document.getElementById('debrief-sub').textContent = victory
-        ? 'Ты прорвался через кордон к «АЗС 24», собрав улики по следу напарника. Ночной лес за ограждением всё ещё шевелится — впереди заправка.'
-        : 'В темноте на Шоссе 41 каждая пуля и каждый луч фонаря имеют цену. Используй укрытия и целься в голову.';
+        ? ('Ты расчистил путь мимо завала у «АЗС 24», нашёл следы Орлова и пробил дорогу в горящий город.' + kiraNote + ' Продолжение — Жилой квартал и Полицейский участок.')
+        : 'Каждая пуля, фаер и луч фонаря имеют цену. Удерживай ПКМ для точного выстрела в голову, обходи бронированных в темноте или бей из дробовика.';
       document.getElementById('stat-kills').textContent = String(game.kills || 0);
       const sec = Math.round(game.elapsed || 0);
       document.getElementById('stat-time').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-      document.getElementById('stat-evidence').textContent = (p ? p.evidence.length : 0) + ' / 3';
+      document.getElementById('stat-evidence').textContent = (p ? p.evidence.length : 0) + ' / 4';
       m.classList.remove('hidden');
       this._syncCursor();
     }

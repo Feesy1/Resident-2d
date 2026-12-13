@@ -51,7 +51,8 @@ canvas.stage-layer {
 }
 
 #bg-canvas { z-index: 1; display: none; }
-#puppet-canvas { z-index: 2; }
+#puppet-canvas { z-index: 2; transition: filter 0.35s ease; }
+body.is-injured #puppet-canvas { filter: saturate(0.62) contrast(1.08); }
 #fx-canvas { z-index: 5; pointer-events: none; }
 #vignette-layer {
   position: absolute;
@@ -117,21 +118,22 @@ canvas.stage-layer {
 .zone-tag {
   font-size: 11px;
   font-family: Consolas, 'Courier New', monospace;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 800;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #cbd5e1;
-  background: linear-gradient(180deg, rgba(32, 39, 50, 0.90) 0%, rgba(15, 20, 28, 0.92) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.6);
+  color: #e6dfd1;
+  background: linear-gradient(180deg, #1b1e24 0%, #0d0f14 100%);
+  border: 2px solid #040508;
+  border-left: 3px solid #9ca3af;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 4px 12px rgba(0, 0, 0, 0.72);
   padding: 5px 11px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .zone-tag.is-safe {
-  border-color: rgba(74, 222, 128, 0.52);
-  color: #bbf7d0;
-  background: linear-gradient(180deg, rgba(20, 44, 34, 0.92) 0%, rgba(10, 24, 18, 0.94) 100%);
+  border-left-color: #4ade80;
+  color: #d1fae5;
+  background: linear-gradient(180deg, #15241c 0%, #0a140f 100%);
 }
 
 .save-toast {
@@ -139,8 +141,8 @@ canvas.stage-layer {
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   z-index: 35;
-  background: linear-gradient(180deg, rgba(22, 34, 28, 0.94) 0%, rgba(10, 18, 15, 0.96) 100%);
-  border: 1px solid rgba(74, 222, 128, 0.55);
+  background: linear-gradient(180deg, #15241c 0%, #09120d 100%);
+  border: 2px solid #040508;
   border-left: 3px solid #4ade80;
   color: #dcfce7;
   font-family: Consolas, 'Courier New', monospace;
@@ -148,8 +150,8 @@ canvas.stage-layer {
   font-weight: 700;
   letter-spacing: 0.08em;
   padding: 7px 14px;
-  border-radius: 4px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.25), 0 8px 24px rgba(0, 0, 0, 0.85);
   opacity: 0;
   transform: translate(-50%, -8px);
   transition: opacity 0.24s ease, transform 0.24s ease;
@@ -170,14 +172,23 @@ canvas.stage-layer {
 .stealth-pill {
   font-size: 11px;
   font-family: Consolas, 'Courier New', monospace;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #fde68a;
-  background: linear-gradient(180deg, rgba(66, 42, 16, 0.88), rgba(34, 22, 10, 0.92));
-  border: 1px solid rgba(230, 154, 66, 0.55);
+  color: #f3d7a3;
+  background: linear-gradient(180deg, #271e14 0%, #14100a 100%);
+  border: 2px solid #040508;
+  border-left: 3px solid #d9822b;
+  box-shadow: inset 0 0 0 1px rgba(214, 163, 84, 0.24);
   padding: 4px 9px;
-  border-radius: 3px;
+  border-radius: 2px;
+}
+
+.stealth-pill.is-alert {
+  color: #fecaca;
+  background: linear-gradient(180deg, #341313 0%, #190909 100%);
+  border-left-color: #dc2626;
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.35);
 }
 
 .hud-top-right {
@@ -185,36 +196,38 @@ canvas.stage-layer {
   top: 14px;
   right: 18px;
   display: flex;
-  gap: 8px;
+  gap: 7px;
   pointer-events: auto;
 }
 
 .icon-btn {
-  background: linear-gradient(180deg, rgba(38, 46, 58, 0.88) 0%, rgba(17, 22, 31, 0.94) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.72), 0 3px 10px rgba(0, 0, 0, 0.55);
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 700;
+  background: linear-gradient(180deg, #1b1e24 0%, #0d0f14 100%);
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 4px 12px rgba(0, 0, 0, 0.68);
+  color: #e6dfd1;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11.5px;
+  font-weight: 800;
   padding: 6px 11px;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
-  letter-spacing: 0.05em;
-  transition: border-color 0.15s, color 0.15s;
+  letter-spacing: 0.06em;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
 }
 
 .icon-btn:hover {
-  border-color: rgba(230, 154, 66, 0.75);
-  color: #fef3c7;
+  background: linear-gradient(180deg, #261e15 0%, #14100b 100%);
+  box-shadow: inset 0 0 0 1px rgba(214, 163, 84, 0.45), 0 4px 12px rgba(0, 0, 0, 0.72);
+  color: #f3d7a3;
 }
 
 .icon-btn.is-active {
-  border-color: rgba(230, 154, 66, 0.85);
-  background: linear-gradient(180deg, rgba(72, 49, 18, 0.90), rgba(34, 23, 10, 0.95));
-  color: #fef08a;
+  background: linear-gradient(180deg, #2b2013 0%, #16100a 100%);
+  box-shadow: inset 0 0 0 1px rgba(230, 154, 66, 0.65);
+  color: #fde68a;
 }
 
-/* Bottom-left weathered brushed police-metal status plate (riveted steel finish) */
+/* Bottom-left weathered riveted police-steel status plate (matches s24 noir choice plate 1:1!) */
 .hud-bottom-left {
   position: absolute;
   bottom: 18px;
@@ -223,16 +236,18 @@ canvas.stage-layer {
   align-items: flex-end;
   gap: 14px;
   background:
-    radial-gradient(circle at 6px 6px, rgba(203, 213, 225, 0.32) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 6px) 6px, rgba(203, 213, 225, 0.32) 1.5px, transparent 2px),
-    radial-gradient(circle at 6px calc(100% - 6px), rgba(203, 213, 225, 0.28) 1.5px, transparent 2px),
-    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), rgba(203, 213, 225, 0.28) 1.5px, transparent 2px),
-    linear-gradient(175deg, rgba(35, 42, 54, 0.92) 0%, rgba(17, 22, 31, 0.94) 58%, rgba(11, 15, 22, 0.96) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.36);
-  border-left: 3.5px solid #c82828;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.8), 0 6px 20px rgba(0, 0, 0, 0.68);
+    radial-gradient(circle at 6px 6px, rgba(156, 163, 175, 0.36) 1.4px, transparent 2px),
+    radial-gradient(circle at calc(100% - 6px) 6px, rgba(156, 163, 175, 0.36) 1.4px, transparent 2px),
+    radial-gradient(circle at 6px calc(100% - 6px), rgba(156, 163, 175, 0.28) 1.4px, transparent 2px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), rgba(156, 163, 175, 0.28) 1.4px, transparent 2px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #1b1e24 0%, #101318 60%, #090b0f 100%);
+  border: 2.5px solid #040508;
+  border-left: 3.5px solid #b91c1c;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 10px 26px rgba(0, 0, 0, 0.86);
   padding: 10px 15px;
-  border-radius: 4px;
+  border-radius: 2px;
+  pointer-events: auto;
 }
 
 .vitals-col {
@@ -289,16 +304,27 @@ canvas.stage-layer {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  border-left: 1px solid rgba(148, 163, 184, 0.20);
+  border-left: 1px solid rgba(156, 163, 175, 0.20);
   padding-left: 14px;
-  min-width: 116px;
+  min-width: 122px;
+  cursor: pointer;
 }
 
 .weapon-name {
-  font-size: 11px;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 10.5px;
+  font-weight: 800;
   letter-spacing: 0.10em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #d6c9b2;
+}
+
+.weapon-swap-hint {
+  font-family: Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #d9822b;
+  margin-top: 1px;
 }
 
 .ammo-readout {
@@ -357,42 +383,44 @@ canvas.stage-layer {
 }
 
 .quick-slot {
-  background: linear-gradient(180deg, rgba(36, 43, 55, 0.90) 0%, rgba(16, 21, 30, 0.94) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.55);
-  border-radius: 4px;
+  background: linear-gradient(180deg, #1b1e24 0%, #0d0f14 100%);
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 5px 14px rgba(0, 0, 0, 0.72);
+  border-radius: 2px;
   padding: 6px 10px;
-  min-width: 58px;
+  min-width: 60px;
   text-align: center;
-  color: #e2e8f0;
+  color: #e6dfd1;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: background 0.14s, box-shadow 0.14s;
 }
 
-.quick-slot:hover { border-color: rgba(230, 154, 66, 0.75); }
-.quick-slot.is-on {
-  border-color: rgba(230, 154, 66, 0.88);
-  background: linear-gradient(180deg, rgba(72, 49, 18, 0.92), rgba(34, 23, 10, 0.95));
-  color: #fef08a;
-  box-shadow: 0 0 12px rgba(230, 154, 66, 0.28);
+.quick-slot:hover {
+  background: linear-gradient(180deg, #271e14 0%, #14100a 100%);
+  box-shadow: inset 0 0 0 1px rgba(214, 163, 84, 0.45), 0 5px 14px rgba(0, 0, 0, 0.78);
 }
-.quick-slot.is-empty { opacity: 0.45; }
+.quick-slot.is-on {
+  background: linear-gradient(180deg, #2e2112 0%, #171008 100%);
+  color: #f3d7a3;
+  box-shadow: inset 0 0 0 1px rgba(230, 154, 66, 0.72), 0 0 12px rgba(217, 130, 43, 0.25);
+}
+.quick-slot.is-empty { opacity: 0.42; }
 
 .qs-key {
   display: block;
   font-size: 9px;
   font-family: Consolas, monospace;
-  letter-spacing: 0.12em;
-  color: #94a3b8;
+  letter-spacing: 0.11em;
+  color: #a89f91;
   margin-bottom: 2px;
 }
 
 .qs-val {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
 }
 
-/* High-Contrast Diegetic Police Radio / Report Subtitle Bar (razor-legible over headlights & rain!) */
+/* High-Contrast Diegetic Police Radio / Report Subtitle Bar (comic-noir gunmetal!) */
 #whisper-bar {
   position: absolute;
   bottom: 18px;
@@ -400,17 +428,17 @@ canvas.stage-layer {
   transform: translateX(-50%);
   max-width: min(44vw, 540px);
   text-align: center;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.015em;
-  line-height: 1.45;
-  color: #f8fafc;
-  background: linear-gradient(180deg, rgba(12, 16, 24, 0.92) 0%, rgba(6, 9, 15, 0.95) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  border-left: 3.5px solid #e69a42;
-  border-radius: 4px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  line-height: 1.42;
+  color: #f3efe6;
+  background: linear-gradient(180deg, #171a20 0%, #0b0d12 100%);
+  border: 2px solid #040508;
+  border-left: 3.5px solid #d9822b;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.16), 0 10px 28px rgba(0, 0, 0, 0.90);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96);
   padding: 8px 18px;
   transition: opacity 0.28s;
 }
@@ -429,18 +457,18 @@ canvas.stage-layer {
   backdrop-filter: blur(4px);
 }
 
-/* Police Clipboard + Worn Paper Dispatch Form (Title Screen & Modals) */
+/* Police Clipboard + Worn Paper Dispatch Form (Unified Comic-Noir Gunmetal!) */
 .title-card {
   position: relative;
-  width: min(540px, 92vw);
+  width: min(550px, 92vw);
   background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px),
-    linear-gradient(175deg, #212834 0%, #141a24 55%, #0d121a 100%);
-  border: 2px solid rgba(148, 163, 184, 0.34);
-  border-top: 4px solid #64748b;
-  padding: 36px 34px 28px;
-  border-radius: 6px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 26px 72px rgba(0, 0, 0, 0.86);
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #1b1e24 0%, #111419 58%, #090b0f 100%);
+  border: 2.5px solid #040508;
+  border-top: 4px solid #6b7280;
+  padding: 34px 30px 26px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 26px 72px rgba(0, 0, 0, 0.92);
 }
 
 /* Brushed steel clipboard spring clamp at top center */
@@ -494,21 +522,23 @@ canvas.stage-layer {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 7px 14px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   padding: 12px 14px;
-  background: rgba(10, 14, 22, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  border-radius: 4px;
+  background: #0c0e13;
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.14);
+  border-radius: 2px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: #d1d5db;
 }
 
 .controls-grid b {
-  color: #f8fafc;
-  font-family: monospace;
-  background: rgba(30, 41, 59, 0.9);
+  color: #f3d7a3;
+  font-family: Consolas, monospace;
+  background: #1c1915;
+  border: 1px solid rgba(214, 163, 84, 0.42);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 2px;
   margin-right: 5px;
 }
 
@@ -747,44 +777,145 @@ canvas.stage-layer {
 
 .btn-primary {
   flex: 1;
-  background: #991b1b;
-  border: 1px solid #dc2626;
-  color: #f8fafc;
-  font-size: 14px;
-  font-weight: 700;
+  background: linear-gradient(180deg, #8e1b1b 0%, #641111 100%);
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35), 0 4px 14px rgba(0, 0, 0, 0.65);
+  color: #f8f5ef;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13.5px;
+  font-weight: 800;
   letter-spacing: 0.10em;
   text-transform: uppercase;
-  padding: 13px 18px;
-  border-radius: 4px;
+  padding: 12px 18px;
+  border-radius: 2px;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.14s, transform 0.08s;
 }
 
-.btn-primary:hover { background: #b91c1c; }
+.btn-primary:hover { background: linear-gradient(180deg, #a82020 0%, #7a1616 100%); }
+.btn-primary:active { transform: translateY(1px); }
 
 .btn-ghost {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.30);
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 11px 16px;
-  border-radius: 4px;
+  background: linear-gradient(180deg, #1b1e24 0%, #0d0f14 100%);
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18);
+  color: #e2ded5;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 10px 15px;
+  border-radius: 2px;
   cursor: pointer;
 }
 
-.btn-ghost:hover { border-color: #f8fafc; color: #ffffff; }
+.btn-ghost:hover {
+  background: linear-gradient(180deg, #271e14 0%, #14100a 100%);
+  box-shadow: inset 0 0 0 1px rgba(214, 163, 84, 0.45);
+  color: #f3d7a3;
+}
 
-/* Police Clipboard Backpack & Aged Paper Evidence Case Inspector */
+/* Police Clipboard Backpack & Aged Paper Evidence Case Inspector (Unified Gunmetal!) */
 .modal-card {
   position: relative;
   width: min(560px, 92vw);
-  background: linear-gradient(175deg, #212835 0%, #141a24 58%, #0d121a 100%);
-  border: 2px solid rgba(148, 163, 184, 0.36);
-  border-top: 4px solid #64748b;
-  border-radius: 6px;
-  padding: 26px 24px 22px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 66px rgba(0, 0, 0, 0.86);
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #1b1e24 0%, #101318 60%, #090b0f 100%);
+  border: 2.5px solid #040508;
+  border-top: 4px solid #6b7280;
+  border-radius: 2px;
+  padding: 24px 22px 20px;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.18), 0 24px 68px rgba(0, 0, 0, 0.92);
+}
+
+/* Resident Evil Evidence / Discovery Dossier Card */
+.modal-card.modal-evidence-card {
+  width: min(540px, 92vw);
+  border-top: 4px solid #d9822b;
+  padding: 18px 20px 18px;
+}
+.modal-card.modal-evidence-card::before { display: none; }
+
+.ev-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(156, 163, 175, 0.22);
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.ev-kind { color: #e6c79c; }
+.ev-stamp { color: #9ca3af; font-size: 10px; }
+
+.ev-body {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 14px;
+  align-items: stretch;
+  background: linear-gradient(180deg, #dfd7c4 0%, #cbc0a9 100%);
+  border: 2px solid #040508;
+  border-left: 4px solid #991b1b;
+  border-radius: 2px;
+  padding: 12px;
+  margin-bottom: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ev-art-box {
+  background: #0d1016;
+  border: 2px solid #040508;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  min-height: 116px;
+}
+
+.ev-art {
+  max-width: 112px;
+  max-height: 112px;
+  object-fit: contain;
+}
+
+.ev-text-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ev-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #111419;
+}
+
+.ev-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #242933;
+  font-weight: 500;
+}
+
+.ev-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ev-actions .btn-continue {
+  width: auto;
+  flex: 1;
+  border-radius: 2px;
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(230, 154, 66, 0.5);
 }
 
 .modal-head {
@@ -824,9 +955,10 @@ canvas.stage-layer {
 
 .inv-tile {
   position: relative;
-  background: #0b101b;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  border-radius: 5px;
+  background: #0d1016;
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.14);
+  border-radius: 2px;
   padding: 8px 6px 26px;
   display: flex;
   flex-direction: column;
@@ -835,18 +967,17 @@ canvas.stage-layer {
   aspect-ratio: 1 / 1.06;
   cursor: pointer;
   overflow: hidden;
-  transition: border-color 0.14s, transform 0.12s, background 0.14s;
+  transition: box-shadow 0.14s, background 0.14s;
 }
 
 .inv-tile:hover {
-  border-color: rgba(248, 250, 252, 0.58);
-  background: #101829;
+  box-shadow: inset 0 0 0 1px rgba(214, 163, 84, 0.55);
+  background: #171512;
 }
 
 .inv-tile.is-selected {
-  border-color: #dc2626;
-  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.45);
-  background: #121a2b;
+  box-shadow: inset 0 0 0 2px #d9822b;
+  background: #1c1711;
 }
 
 .inv-icon {
@@ -1001,10 +1132,11 @@ canvas.stage-layer {
 }
 
 .stat-box {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #0d1016;
+  border: 2px solid #040508;
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.16);
   padding: 10px;
-  border-radius: 4px;
+  border-radius: 2px;
   text-align: center;
 }
 
@@ -1189,21 +1321,21 @@ body.is-touch #touch-controls {
 }
 
 .tc-btn {
-  border: 1.5px solid rgba(176, 188, 204, 0.42);
-  background: linear-gradient(180deg, rgba(36, 44, 56, 0.80) 0%, rgba(14, 19, 28, 0.88) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.65), 0 4px 14px rgba(0, 0, 0, 0.55);
-  color: #f8fafc;
-  border-radius: 12px;
+  border: 2px solid #040508;
+  background: linear-gradient(180deg, rgba(28, 32, 39, 0.88) 0%, rgba(12, 14, 19, 0.93) 100%);
+  box-shadow: inset 0 0 0 1px rgba(156, 163, 175, 0.22), 0 4px 14px rgba(0, 0, 0, 0.65);
+  color: #f3efe6;
+  border-radius: 6px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(4px);
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+  transition: transform 0.08s ease, background 0.12s ease, box-shadow 0.12s ease;
 }
 
 .tc-move {
@@ -1336,9 +1468,10 @@ body.is-touch #touch-controls {
 }
 
 .tc-btn.is-active {
-  border-color: rgba(56, 189, 248, 0.85);
-  background: rgba(12, 74, 110, 0.82);
-  color: #e0f2fe;
+  border-color: #040508;
+  box-shadow: inset 0 0 0 1.5px rgba(230, 154, 66, 0.85), 0 0 12px rgba(217, 130, 43, 0.30);
+  background: linear-gradient(180deg, rgba(64, 42, 16, 0.92), rgba(30, 20, 8, 0.96));
+  color: #fde68a;
 }
 
 /* Enlarged, crisp Mobile Landscape HUD (readable & effortless to tap on real phones) */
@@ -1491,4 +1624,19 @@ body.is-touch #whisper-bar {
     max-width: 74px;
     max-height: 74px;
   }
+  .modal-card.modal-evidence-card {
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 12px 14px;
+  }
+  .ev-body {
+    grid-template-columns: 92px 1fr;
+    gap: 10px;
+    padding: 9px;
+    margin-bottom: 10px;
+  }
+  .ev-art-box { min-height: 82px; padding: 6px; }
+  .ev-art { max-width: 78px; max-height: 78px; }
+  .ev-title { font-size: 14px; }
+  .ev-desc { font-size: 11.5px; line-height: 1.4; }
 }
