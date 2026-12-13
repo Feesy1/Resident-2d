@@ -10,7 +10,7 @@
   <title>Resident 2D — 911: Последняя смена</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090d16'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='110' fill='%23dc2626'%3ER%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/style.css?v=s25" />
+  <link rel="stylesheet" href="./css/style.css?v=s26" />
 </head>
 <body>
   <div id="game-root">
@@ -18,13 +18,37 @@
     <canvas id="puppet-canvas" class="stage-layer"></canvas>
     <canvas id="fx-canvas" class="stage-layer"></canvas>
     <div id="vignette-layer" aria-hidden="true"></div>
-    <button id="btn-skip-cutscene" class="skip-cutscene-btn hidden" type="button">ПРОПУСТИТЬ ⏭</button>
+    <div id="fps-badge" class="fps-badge hidden" aria-hidden="true">60 FPS</div>
     <div id="save-toast" class="save-toast hidden" aria-live="polite"></div>
 
-    <!-- In-Engine Moral Choice Overlay (StoryDirector — touch-friendly!) -->
+    <!-- Razor-Sharp Native Vector DOM World Prompts (ZERO 720p Canvas blur, ZERO spinning % ring!) -->
+    <div id="world-ui-layer" class="world-ui-layer" aria-hidden="true">
+      <div id="world-prompt" class="world-prompt hidden">
+        <span class="wp-key">E</span>
+        <span id="world-prompt-text" class="wp-text">Осмотреть</span>
+      </div>
+      <div id="world-action-bar" class="world-action-bar hidden">
+        <span id="world-action-label" class="wab-label">ОСМОТР</span>
+        <div class="wab-track"><div id="world-action-fill" class="wab-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Crisp Cinema Subtitles (Native Vector DOM!) -->
+    <div id="story-subtitles" class="story-subtitles hidden" aria-live="polite">
+      <div id="sub-speaker" class="sub-speaker">АЛЕКС</div>
+      <div id="sub-text" class="sub-text"></div>
+      <div id="sub-hint" class="sub-hint">Пробел — далее</div>
+    </div>
+
+    <!-- Ground Struggle Urgent QTE Prompt -->
+    <div id="struggle-prompt" class="struggle-prompt hidden" aria-live="assertive">
+      <span id="struggle-text">[ПРОБЕЛ / V / ЛКМ] ОТТОЛКНУТЬ!</span>
+    </div>
+
+    <!-- Minimalist Dark Survival-Horror Choice Overlay -->
     <div id="story-choice-overlay" class="story-choice-overlay hidden" role="dialog" aria-modal="true">
       <div class="story-choice-card">
-        <div id="story-choice-prompt" class="story-choice-prompt">ВЫБОР ДЕЙСТВИЯ</div>
+        <div id="story-choice-prompt" class="story-choice-prompt">ВЫБОР</div>
         <div id="story-choice-list" class="story-choice-list"></div>
       </div>
     </div>
@@ -33,7 +57,7 @@
     <div id="hud" class="hidden">
       <div class="hud-top-left">
         <span id="zone-tag" class="zone-tag">ШОССЕ 41 • ПАТРУЛЬ 4-12</span>
-        <span id="stealth-pill" class="stealth-pill hidden">В УКРЫТИИ</span>
+        <span id="stealth-pill" class="stealth-pill hidden">СКРЫТ</span>
       </div>
 
       <div class="hud-top-right">
@@ -70,24 +94,24 @@
 
       <div class="hud-bottom-right">
         <button id="qs-flashlight" class="quick-slot" type="button">
-          <span class="qs-key">[F]</span>
+          <span class="qs-key">F</span>
           <span class="qs-val">ФОНАРЬ</span>
         </button>
         <button id="qs-flare" class="quick-slot is-empty" type="button">
-          <span class="qs-key">[G] ФАЕР</span>
-          <span id="qs-flare-val" class="qs-val">🔥×0</span>
+          <span class="qs-key">G</span>
+          <span id="qs-flare-val" class="qs-val">ФАЕР ×0</span>
         </button>
         <button id="qs-medkit" class="quick-slot is-empty" type="button">
-          <span class="qs-key">[H] АПТ</span>
-          <span id="qs-medkit-val" class="qs-val">✚×0</span>
+          <span class="qs-key">H</span>
+          <span id="qs-medkit-val" class="qs-val">АПТ ×0</span>
         </button>
         <button id="qs-bag" class="quick-slot" type="button">
-          <span class="qs-key">[TAB]</span>
+          <span class="qs-key">TAB</span>
           <span class="qs-val">РЮКЗАК</span>
         </button>
       </div>
 
-      <!-- Mobile Touch Controls (auto-shown ONLY on touch devices) -->
+      <!-- Mobile Touch Controls (auto-shown ONLY on touch devices — 2.5D Virtual Thumb Pad!) -->
       <div id="touch-controls" aria-hidden="true">
         <div class="tc-left">
           <div class="tc-row-mini">
@@ -95,9 +119,12 @@
             <button id="tc-sprint" class="tc-btn tc-mini" type="button">БЕГ</button>
             <button id="tc-flare" class="tc-btn tc-mini hidden" type="button">ФАЕР</button>
           </div>
-          <div id="tc-move-pad" class="tc-row-move">
-            <button id="tc-left" class="tc-btn tc-move" type="button">◀</button>
-            <button id="tc-right" class="tc-btn tc-move" type="button">▶</button>
+          <div id="tc-move-pad" class="tc-stick-pad" aria-label="Движение 2.5D">
+            <span class="tc-dir tc-dir-u">▲</span>
+            <span class="tc-dir tc-dir-d">▼</span>
+            <span class="tc-dir tc-dir-l">◀</span>
+            <span class="tc-dir tc-dir-r">▶</span>
+            <div id="tc-move-knob" class="tc-stick-knob"></div>
           </div>
         </div>
         <div class="tc-right">
@@ -117,44 +144,44 @@
       </div>
     </div>
 
-    <!-- Atmospheric Prologue Title Screen -->
+    <!-- Minimalist Atmospheric Prologue Title Screen -->
     <div id="screen-title" class="title-overlay">
       <div class="title-card">
-        <div class="title-eyebrow">АКТ I • ШОССЕ 41 → «АЗС 24» • 02:17</div>
+        <div class="title-eyebrow">АКТ I • ШОССЕ 41 • 02:17</div>
         <h1>ПОСЛЕДНЯЯ СМЕНА</h1>
         <p class="title-desc">
-          Напарник Орлов ушёл к въезду в город и пропал со связи. В обойме пять патронов. Осмотри пустое Шоссе 41, найди укрытие в КПП-41 и прорвись через «АЗС 24».
+          Напарник Орлов ушёл к въезду в город и перестал выходить на связь. В обойме пять патронов. Осмотри пустое Шоссе 41 и доберись до «АЗС 24».
         </p>
         <div class="controls-grid desktop-only">
-          <div><b>A / D</b> Движение</div>
+          <div><b>W A S D</b> Ходьба и глубина сцены</div>
           <div><b>ПКМ + ЛКМ</b> Прицел и выстрел</div>
           <div><b>SHIFT</b> Рывок</div>
-          <div><b>S / C</b> Присед / укрытие</div>
+          <div><b>C / CTRL</b> Присед и укрытие</div>
+          <div><b>F / G</b> Фонарь в руке / Фаер</div>
           <div><b>V / Q</b> Нож / оттолкнуть</div>
           <div><b>1 / 2</b> Пистолет / Дробовик</div>
-          <div><b>F / G</b> Фонарь / Фаер</div>
-          <div><b>E / TAB / R / H</b> Осмотр / Планшет / Перез. / Апт.</div>
+          <div><b>E / TAB / R / H</b> Осмотр / Рюкзак / Перез. / Апт.</div>
         </div>
         <div class="controls-grid mobile-only-grid">
-          <div><b>◀ / ▶</b> Ходьба (перекат пальца)</div>
-          <div><b>ОГОНЬ (удерж.)</b> Лазер-прицел, отпусти = выстрел</div>
-          <div><b>✕ ОТМЕНА</b> Сдвиг с «ОГОНЬ» экономит патрон</div>
-          <div><b>НОЖ / ОСМОТР</b> Добивание и обыск (1–2 сек)</div>
+          <div><b>Стик слева</b> Ходьба влево/вправо и вглубь к дверям</div>
+          <div><b>ОГОНЬ (удерж.)</b> Прицел, отпусти — выстрел</div>
+          <div><b>✕ ОТМЕНА</b> Сдвинь палец вверх для отмены</div>
+          <div><b>НОЖ / ОСМОТР</b> Оттолкнуть и взаимодействовать</div>
         </div>
         <div class="btn-stack">
           <button id="btn-continue-game" class="btn-continue hidden" type="button">ПРОДОЛЖИТЬ</button>
-          <button id="btn-start-game" class="btn-primary" type="button" disabled>НОВАЯ ИГРА</button>
+          <button id="btn-start-game" class="btn-primary" type="button" disabled>НАЧАТЬ СМЕНУ</button>
         </div>
-        <div id="load-progress" class="load-progress">Загрузка ассетов...</div>
+        <div id="load-progress" class="load-progress">Загрузка...</div>
       </div>
     </div>
 
-    <!-- Resident Evil Style Evidence & Discovery Inspection Card -->
+    <!-- Minimalist Dark Evidence Inspection Card (RE2 / Alan Wake 2 style — ZERO comic clutter!) -->
     <div id="modal-evidence" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-card modal-evidence-card">
         <div class="ev-header">
-          <span id="ev-kind" class="ev-kind">ДОКУМЕНТ • УЛИКА</span>
-          <span class="ev-stamp">СЕКТОР 4 • 911</span>
+          <span id="ev-kind" class="ev-kind">НАХОДКА</span>
+          <span class="ev-stamp">СЕКТОР 4</span>
         </div>
         <div class="ev-body">
           <div class="ev-art-box"><img id="ev-art" class="ev-art" src="" alt="" /></div>
@@ -164,17 +191,16 @@
           </div>
         </div>
         <div class="ev-actions">
-          <button id="ev-btn-audio" class="btn-continue hidden" type="button">▶ ПРОСЛУШАТЬ ЗАПИСЬ</button>
-          <button id="ev-btn-close" class="btn-primary" type="button">ВЗЯТЬ И ЗАКРЫТЬ [E]</button>
+          <button id="ev-btn-close" class="btn-primary" type="button">ЗАБРАТЬ [E]</button>
         </div>
       </div>
     </div>
 
-    <!-- Illustrated Resident-Evil Style Backpack & Case Evidence Inspector -->
+    <!-- Minimalist Backpack & Evidence Inspector -->
     <div id="modal-backpack" class="modal-backdrop hidden">
       <div class="modal-card modal-bag">
         <div class="modal-head">
-          <h2>СНАРЯЖЕНИЕ И УЛИКИ</h2>
+          <h2>СНАРЯЖЕНИЕ</h2>
           <button id="btn-close-bag" class="btn-ghost" type="button">ЗАКРЫТЬ [TAB]</button>
         </div>
         <div class="bag-layout">
@@ -184,7 +210,7 @@
       </div>
     </div>
 
-    <!-- Pause Menu Modal (Mobile-first large buttons + PC Esc) -->
+    <!-- Pause Menu Modal -->
     <div id="modal-pause" class="modal-backdrop hidden">
       <div class="modal-card modal-pause">
         <div class="modal-head">
@@ -192,7 +218,7 @@
           <button id="btn-pause-close" class="btn-ghost" type="button">✕</button>
         </div>
         <div class="pause-stack">
-          <button id="btn-pause-resume" class="btn-primary" type="button">ПРОДОЛЖИТЬ ИГРУ</button>
+          <button id="btn-pause-resume" class="btn-primary" type="button">ПРОДОЛЖИТЬ</button>
           <button id="btn-pause-load" class="btn-ghost" type="button" disabled>НЕТ СОХРАНЕНИЯ</button>
           <div class="pause-row">
             <button id="btn-pause-mute" class="btn-ghost" type="button">ЗВУК: ВКЛ</button>
@@ -203,7 +229,7 @@
       </div>
     </div>
 
-    <!-- Atmospheric Chapter Debrief -->
+    <!-- Chapter Debrief -->
     <div id="modal-debrief" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-head">
@@ -220,34 +246,35 @@
         </div>
       </div>
     </div>
-    <!-- Mandatory Horizontal Orientation Prompt on Portrait Phones -->
+
+    <!-- Horizontal Orientation Prompt on Portrait Phones -->
     <div id="rotate-overlay" aria-live="polite">
       <div class="rotate-card">
         <div class="rotate-icon" aria-hidden="true">
           <div class="phone-frame"></div>
         </div>
         <h2>ПОВЕРНИТЕ ТЕЛЕФОН ГОРИЗОНТАЛЬНО</h2>
-        <p>Resident 2D адаптирована под широкий горизонтальный экран — поверните устройство, и игра сразу развернётся без искажений.</p>
+        <p>Игра рассчитана на широкий горизонтальный экран — поверните устройство для нормального обзора.</p>
         <button id="btn-lock-landscape" class="btn-primary rotate-btn" type="button">РАЗВЕРНУТЬ ГОРИЗОНТАЛЬНО ⛶</button>
       </div>
     </div>
   </div>
 
-  <script src="./js/vendor/three.min.js?v=s25"></script>
-  <script src="./js/render/weapons_art.js?v=s25"></script>
-  <script src="./js/core/input.js?v=s25"></script>
-  <script src="./js/core/audio.js?v=s25"></script>
-  <script src="./js/core/save_system.js?v=s25"></script>
-  <script src="./js/world/world_data.js?v=s25"></script>
-  <script src="./js/world/scene_manager.js?v=s25"></script>
-  <script src="./js/systems/vfx.js?v=s25"></script>
-  <script src="./js/systems/zombies.js?v=s25"></script>
-  <script src="./js/systems/player.js?v=s25"></script>
-  <script src="./js/systems/story_director.js?v=s25"></script>
-  <script src="./js/render/webgl_stage.js?v=s25"></script>
-  <script src="./js/render/dqs_rig.js?v=s25"></script>
-  <script src="./js/render/world_render.js?v=s25"></script>
-  <script src="./js/ui/hud.js?v=s25"></script>
-  <script src="./js/main.js?v=s25"></script>
+  <script src="./js/vendor/three.min.js?v=s26"></script>
+  <script src="./js/render/weapons_art.js?v=s26"></script>
+  <script src="./js/core/input.js?v=s26"></script>
+  <script src="./js/core/audio.js?v=s26"></script>
+  <script src="./js/core/save_system.js?v=s26"></script>
+  <script src="./js/world/world_data.js?v=s26"></script>
+  <script src="./js/world/scene_manager.js?v=s26"></script>
+  <script src="./js/systems/vfx.js?v=s26"></script>
+  <script src="./js/systems/zombies.js?v=s26"></script>
+  <script src="./js/systems/player.js?v=s26"></script>
+  <script src="./js/systems/story_director.js?v=s26"></script>
+  <script src="./js/render/webgl_stage.js?v=s26"></script>
+  <script src="./js/render/dqs_rig.js?v=s26"></script>
+  <script src="./js/render/world_render.js?v=s26"></script>
+  <script src="./js/ui/hud.js?v=s26"></script>
+  <script src="./js/main.js?v=s26"></script>
 </body>
 </html>

@@ -306,9 +306,9 @@
 
         float bloomR = uBloomRad[i];
         if (bloomR > 0.5) {
-          // Tight crisp optical bulb halo (NO muddy screen-wide fog wash!)
-          float u1 = dist / (bloomR * 0.72);
-          float halo = 0.28 / (1.0 + u1 * u1 * u1 * u1 * 0.35 + u1 * u1);
+          // Restrained subtle optical bulb halo (ZERO painted-on neon blob!)
+          float u1 = dist / (bloomR * 0.65);
+          float halo = 0.16 / (1.0 + u1 * u1 * u1 * u1 * 0.45 + u1 * u1);
           bloomOnly += lc.rgb * (lc.a * gain * halo);
         }
 
@@ -355,6 +355,7 @@
     _weaponTex: {},
     _weaponAspect: {},
     lastHeroMuzzle: null,
+    lastHeroFlashlight: null,
 
     // Shared GPU uniforms referenced by EVERY world & character ShaderMaterial!
     sharedUniforms: null,
@@ -488,7 +489,7 @@
       });
       this._hazeMesh = new T.Mesh(geo, this._hazeMat);
       this._hazeMesh.frustumCulled = false;
-      this._hazeMesh.renderOrder = 6000;
+      this._hazeMesh.renderOrder = 25000;
       // On CPU software WebGL (SwiftShader / embedded WebView fallback), skip fullscreen 8-light haze pass for 2x+ FPS!
       this._hazeMesh.visible = !this.isSoftwareGPU;
       this.scene.add(this._hazeMesh);

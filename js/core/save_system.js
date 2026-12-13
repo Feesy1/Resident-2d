@@ -45,6 +45,7 @@
       if (!p) return null;
       return {
         x: Math.round(p.x || 0),
+        y: Math.round(p.y || 0),
         facing: p.facing || 1,
         hp: Math.round(p.hp || 100),
         maxHp: Math.round(p.maxHp || 100),
@@ -174,6 +175,7 @@
       if (sm && sm.loadSceneImmediate) {
         sm.loadSceneImmediate(game, data.sceneId || 'highway_41', null, {
           exactX: sp.x,
+          exactY: sp.y,
           facing: sp.facing || 1,
           skipAutosave: true
         });

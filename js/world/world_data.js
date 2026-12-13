@@ -2,17 +2,32 @@
   'use strict';
 
   // ============================================================================
-  // GOLD-STANDARD VERTICAL SLICE WORLD DATA — «ШОССЕ 41 • 02:17»
-  // Pixel-exact streetlamp bulb coordinates, pure flat-base cover zones,
-  // dynamic narrative awareness, and sleek compact diegetic interaction markers.
+  // RESIDENT 2D — 2.5D DEPTH-ENABLED WORLD DATA & FULL-SCREEN INTERIORS
+  // - True walkable depth band [yMin..yMax] per scene (walk UP off asphalt
+  //   into sidewalk, gas station yard, cruiser door, and store entrance!)
+  // - Continuous perspective depth scaling getScaleAtY(y)
+  // - Unified dynamic Y-sorting getDepthOrder(y) for cars, props, hero & zombies
+  // - 100% FULL-SCREEN interiors with doorway-matched character scale (ZERO black boxes!)
+  // - Strict float precision (ZERO Math.round stepping judder at 144-240Hz!)
   // ============================================================================
 
   const NUM_ZONES = 2;
 
+  const DEFAULT_DEPTH = {
+    yMinFrac: 0.836,
+    yMaxFrac: 0.946,
+    defaultYFrac: 0.896,
+    scaleBack: 0.85,
+    scaleFront: 1.00
+  };
+
   const WorldData = {
     panelW: 1280,
     viewH: 720,
-    groundY: 630,
+    groundY: 645,
+    walkYMin: 602,
+    walkYMax: 681,
+    depthCfg: Object.assign({}, DEFAULT_DEPTH),
     scene: 'exterior',
     sceneId: 'highway_41',
     sceneName: 'ШОССЕ 41 • ПАТРУЛЬ 4-12',
@@ -42,27 +57,31 @@
     streetlamps: [],
     interactables: [],
 
+    // 100% FULL-SCREEN interior rect — ZERO 58% black-box margins!
     getInteriorRect() {
       const h = this.viewH || 720;
-      const roomW = Math.round(this.panelW * 0.58);
-      const roomH = Math.round(h * 0.58);
-      const x = Math.round((this.panelW - roomW) * 0.5);
-      const bottomY = Math.round(h * 0.90);
-      const y = bottomY - roomH;
-      const groundY = Math.round(y + roomH * 0.875);
-      return { x, y, w: roomW, h: roomH, bottomY, groundY };
+      const w = this.panelW || 1280;
+      return {
+        x: 0,
+        y: 0,
+        w: w,
+        h: h,
+        bottomY: h,
+        groundY: h * (this.depthCfg.defaultYFrac || 0.86)
+      };
     },
 
     syncMetrics(viewH) {
       const h = viewH || 720;
       this.viewH = h;
       this.panelW = Math.max(820, Math.round(h * (16 / 9)));
+      const d = this.depthCfg || DEFAULT_DEPTH;
+      this.walkYMin = h * d.yMinFrac;
+      this.walkYMax = h * d.yMaxFrac;
+      this.groundY = h * d.defaultYFrac;
       if (this.isInterior) {
-        const r = this.getInteriorRect();
-        this.groundY = r.groundY;
         this.worldWidth = this.panelW;
       } else {
-        this.groundY = Math.round(h * 0.875);
         this.worldWidth = this.panelW * (this.numZones || NUM_ZONES);
       }
       this._syncLamps();
@@ -75,6 +94,7 @@
       this.isSafeRoom = !!def.isSafeRoom;
       this.scene = def.isInterior ? 'interior' : 'exterior';
       this.numZones = def.numZones || 1;
+      this.depthCfg = Object.assign({}, DEFAULT_DEPTH, def.depth || {});
       this.syncMetrics(viewH || this.viewH || 720);
 
       const usedSet = new Set((mem && mem.usedIds) || []);
@@ -89,12 +109,11 @@
 
     _syncLamps() {
       const h = this.viewH;
-      // Pixel-exact glass diffuser centers measured directly from bg_road_a.png & bg_road_b.png!
       this.streetlamps = [
-        { id: 'lamp_a_left',  x: this.wx(0, 0.1094), y: Math.round(h * 0.0917), mode: 'steady',  rgb: [1.0, 0.66, 0.28], rad: 740, intensity: 1.55 },
-        { id: 'lamp_a_right', x: this.wx(0, 0.8109), y: Math.round(h * 0.0944), mode: 'flicker', rgb: [1.0, 0.62, 0.24], rad: 720, intensity: 1.48 },
-        { id: 'lamp_b_left',  x: this.wx(1, 0.1840), y: Math.round(h * 0.1300), mode: 'dead',    rgb: [0.7, 0.85, 1.0],  rad: 0,   intensity: 0.0  },
-        { id: 'lamp_b_right', x: this.wx(1, 0.8203), y: Math.round(h * 0.1417), mode: 'halogen', rgb: [0.76, 0.89, 1.0], rad: 700, intensity: 1.38 }
+        { id: 'lamp_a_left',  x: this.wx(0, 0.1094), y: h * 0.0917, mode: 'steady',  rgb: [1.0, 0.66, 0.28], rad: 740, intensity: 1.48 },
+        { id: 'lamp_a_right', x: this.wx(0, 0.8109), y: h * 0.0944, mode: 'flicker', rgb: [1.0, 0.62, 0.24], rad: 720, intensity: 1.40 },
+        { id: 'lamp_b_left',  x: this.wx(1, 0.1840), y: h * 0.1300, mode: 'dead',    rgb: [0.7, 0.85, 1.0],  rad: 0,   intensity: 0.0  },
+        { id: 'lamp_b_right', x: this.wx(1, 0.8203), y: h * 0.1417, mode: 'halogen', rgb: [0.76, 0.89, 1.0], rad: 700, intensity: 1.32 }
       ];
     },
 
@@ -117,18 +136,38 @@
       return this.groundY;
     },
 
-    getEntityScaleMult() {
-      // Strictly uniform realistic hero scale everywhere (~160px tall at 720p):
-      // Alex NEVER changes size between exterior highway and interior cutaway rooms!
-      return Math.max(0.75, Math.min(1.25, (this.viewH * 0.222) / 176.0));
+    // Continuous perspective depth factor t in [0..1] (0 = back wall/curb, 1 = foreground road/floor)
+    getDepthT(worldY) {
+      const y = (worldY !== undefined && worldY !== null) ? worldY : this.groundY;
+      const span = Math.max(1, this.walkYMax - this.walkYMin);
+      return Math.max(0, Math.min(1, (y - this.walkYMin) / span));
+    },
+
+    // True perspective-accurate character scale at any world Y!
+    getScaleAtY(worldY) {
+      const d = this.depthCfg || DEFAULT_DEPTH;
+      const t = this.getDepthT(worldY);
+      const baseScale = d.scaleBack + (d.scaleFront - d.scaleBack) * t;
+      return baseScale * (this.viewH / 720.0);
+    },
+
+    // Backwards-compatible default scale helper (uses player Y if provided or scene defaultY)
+    getEntityScaleMult(worldY) {
+      return this.getScaleAtY(worldY !== undefined ? worldY : this.groundY);
+    },
+
+    // Unified dynamic 2.5D Y-Sort renderOrder (24 sub-slots per world Y pixel -> 0 fighting!)
+    getDepthOrder(worldY) {
+      const y = (worldY !== undefined && worldY !== null) ? worldY : this.groundY;
+      return 600 + Math.round((y - 360) * 24);
     },
 
     wx(zone, u) {
-      if (this.isInterior) {
-        const r = this.getInteriorRect();
-        return Math.round(r.x + u * r.w);
-      }
-      return Math.round((zone + u) * this.panelW);
+      return (zone + u) * this.panelW;
+    },
+
+    wy(yFrac) {
+      return (yFrac !== undefined && yFrac !== null) ? (this.viewH * yFrac) : this.groundY;
     },
 
     reset(viewH) {
@@ -137,6 +176,7 @@
       this.isInterior = false;
       this.isSafeRoom = false;
       this.numZones = NUM_ZONES;
+      this.depthCfg = Object.assign({}, DEFAULT_DEPTH);
       this.syncMetrics(viewH || 720);
       this.scene = 'exterior';
       this.introRadioPlayed = false;
@@ -155,31 +195,32 @@
       this.azsGeneratorOn = false;
       this.storyFlags = {};
       this.choices = {};
-
-      // Fallback interactables (SceneManager overwrites with scene definition)
-      this.interactables = [
-        { id: 'cruiser_trunk',  zone: 0, u: 0.095, radius: 74, used: false, kind: 'cruiser_trunk',  label: 'Открыть багажник',       shortLabel: 'БАГАЖНИК', pyOff: -86,  pose: 'stand_work' },
-        { id: 'partner_gear',   zone: 0, u: 0.858, radius: 76, used: false, kind: 'partner_gear',   label: 'Сумка и рация Орлова',   shortLabel: 'СУМКА',    pyOff: -56,  pose: 'kneel_inspect' },
-        { id: 'sedan_trunk',    zone: 1, u: 0.180, radius: 74, used: false, kind: 'sedan_trunk',    label: 'Обыскать багажник',      shortLabel: 'БАГАЖНИК', pyOff: -84,  pose: 'stand_work' },
-        { id: 'checkpoint_end', zone: 1, u: 0.875, radius: 98, used: false, reusable: true, kind: 'checkpoint_end', label: 'Замок «АЗС 24»', shortLabel: 'ЗАМОК', pyOff: -112, pose: 'stand_work' }
-      ];
+      this.interactables = [];
     },
 
     getInteractableX(it) {
-      return this.wx(it.zone, it.u);
+      return this.wx(it.zone || 0, it.u || 0);
     },
 
+    getInteractableY(it) {
+      if (it && it.yFrac !== undefined && it.yFrac !== null) {
+        return this.viewH * it.yFrac;
+      }
+      return this.groundY;
+    },
+
+    // True 2D cover zones (crouching behind a car or barrier physically hides Alex!)
     getCoverZones() {
       if (this.isInterior) return [];
       if (this.sceneId === 'azs_yard') {
         return [
-          { id: 'azs_pumps', x0: this.wx(0, 0.24), x1: this.wx(0, 0.50) }
+          { id: 'azs_pumps', x0: this.wx(0, 0.25), x1: this.wx(0, 0.48), yMax: this.viewH * 0.80 }
         ];
       }
       return [
-        { id: 'cruiser', x0: this.wx(0, 0.060), x1: this.wx(0, 0.330) },
-        { id: 'barrier', x0: this.wx(0, 0.875), x1: this.wx(0, 0.985) },
-        { id: 'sedan',   x0: this.wx(1, 0.105), x1: this.wx(1, 0.410) }
+        { id: 'cruiser', x0: this.wx(0, 0.065), x1: this.wx(0, 0.325), yMax: this.viewH * 0.885 },
+        { id: 'barrier', x0: this.wx(0, 0.880), x1: this.wx(0, 0.985), yMax: this.viewH * 0.905 },
+        { id: 'sedan',   x0: this.wx(1, 0.115), x1: this.wx(1, 0.400), yMax: this.viewH * 0.892 }
       ];
     },
 
@@ -187,34 +228,46 @@
       if (!p || !p.crouching || this.isInterior) return false;
       const zones = this.getCoverZones();
       for (let i = 0; i < zones.length; i++) {
-        if (p.x >= zones[i].x0 && p.x <= zones[i].x1) return true;
+        const z = zones[i];
+        if (p.x >= z.x0 && p.x <= z.x1 && p.y <= z.yMax) return true;
       }
       return false;
     },
 
     resolveEntityX(prevX, nextX, isHero) {
       if (this.isInterior) {
-        const r = this.getInteriorRect();
-        const pad = Math.round(r.w * 0.115);
-        return Math.max(r.x + pad, Math.min(r.x + r.w - pad, nextX));
+        const pad = this.panelW * 0.085;
+        return Math.max(pad, Math.min(this.panelW - pad, nextX));
       }
-      const margin = 52;
+      const margin = 48;
       if (this.sceneId === 'azs_yard') {
-        return Math.max(margin, Math.min(this.wx(0, 0.905), nextX));
+        return Math.max(margin, Math.min(this.wx(0, 0.895), nextX));
       }
-      // Physical locked quarantine checkpoint gate blocks hero from running past «АЗС 24» without keycard!
-      const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.905) : (this.worldWidth - 68);
+      const gateStop = (!this.gateUnlocked && isHero) ? this.wx(1, 0.905) : (this.worldWidth - 64);
       return Math.max(margin, Math.min(gateStop, nextX));
+    },
+
+    // Clamp walkable depth Y smoothly inside scene floor/road trapezoid!
+    resolveEntityY(prevY, nextY, worldX) {
+      let yMin = this.walkYMin;
+      const yMax = this.walkYMax;
+      // On AZS 24 yard, left fence & right overturned truck limit how far back you can step at the far edges
+      if (this.sceneId === 'azs_yard' && worldX !== undefined) {
+        const u = worldX / Math.max(1, this.panelW);
+        if (u < 0.18) yMin = Math.max(yMin, this.viewH * 0.805);
+        else if (u > 0.78) yMin = Math.max(yMin, this.viewH * 0.785);
+      }
+      return Math.max(yMin, Math.min(yMax, nextY));
     },
 
     isSeparatedByWall() {
       return false;
     },
 
-    raycastSolidBlocker(x0, y0, dx, dy, maxDist) {
+    raycastSolidBlocker(x0, y0, dx, dy, maxDist, floorY) {
       let bestT = maxDist;
       let hitKind = null;
-      const gy = this.groundY + 6;
+      const gy = (floorY !== undefined ? floorY : this.walkYMax) + 8;
       if (dy > 1e-5) {
         const tg = (gy - y0) / dy;
         if (tg > 8 && tg < bestT) { bestT = tg; hitKind = 'ground'; }

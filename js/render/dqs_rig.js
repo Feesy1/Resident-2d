@@ -22,7 +22,7 @@
   const TEX_DRAW_H = 600;
   const TEX_POT_W = 512;
   const TEX_POT_H = 1024;
-  const VER = '?v=s25';
+  const VER = '?v=s26';
 
   const DQS_BASE = './assets/dqs/';
   const HERO_BASE = './assets/dqs/police/';
@@ -168,6 +168,56 @@
     g.beginPath();
     g.moveTo(52, 27.5); g.lineTo(104, 29); g.lineTo(118, 23.5);
     g.stroke();
+    const tex = new T.CanvasTexture(c);
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function buildFlashlightTex() {
+    const T = global.THREE;
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 36;
+    const g = c.getContext('2d');
+    // Dark knurled anodized aluminum police Maglite body
+    const bodyG = g.createLinearGradient(0, 10, 0, 26);
+    bodyG.addColorStop(0, '#475569');
+    bodyG.addColorStop(0.45, '#1e293b');
+    bodyG.addColorStop(1, '#090d14');
+    g.fillStyle = bodyG;
+    g.strokeStyle = '#04060a';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(8, 12, 54, 12, 3);
+    else g.rect(8, 12, 54, 12);
+    g.fill(); g.stroke();
+    // Subtle tactical grip knurling & side switch button
+    g.strokeStyle = '#334155';
+    g.lineWidth = 1.6;
+    for (let x = 16; x <= 44; x += 6) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x, 22); g.stroke(); }
+    g.fillStyle = '#94a3b8';
+    g.fillRect(51, 9, 7, 3.5);
+    // Flared aluminum lamp head bezel
+    g.fillStyle = '#334155';
+    g.strokeStyle = '#04060a';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(60, 11);
+    g.lineTo(78, 7);
+    g.lineTo(84, 7);
+    g.lineTo(84, 29);
+    g.lineTo(78, 29);
+    g.lineTo(60, 25);
+    g.closePath();
+    g.fill(); g.stroke();
+    // Bright glowing front lens glass
+    const lensG = g.createLinearGradient(83, 8, 91, 28);
+    lensG.addColorStop(0, '#fffbeb');
+    lensG.addColorStop(0.6, '#fef08a');
+    lensG.addColorStop(1, '#cbd5e1');
+    g.fillStyle = lensG;
+    g.fillRect(83, 9, 5, 18);
     const tex = new T.CanvasTexture(c);
     tex.minFilter = T.LinearFilter;
     tex.magFilter = T.LinearFilter;
@@ -681,7 +731,7 @@
         };
         this.copWalkerAsset = {
           id: 'walker_cop', isZombie: true, isCopZombie: true, nativeFacing: -1,
-          footPivot: this.walkerAsset.footPivot, pixelHeight: this.walkerAsset.pixelHeight, targetPx: this.walkerAsset.targetPx,
+          footPivot: [468.0, 1182.0], pixelHeight: this.walkerAsset.pixelHeight, targetPx: this.walkerAsset.targetPx,
           bones: wBones, renderOrder: cRig.render_order,
           layerTemplates: cTemplates, layerTextures: cTextures,
           atlasSize: [cAtlas.w, cAtlas.h],
@@ -690,6 +740,7 @@
         };
 
         this.knifeTex = buildTacticalKnifeTex();
+        this.flashTex = buildFlashlightTex();
         this.ready = true;
         if (onProgress) onProgress(1);
       });
@@ -724,6 +775,7 @@
       let weapMesh = null;
       let supMesh = null;
       let knifeMesh = null;
+      let flashMesh = null;
       if (!_sharedPlaneGeo) _sharedPlaneGeo = new T.PlaneGeometry(1, 1);
       if (!asset.isZombie) {
         weapMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(null));
@@ -737,13 +789,17 @@
         knifeMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.knifeTex || null));
         knifeMesh.frustumCulled = false; knifeMesh.visible = false;
         root.add(knifeMesh);
+
+        flashMesh = new T.Mesh(_sharedPlaneGeo, makeDqsMaterial(this.flashTex || null));
+        flashMesh.frustumCulled = false; flashMesh.visible = false;
+        root.add(flashMesh);
       }
 
       const sp = global.StageWebGL;
       if (sp && sp.scene) sp.scene.add(root);
       return {
         asset: asset, root: root, layers: layers,
-        weapMesh: weapMesh, supMesh: supMesh, knifeMesh: knifeMesh
+        weapMesh: weapMesh, supMesh: supMesh, knifeMesh: knifeMesh, flashMesh: flashMesh
       };
     },
 
@@ -778,12 +834,21 @@
       this._heroState = null;
     },
 
+    snapHolstered() {
+      if (this._heroState) {
+        this._heroState.drawT = 0;
+        this._heroState.shootT = 0.38;
+        this._heroState.mode = 'holster_idle';
+        this._heroState.blendActive = false;
+      }
+    },
+
     _getHeroState(time) {
       if (!this._heroState && this.heroAsset) {
         const poseAngles = {};
         for (let i = 0; i < this.heroAsset.bones.length; i++) poseAngles[this.heroAsset.bones[i].name] = 0;
         this._heroState = {
-          mode: 'holster_idle', walkT: 0, crouchWalkT: 0, shootT: 0.38, drawT: 0.0,
+          mode: 'holster_idle', walkT: 0, crouchWalkT: 0, shootT: 0.38, drawT: 0.0, flashRaise: 0.0,
           lastTime: time, prevShotKick: 0, prevWalkPhase: 0, prevWeaponId: 'pistol',
           crouchBlend: 0, smoothPitch: 0,
           blendActive: false, blendT: 0, blendDur: 0.11, blendUpperOnly: false,
@@ -829,10 +894,10 @@
 
       const facing = (p.facing || 1) >= 0 ? 1 : -1;
       const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
-      const vxAbs = Math.abs(p.vx || 0);
-      const moving = vxAbs > 14;
+      const scaleMultEarly = opts.scaleMult || 1.0;
+      const moveMag = Math.hypot(p.vx || 0, (p.vy || 0) * 1.45);
+      const moving = moveMag > 10 && !p.strugglePose;
       const meleeSwing = p.meleeSwing || 0;
-      // Keep native service pistol in hand during emergency shove (ZERO phantom crowbar!)
       const wid = p.activeWeapon || 'pistol';
       const useNativePistol = (wid === 'pistol');
       const ws = WEAPON_SPECS[wid] || WEAPON_SPECS.pistol;
@@ -844,7 +909,6 @@
 
       const isReloading = !!(p.reloading && !ws.isMelee);
       const isFiringAnim = !!(!ws.isMelee && !isReloading && (st.shootT < 0.34 || (p.muzzleFlash || 0) > 0));
-      // Holstered calmly by default & in Safe Rooms; flashlight [F] no longer forces pistol out!
       const wantDrawn = !useNativePistol || isReloading || isFiringAnim || meleeSwing > 0 || !!p.weaponReady;
 
       if (!useNativePistol || freshShot || isFiringAnim || isReloading) {
@@ -857,14 +921,22 @@
       const isHolstered = !!(useNativePistol && st.drawT <= 0.04);
       const isDrawing = !!(useNativePistol && st.drawT > 0.04 && st.drawT < 1.44);
 
+      // Smooth tactical flashlight arm draw / lower animation (0 -> 1 over ~0.22s!)
+      const wantFlash = !!(p.flashlightOn && !p.actionPose && !p.strugglePose && !isReloading);
+      const flTarget = wantFlash ? 1.0 : 0.0;
+      st.flashRaise = (st.flashRaise || 0) + (flTarget - (st.flashRaise || 0)) * (1 - Math.exp(-14.0 * dt));
+      if (st.flashRaise < 0.005) st.flashRaise = 0;
+
       if (moving) {
-        const speedScale = Math.max(1.35, Math.min(2.90, vxAbs / 98));
-        const walkDir = (p.vx * facing < -5) ? -1 : 1;
+        // EXACT measured 1:1 root-motion walk lock (walk = 93.0 px/s, pistol_walk = 76.6 px/s at scale 1.0)
         const clipName = isHolstered ? 'walk' : 'pistol_walk';
+        const natSpd = (isHolstered ? 93.0 : 76.6) * Math.max(0.55, scaleMultEarly);
+        const speedScale = Math.max(0.35, Math.min(2.75, moveMag / Math.max(12, natSpd)));
+        const walkDir = ((p.vx || 0) * facing < -6) ? -1 : 1;
         const walkDur = asset.animations[clipName].duration_sec;
         st.walkT = ((st.walkT + dt * speedScale * walkDir) % walkDur + walkDur) % walkDur;
         if (p.crouching) {
-          st.crouchWalkT = (st.crouchWalkT || 0) + dt * (vxAbs / 62) * walkDir * Math.PI * 2;
+          st.crouchWalkT = (st.crouchWalkT || 0) + dt * (moveMag / Math.max(24, 62 * scaleMultEarly)) * walkDir * Math.PI * 2;
         }
         const phase = st.walkT / walkDur;
         const prevP = st.prevWalkPhase;
@@ -993,18 +1065,27 @@
         holsterEmpty = false; pistolVisible = false; holsterFrontOver = false; magVisible = false; slideBackPx = 0;
       }
 
-      // TRUE SMOOTH MOUSE FREE-AIM PITCH (chest + head + arms track exact mouse cursor!)
+      // TRUE SMOOTH MOUSE FREE-AIM PITCH (chest + head + arms track cursor for BOTH gun AND held flashlight!)
       const activePose = p.actionPose || null;
-      const targetPitch = (!isHolstered && !isReloading && meleeSwing <= 0 && !activePose)
+      const holdingFlashSolo = !!(isHolstered && st.flashRaise > 0.02);
+      const targetPitch = ((!isHolstered || holdingFlashSolo) && !isReloading && meleeSwing <= 0 && !activePose && !p.strugglePose)
         ? Math.max(-46, Math.min(48, p.aimPitchDeg || 0))
         : (activePose === 'kneel_inspect' ? -32 : (activePose === 'stand_work' ? -18 : 0));
       if (st.lastFacing !== undefined && st.lastFacing !== facing) {
-        // Carry aim pitch gently across facing flip so character never jerks violently!
         st.smoothPitch = st.smoothPitch * 0.65 + targetPitch * 0.35;
       }
       st.lastFacing = facing;
-      st.smoothPitch += (targetPitch - st.smoothPitch) * Math.min(1, dt * 24);
-      if (Math.abs(st.smoothPitch) > 0.15) {
+      st.smoothPitch += (targetPitch - st.smoothPitch) * (1 - Math.exp(-22.0 * dt));
+
+      // Dedicated held-flashlight arm raise when gun is holstered! (Exact horizontal chest-level police Maglite hold!)
+      if (holdingFlashSolo && !activePose && !p.strugglePose) {
+        const fr = st.flashRaise;
+        const invF = 1 - fr;
+        _tgtAngA.upper_arm_R = (_tgtAngA.upper_arm_R || 0) * invF + (84 + st.smoothPitch * 0.65) * fr;
+        _tgtAngA.forearm_R   = (_tgtAngA.forearm_R || 0) * invF + (16 + st.smoothPitch * 0.25) * fr;
+        _tgtAngA.chest       = (_tgtAngA.chest || 0) + (-5 + st.smoothPitch * 0.14) * fr;
+        _tgtAngA.head        = (_tgtAngA.head || 0) + (4 + st.smoothPitch * 0.30) * fr;
+      } else if (!isHolstered && Math.abs(st.smoothPitch) > 0.15) {
         const pd = st.smoothPitch;
         _tgtAngA.chest = (_tgtAngA.chest || 0) + pd * 0.14;
         _tgtAngA.head = (_tgtAngA.head || 0) + pd * 0.34;
@@ -1012,6 +1093,22 @@
         _tgtAngA.forearm_R = (_tgtAngA.forearm_R || 0) + pd * 0.24;
         _tgtAngA.upper_arm_L = (_tgtAngA.upper_arm_L || 0) + pd * 0.56;
         _tgtAngA.forearm_L = (_tgtAngA.forearm_L || 0) + pd * 0.28;
+      }
+
+      // First-Encounter Ground Struggle / Grapple Pose (knocked back onto knee, bracing infected off chest!)
+      if (p.strugglePose) {
+        const trem = Math.sin(time * 28.0) * 3.5;
+        _tgtAngA.pelvis      = 24;
+        _tgtAngA.spine_lower = 16;
+        _tgtAngA.chest       = 18 + trem * 0.5;
+        _tgtAngA.head        = -18 + trem * 0.4;
+        _tgtAngA.upper_arm_R = 98 + trem;
+        _tgtAngA.forearm_R   = 32 - trem;
+        _tgtAngA.upper_arm_L = 88 - trem;
+        _tgtAngA.forearm_L   = 40 + trem;
+        _tgtAngA.thigh_L     = 72; _tgtAngA.shin_L = -94; _tgtAngA.foot_L = 22;
+        _tgtAngA.thigh_R     = 28; _tgtAngA.shin_R = -96; _tgtAngA.foot_R = 54;
+        _tgtOffA.pelvis      = [-24, 155];
       }
 
       // Realistic Grounded Tactical Crouch & Dedicated Bent-Knee Stealth Crouch-Walk!
@@ -1114,17 +1211,16 @@
       const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
       const sx = p.x - sp._cameraX;
       const sy = (sp.worldH || 720) - p.y;
-      // Clean Z-Order: crouched hero in cover sits BEHIND vehicles/barriers (500 < 650),
-      // while standing hero & living zombies ALWAYS stay IN FRONT of vehicles (1200+)!
-      const inCoverNow = !!(global.WorldData && global.WorldData.isPlayerInCover(p));
-      const baseOrd = inCoverNow ? 500 : (1200 + (++sp._drawSeq) * 30);
+      // TRUE DYNAMIC 2.5D Y-SORTING (behind cars when y < carY, in front when y >= carY!)
+      const wdRef = global.WorldData;
+      const baseOrd = wdRef && wdRef.getDepthOrder ? wdRef.getDepthOrder(p.y) : (1200 + (++sp._drawSeq) * 30);
 
       rec.root.position.set(sx, sy, 0);
       rec.root.rotation.z = 0;
       rec.root.scale.set(1, 1, 1);
 
       const footX = asset.footPivot[0];
-      const footLock = st.crouchBlend > 0.05 ? 1.0 : 0.94;
+      const footLock = p.strugglePose ? 0.0 : (st.crouchBlend > 0.05 ? 1.0 : 0.94);
       const footY = computeGroundedFootY(fk, asset.footPivot[1], 1134.0, footLock) - 48.0 * st.crouchBlend;
       const blinkAlpha = (p.invuln > 0 && Math.floor(time * 22) % 2 === 0) ? 0.62 : 1.0;
       const isHurt = hFl > 0.16;
@@ -1133,6 +1229,7 @@
       if (rec.weapMesh) rec.weapMesh.visible = false;
       if (rec.supMesh) rec.supMesh.visible = false;
       if (rec.knifeMesh) rec.knifeMesh.visible = false;
+      if (rec.flashMesh) rec.flashMesh.visible = false;
 
       const order = this._getPoliceRenderOrder(rec, pistolVisible, holsterFrontOver, magVisible, !useNativePistol);
       let extWeapOrd = baseOrd + 7;
@@ -1203,10 +1300,53 @@
         rec.knifeMesh.visible = true;
       }
 
-      // Compute exact muzzle world position + visible suppressor / shotgun / crowbar!
-      const pr = fk.prop_R;
+      // Render visible tactical aluminum flashlight in Alex's hand + output exact lens tip world position!
       const pitchRad = (st.smoothPitch * Math.PI) / 180.0;
       const aimWorldRad = facing > 0 ? -pitchRad : (Math.PI + pitchRad); // Screen Y-down angle!
+      sp.lastHeroFlashlight = { worldX: p.x, worldY: p.y - 94 * scaleMult, aimRad: aimWorldRad, active: false, gain: 0 };
+
+      if (st.flashRaise > 0.04 && rec.flashMesh && this.flashTex) {
+        const handBone = isHolstered ? (fk.forearm_R || fk.upper_arm_R) : (fk.forearm_L || fk.forearm_R);
+        if (handBone) {
+          const handPt = handBone.worldTail || handBone.worldHead;
+          const hx = (handPt[0] - footX) * scalePx * flipSign;
+          const hy = (footY - handPt[1]) * scalePx;
+          const flW = 34 * scaleMult;
+          const flH = 12.5 * scaleMult;
+          // Angle in Y-up Three.js local coords matches pitchRad!
+          const flRot = pitchRad * flipSign;
+          const dirX = Math.cos(flRot) * flipSign;
+          const dirY = Math.sin(flRot) * flipSign;
+          const cx = hx + dirX * flW * 0.34;
+          const cy = hy + dirY * flW * 0.34;
+          rec.flashMesh.position.set(cx, cy, 0);
+          rec.flashMesh.rotation.z = flRot;
+          rec.flashMesh.scale.set(flW * flipSign, flH, 1);
+          rec.flashMesh.material.side = wantSide;
+          if (rec.flashMesh.material.uniforms) {
+            rec.flashMesh.material.uniforms.uMap.value = this.flashTex;
+            rec.flashMesh.material.uniforms.uTint.value.set(1.0, 1.0, 1.0);
+            rec.flashMesh.material.uniforms.uOpacity.value = blinkAlpha * Math.min(1, st.flashRaise * 2.2);
+            rec.flashMesh.material.uniforms.uFlash.value = isHurt ? 0.9 : 0.0;
+          }
+          rec.flashMesh.renderOrder = isHolstered ? (baseOrd + 18) : (baseOrd + 17);
+          rec.flashMesh.visible = true;
+
+          // Exact front glass lens tip in world coordinates (Y-down)!
+          const tipLocX = hx + dirX * flW * 0.84;
+          const tipLocY = hy + dirY * flW * 0.84;
+          sp.lastHeroFlashlight = {
+            worldX: p.x + tipLocX,
+            worldY: p.y - tipLocY,
+            aimRad: aimWorldRad,
+            active: st.flashRaise > 0.20,
+            gain: Math.min(1, Math.max(0, (st.flashRaise - 0.15) / 0.85))
+          };
+        }
+      }
+
+      // Compute exact muzzle world position + visible suppressor / shotgun / crowbar!
+      const pr = fk.prop_R;
 
       if (useNativePistol && pr && asset.pistolAnchors) {
         const c = Math.cos(pr.rad);
@@ -1403,6 +1543,7 @@
       st.lastAttackLunge = attackLunge;
 
       let faceName = st.faceName || 'neutral';
+      const scaleMult = (opts.scaleMult || 1.0) * (z.scaleVar || 1.0);
       if (st.state === 'dead') {
         // Mathematically grounded 4-stage articulated skeletal collapse onto wet asphalt:
         // Knees buckle -> heavy slam flat -> ALL limbs (head, torso, arms, boots) rest flush on y=1110..1165
@@ -1482,10 +1623,11 @@
         const res = sampleClipInto(asset, 'aggro_transform', roarT, _tgtAngA, _tgtOffA);
         faceName = (res && res.refKf && res.refKf.face_a) || (roarT >= 0.72 ? 'roar_max' : 'aggro');
       } else if (st.state === 'aggro_walk') {
-        const aggroRate = Math.max(0.68, Math.min(1.48, moveSpd / 150.6));
-        st.stateT += dt * aggroRate * speedMult;
+        // EXACT measured 1:1 root-motion lock (aggro_walk natural 1x = 169.0 px/s * scaleMult -> ZERO moonwalking!)
+        const aggroNat = 169.0 * Math.max(0.50, scaleMult);
+        const aggroRate = Math.max(0.28, Math.min(1.65, moveSpd / Math.max(18, aggroNat)));
+        st.stateT += dt * aggroRate;
         const res = sampleClipInto(asset, 'aggro_walk', st.stateT, _tgtAngA, _tgtOffA);
-        // Ease over-steep forward lean slightly so zombie looks menacing and grounded
         _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 4.0;
         _tgtAngA.chest = (_tgtAngA.chest || 0) - 4.5;
         _tgtAngA.head = (_tgtAngA.head || 0) + 5.0;
@@ -1505,8 +1647,10 @@
         _tgtAngA.head = (_tgtAngA.head || 0) + 4.5;
         faceName = (res && res.refKf && res.refKf.face_a) || 'aggro_idle';
       } else if (st.state === 'walk') {
-        const calmRate = Math.max(0.75, Math.min(1.80, moveSpd / 22.0));
-        st.stateT += dt * calmRate * speedMult;
+        // EXACT measured 1:1 root-motion lock (calm walk natural 1x = 13.9 px/s * scaleMult -> ZERO ice-skating!)
+        const calmNat = 13.9 * Math.max(0.50, scaleMult);
+        const calmRate = Math.max(0.25, Math.min(2.20, moveSpd / Math.max(5, calmNat)));
+        st.stateT += dt * calmRate;
         const res = sampleClipInto(asset, 'walk', st.stateT, _tgtAngA, _tgtOffA);
         _tgtAngA.spine_lower = (_tgtAngA.spine_lower || 0) - 4.5;
         _tgtAngA.chest = (_tgtAngA.chest || 0) - 5.0;
@@ -1550,18 +1694,18 @@
       applyStateBlend(asset, st, _tgtAngA, _tgtOffA, dt);
 
       const fk = solveFK(asset.bones, st.poseAngles, st.poseOffsets, _tmpFk);
-      const scaleMult = (opts.scaleMult || 1.0) * (z.scaleVar || 1.0);
       const scalePx = (asset.targetPx * scaleMult) / asset.pixelHeight;
       const facing = (z.facing || -1) >= 0 ? 1 : -1;
       const flipSign = facing === asset.nativeFacing ? 1.0 : -1.0;
 
       const sx = z.x - sp._cameraX;
       const sy = (sp.worldH || 720) - (z.y - (z.jumpY || 0));
-      // Dead corpses lie on wet asphalt (820..980): ABOVE blood puddles (740) and
-      // BELOW living zombies & standing hero (1200+) so living feet step over corpses!
+      // Dead corpses lie flat on asphalt (530..580, above blood pools 500..524, below all living feet!)
+      // Living zombies use exact unified 2.5D Y-Sort depth order!
+      const wdRef = global.WorldData;
       const baseOrd = z.dead
-        ? (820 + ((z.id || 1) % 6) * 26)
-        : (1200 + (++sp._drawSeq) * 30);
+        ? (530 + ((z.id || 1) % 6) * 8)
+        : ((wdRef && wdRef.getDepthOrder ? wdRef.getDepthOrder(z.y) : 1200) + ((z.id || 1) % 3));
 
       // ZERO cardboard root rotation on death — articulated bone collapse lies flat on asphalt!
       rec.root.position.set(sx, sy, 0);

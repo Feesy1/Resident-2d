@@ -2,10 +2,10 @@
   'use strict';
 
   // ============================================================================
-  // RESIDENT 2D — IN-ENGINE STORY DIRECTOR (SCENES, DIALOGUE & MORAL CHOICES)
-  // Drives scripted horror encounters (first zombie reveal, radio breakthroughs,
-  // Orlov dialogues, and branching choices for the 3 endings) directly on the
-  // live game stage — mobile-touch friendly and zero clunky popups!
+  // RESIDENT 2D — IN-ENGINE STORY DIRECTOR (CINEMA SUBTITLES, STRUGGLE & CHOICES)
+  // - Razor-sharp native vector DOM subtitles (ZERO blurry 720p Canvas text!)
+  // - Real Foley radio squelch (ZERO robotic Silero TTS!)
+  // - Supports interactive 'struggle' ground-grapple QTE step & smooth entity lunge
   // ============================================================================
 
   const StoryDirector = {
@@ -19,45 +19,11 @@
     _barsAlpha: 0,
     _activeLine: null,
     _activeChoice: null,
+    _activeStruggle: null,
     _camFocusX: null,
     _moveTarget: null,
-    _voAudio: null,
 
-    _stopVoice() {
-      if (this._voAudio) {
-        try {
-          this._voAudio.pause();
-          this._voAudio.currentTime = 0;
-        } catch (_) {}
-        this._voAudio = null;
-      }
-    },
-
-    setMuted(m) {
-      if (this._voAudio) {
-        this._voAudio.muted = !!m;
-      }
-    },
-
-    _playVoice(voName, isRadio) {
-      this._stopVoice();
-      if (!voName) return;
-      try {
-        const a = new Audio('./assets/audio/vo/' + voName + '.mp3?v=s25');
-        a.preload = 'auto';
-        a.volume = isRadio ? 0.95 : 0.92;
-        a.muted = !!(global.AudioSys && global.AudioSys.muted);
-        this._voAudio = a;
-        // Extend subtitle duration automatically if spoken voice clip is slightly longer
-        a.addEventListener('loadedmetadata', () => {
-          if (this._voAudio === a && this._activeLine && isFinite(a.duration) && a.duration > 0.3) {
-            this._activeLine.dur = Math.max(this._activeLine.dur, a.duration + 0.35);
-          }
-        });
-        const pr = a.play();
-        if (pr && pr.catch) pr.catch(() => {});
-      } catch (_) {}
-    },
+    setMuted() {},
 
     init() {
       const overlay = document.getElementById('story-choice-overlay');
@@ -69,11 +35,15 @@
           this._pickChoice(idx);
         });
       }
-      // Allow clean screen tap anywhere during a dialogue beat on phones/PC to advance!
       const root = document.getElementById('game-root');
       if (root) {
         root.addEventListener('pointerdown', (e) => {
-          if (!this.active || !this._activeLine || this._activeChoice) return;
+          if (!this.active) return;
+          if (this._activeStruggle) {
+            this._completeStruggle();
+            return;
+          }
+          if (!this._activeLine || this._activeChoice) return;
           if (e.target && e.target.closest && e.target.closest('button')) return;
           if (this._stepT >= 0.35) {
             this._advance();
@@ -83,7 +53,7 @@
     },
 
     isBlocking() {
-      return !!(this.active && (this._lockInput || this._activeChoice));
+      return !!(this.active && (this._lockInput || this._activeChoice || this._activeStruggle));
     },
 
     play(steps, opts, onComplete) {
@@ -101,35 +71,87 @@
       this._barsTarget = o.bars !== false ? 1 : 0;
       this._activeLine = null;
       this._activeChoice = null;
+      this._activeStruggle = null;
       this._camFocusX = null;
       this._moveTarget = null;
       this._hideChoiceUI();
+      this._hideSubtitleUI();
+      this._hideStruggleUI();
       const hud = document.getElementById('hud');
       if (hud && this._lockInput) hud.classList.add('story-hidden');
       this._advance();
     },
 
     stop() {
-      this._stopVoice();
       this.active = false;
       this._steps = [];
       this._idx = 0;
       this._activeLine = null;
       this._activeChoice = null;
+      this._activeStruggle = null;
       this._camFocusX = null;
       this._moveTarget = null;
       this._barsTarget = 0;
       this._hideChoiceUI();
+      this._hideSubtitleUI();
+      this._hideStruggleUI();
+      if (global.Game && global.Game.player) global.Game.player.strugglePose = false;
       const hud = document.getElementById('hud');
       if (hud) hud.classList.remove('story-hidden');
     },
 
+    _showSubtitleUI(line) {
+      const box = document.getElementById('story-subtitles');
+      const spk = document.getElementById('sub-speaker');
+      const txt = document.getElementById('sub-text');
+      const hint = document.getElementById('sub-hint');
+      if (!box || !spk || !txt) return;
+      spk.textContent = (line.radio ? 'РАЦИЯ • ' : '') + line.speaker;
+      spk.style.color = line.color || '#d6b482';
+      txt.textContent = line.text;
+      if (hint) {
+        const isTouch = !!(global.InputSys && global.InputSys.isTouch);
+        hint.textContent = isTouch ? 'Нажми — далее' : 'Пробел — далее';
+      }
+      box.classList.remove('hidden');
+    },
+
+    _hideSubtitleUI() {
+      const box = document.getElementById('story-subtitles');
+      if (box) box.classList.add('hidden');
+    },
+
+    _showStruggleUI(label) {
+      const el = document.getElementById('struggle-prompt');
+      const tx = document.getElementById('struggle-text');
+      if (!el || !tx) return;
+      const isTouch = !!(global.InputSys && global.InputSys.isTouch);
+      tx.textContent = label || (isTouch ? 'НАЖМИ НА ЭКРАН — ОТТОЛКНУТЬ!' : '[ПРОБЕЛ / V / ЛКМ] ОТТОЛКНУТЬ!');
+      el.classList.remove('hidden');
+    },
+
+    _hideStruggleUI() {
+      const el = document.getElementById('struggle-prompt');
+      if (el) el.classList.add('hidden');
+    },
+
+    _completeStruggle() {
+      const st = this._activeStruggle;
+      if (!st) return;
+      this._activeStruggle = null;
+      this._hideStruggleUI();
+      if (typeof st.onEscape === 'function') st.onEscape(global.Game);
+      this._advance();
+    },
+
     _advance() {
-      this._stopVoice();
       this._activeLine = null;
       this._activeChoice = null;
+      this._activeStruggle = null;
       this._moveTarget = null;
       this._hideChoiceUI();
+      this._hideSubtitleUI();
+      this._hideStruggleUI();
       this._idx++;
       this._stepT = 0;
 
@@ -177,17 +199,22 @@
         if (s.type === 'say') {
           this._activeLine = {
             speaker: s.speaker || 'АЛЕКС',
-            color: s.color || (s.radio ? '#7dd3fc' : '#fcd34d'),
+            color: s.color || (s.radio ? '#7dd3fc' : '#e2c592'),
             text: s.text || '',
             radio: !!s.radio,
-            dur: s.dur || Math.max(2.6, Math.min(6.2, 1.4 + (s.text || '').length * 0.048)),
+            dur: s.dur || Math.max(2.6, Math.min(5.8, 1.5 + (s.text || '').length * 0.046)),
             auto: s.auto !== false
           };
-          if (s.vo) {
-            this._playVoice(s.vo, !!s.radio);
-          } else if (s.radio && global.AudioSys && global.AudioSys.playRadioStatic) {
+          if (s.radio && global.AudioSys && global.AudioSys.playRadioStatic) {
             global.AudioSys.playRadioStatic();
           }
+          this._showSubtitleUI(this._activeLine);
+          return;
+        }
+        if (s.type === 'struggle') {
+          this._activeStruggle = s;
+          if (typeof s.onStart === 'function') s.onStart(global.Game);
+          this._showStruggleUI(s.label);
           return;
         }
         if (s.type === 'choice') {
@@ -196,7 +223,7 @@
           return;
         }
         if (s.type === 'moveHero') {
-          this._moveTarget = { x: s.x, speed: s.speed || 125 };
+          this._moveTarget = { x: s.x, y: s.y, speed: s.speed || 115 };
           return;
         }
         if (s.type === 'wait') {
@@ -205,7 +232,6 @@
         this._idx++;
       }
 
-      // Finished all steps cleanly!
       const cb = this._onComplete;
       this.stop();
       if (global.HudSys && global.HudSys._syncCursor) global.HudSys._syncCursor();
@@ -218,7 +244,7 @@
       const listEl = document.getElementById('story-choice-list');
       if (!box || !promptEl || !listEl) return;
 
-      promptEl.textContent = step.prompt || 'ВЫБОР ДЕЙСТВИЯ';
+      promptEl.textContent = step.prompt || 'ВЫБОР';
       listEl.innerHTML = '';
       const opts = step.options || [];
       for (let i = 0; i < opts.length; i++) {
@@ -254,7 +280,6 @@
         global.WorldData.storyFlags[picked.flag] = picked.value !== undefined ? picked.value : true;
       }
       if (Array.isArray(picked.next) && picked.next.length) {
-        // Splice branch steps right after current choice!
         const args = [this._idx + 1, 0].concat(picked.next);
         Array.prototype.splice.apply(this._steps, args);
       }
@@ -262,7 +287,6 @@
     },
 
     update(dt, game) {
-      // Smoothly animate subtle cinema bars in/out even right after stop()
       const spd = 4.5;
       if (this._barsAlpha < this._barsTarget) {
         this._barsAlpha = Math.min(this._barsTarget, this._barsAlpha + dt * spd);
@@ -276,11 +300,20 @@
       const cur = this._steps[this._idx];
       if (!cur) return;
 
-      // Camera smooth focus override if active
       if (this._camFocusX !== null && global.WorldData) {
         const maxCam = Math.max(0, global.WorldData.worldWidth - game.viewW);
         const tgt = Math.max(0, Math.min(maxCam, this._camFocusX - game.viewW * 0.5));
-        game.cameraX += (tgt - game.cameraX) * Math.min(1, dt * 4.5);
+        game.cameraX += (tgt - game.cameraX) * (1 - Math.exp(-4.5 * dt));
+      }
+
+      if (this._activeStruggle) {
+        const st = this._activeStruggle;
+        if (typeof st.onTick === 'function') st.onTick(dt, this._stepT, game);
+        const pressed = inp && (inp.consume('Space') || inp.consume('KeyV') || inp.consume('KeyE') || inp.mouseJustPressed);
+        if ((pressed && this._stepT >= 0.22) || this._stepT >= (st.maxDur || 2.1)) {
+          this._completeStruggle();
+        }
+        return;
       }
 
       if (this._activeChoice) {
@@ -303,15 +336,19 @@
       if (this._moveTarget && game.player) {
         const p = game.player;
         const dx = this._moveTarget.x - p.x;
-        if (Math.abs(dx) <= 6) {
+        const dy = (this._moveTarget.y !== undefined ? (this._moveTarget.y - p.y) : 0);
+        if (Math.hypot(dx, dy) <= 6) {
           p.x = this._moveTarget.x;
-          p.vx = 0;
+          if (this._moveTarget.y !== undefined) p.y = this._moveTarget.y;
+          p.vx = 0; p.vy = 0;
           this._advance();
         } else {
-          const dir = dx > 0 ? 1 : -1;
-          p.facing = dir;
-          p.vx = dir * this._moveTarget.speed;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          p.facing = dx >= 0 ? 1 : -1;
+          p.vx = (dx / dist) * this._moveTarget.speed;
+          p.vy = (dy / dist) * this._moveTarget.speed * 0.6;
           p.x += p.vx * dt;
+          p.y += p.vy * dt;
         }
         return;
       }
@@ -325,8 +362,7 @@
     renderOverlay(ctx, game) {
       const w = game.viewW;
       const h = game.viewH;
-      const barH = Math.round(h * 0.056 * this._barsAlpha);
-
+      const barH = Math.round(h * 0.052 * this._barsAlpha);
       if (barH > 0) {
         ctx.save();
         ctx.fillStyle = '#03050a';
@@ -334,69 +370,6 @@
         ctx.fillRect(0, h - barH, w, barH);
         ctx.restore();
       }
-
-      if (!this.active || !this._activeLine || this._activeChoice) return;
-      const line = this._activeLine;
-      const fade = Math.min(1, this._stepT / 0.18);
-
-      ctx.save();
-      ctx.globalAlpha = fade;
-      const fontSize = Math.round(Math.max(13.5, Math.min(17.5, w * 0.0165)));
-      ctx.font = '600 ' + fontSize + 'px "Segoe UI", system-ui, sans-serif';
-      const maxW = Math.min(720, w - 56);
-      const words = line.text.split(' ');
-      const lines = [];
-      let cur = '';
-      for (let i = 0; i < words.length; i++) {
-        const test = cur ? (cur + ' ' + words[i]) : words[i];
-        if (ctx.measureText(test).width > maxW && cur) {
-          lines.push(cur);
-          cur = words[i];
-        } else {
-          cur = test;
-        }
-      }
-      if (cur) lines.push(cur);
-
-      const lineH = Math.round(fontSize * 1.38);
-      const totalH = lines.length * lineH;
-      const baseY = h - barH - totalH - 24;
-
-      const grad = ctx.createLinearGradient(0, baseY - 38, 0, h - barH + 2);
-      grad.addColorStop(0, 'rgba(3, 5, 10, 0)');
-      grad.addColorStop(0.55, 'rgba(3, 5, 10, 0.56)');
-      grad.addColorStop(1, 'rgba(3, 5, 10, 0.84)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, baseY - 38, w, (h - barH + 2) - (baseY - 38));
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = 'rgba(3, 5, 10, 0.94)';
-
-      const speakerTag = (line.radio ? '📡 ' : '') + line.speaker;
-      ctx.font = '700 ' + Math.round(Math.max(10.5, fontSize * 0.68)) + 'px Consolas, monospace';
-      ctx.strokeText(speakerTag, w * 0.5, baseY - 18);
-      ctx.fillStyle = line.color;
-      ctx.fillText(speakerTag, w * 0.5, baseY - 18);
-
-      ctx.font = '600 ' + fontSize + 'px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = '#f8fafc';
-      for (let i = 0; i < lines.length; i++) {
-        const ly = baseY + i * lineH;
-        ctx.strokeText(lines[i], w * 0.5, ly);
-        ctx.fillText(lines[i], w * 0.5, ly);
-      }
-
-      // Subtle advance hint on bottom right
-      ctx.font = '600 10.5px Consolas, monospace';
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.65)';
-      ctx.textAlign = 'right';
-      const isTouch = !!(global.InputSys && global.InputSys.isTouch);
-      ctx.fillText(isTouch ? 'ТАП — ДАЛЕЕ ▸' : '[ПРОБЕЛ] ДАЛЕЕ ▸', w - 22, h - barH - 16);
-      ctx.restore();
     }
   };
 

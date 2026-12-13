@@ -2,20 +2,21 @@
   'use strict';
 
   // ============================================================================
-  // OFFICER ALEX CONTROLLER — TENSE SURVIVAL HORROR BALLISTICS & MOVEMENT
-  // - Tight starting ammo (5+0 in 9mm) -> cruiser trunk & sedan exploration matter!
-  // - Exact mouse aim against live FK zombie hitboxes (head/torso/legs)
-  // - Stamina sprint, grounded cover crouch, tactical flashlight [F], melee shove [V/RMB]
-  // - Zero silly shell-throw gimmick, zero arcade combat text popups!
+  // OFFICER ALEX CONTROLLER — 2.5D DEPTH SURVIVAL HORROR LOCOMOTION & COMBAT
+  // - Full WASD / Arrow 2.5D movement (walk UP off road into yards, curbs & doors!)
+  // - C / Ctrl tactical crouch & cover behind cars
+  // - Frame-rate independent exponential smoothing (silky at 60/144/240Hz!)
+  // - Depth-scaled movement speeds matching 1:1 perspective & zero foot-sliding
   // ============================================================================
 
   const PlayerSys = {
     create() {
       const wd = global.WorldData;
       return {
-        x: wd.wx(0, 0.26),
+        x: wd.wx(0, 0.315),
         y: wd.groundY,
         vx: 0,
+        vy: 0,
         facing: 1,
         floor: 0,
         crouching: false,
@@ -29,7 +30,7 @@
         hurtFlash: 0,
 
         // Free mouse aim
-        aimWorldX: wd.wx(0, 0.52),
+        aimWorldX: wd.wx(0, 0.55),
         aimWorldY: wd.groundY - 84,
         aimPitchDeg: 0,
         aimRad: 0,
@@ -39,7 +40,7 @@
         weaponRaisedT: 0,
         flashlightOn: false,
 
-        // Service 9mm Pistol + Unlockable 12ga Pump Shotgun!
+        // Service 9mm Pistol + Unlockable 12ga Pump Shotgun
         activeWeapon: 'pistol',
         ownedWeapons: ['pistol'],
         mag: { pistol: 5, doublebarrel: 0 },
@@ -56,14 +57,17 @@
         meleeCd: 0,
         doorReach: 0,
         actionTask: null,
+        actionPose: null,
+        strugglePose: false,
         _heartbeatTimer: 0,
+        _flipCd: 0,
 
         // Inventory, Tactical Flares, Tools & Case Evidence
         silencerAttached: false,
         medkits: 0,
         flares: 0,
-        evidence: [], // 'dispatch_clipboard' | 'sedan_pass' | 'partner_radio' | 'azs_shift_log'
-        tools: []     // e.g. 'azs_boltcutters', 'azs_backroom_key'
+        evidence: [],
+        tools: []
       };
     },
 
@@ -73,7 +77,6 @@
       const wd = global.WorldData;
       if (!p || !inp || !wd) return;
 
-      p.y = wd.groundY;
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
       if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt * 3.0);
       if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - dt);
@@ -85,14 +88,9 @@
       if (p.doorReach > 0) p.doorReach = Math.max(0, p.doorReach - dt * 4.5);
       if (p._flipCd > 0) p._flipCd = Math.max(0, p._flipCd - dt);
 
-      // Deliberate Resident Evil Aiming (Hold RMB on PC or Hold Fire-Stick on Phone!)
       const rmbAim = !!(inp && !inp.isTouch && inp.rightDown && !p.reloading && !p.actionTask && !game.isUiBlocked());
       p.aiming = rmbAim || !!(inp && inp.touchAiming && !inp.touchAimCancel);
 
-      // Smart tactical weapon holstering:
-      // - Holstered by default on calm stretches & inside Safe Rooms (zero permanent gun-in-hand!).
-      // - Holding RMB deliberately raises weapon for tight headshot accuracy!
-      // - Instinctively draws when an aggro/roaring infected closes within 560px, or when shooting/reloading!
       let dangerNearby = false;
       if (!wd.isSafeRoom && global.ZombieSys && Array.isArray(global.ZombieSys.zombies)) {
         const zs = global.ZombieSys.zombies;
@@ -107,17 +105,17 @@
       } else if (dangerNearby) {
         p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 3.0);
       } else if ((p.weaponRaisedT || 0) > 0) {
-        const decay = wd.isSafeRoom ? 2.4 : 1.0;
+        const decay = wd.isSafeRoom ? 2.6 : 1.1;
         p.weaponRaisedT = Math.max(0, p.weaponRaisedT - dt * decay);
       }
       p.weaponReady = !!(p.aiming || p.reloading || p.meleeSwing > 0 || p.muzzleFlash > 0 || (p.weaponRaisedT || 0) > 0);
 
       if (game.isUiBlocked()) {
         p.vx = 0;
+        p.vy = 0;
         return;
       }
 
-      // Reload completion (works cleanly for both 9mm Pistol & 12ga Pump Shotgun!)
       if (p.reloading) {
         p.reloadTimer -= dt;
         if (p.reloadTimer <= 0) {
@@ -132,42 +130,55 @@
 
       // 1. Free Mouse / Mobile Aim-Stick Aiming
       if (inp.syncTouchAim) inp.syncTouchAim(game);
-      const sc = wd.getEntityScaleMult();
+      const sc = wd.getScaleAtY(p.y);
       const shoulderY = p.y - (p.crouching ? 62 : 98) * sc;
       p.aimWorldX = inp.mouseScreenX + game.cameraX;
       p.aimWorldY = inp.mouseScreenY + (game.cameraY || 0);
       const adx = p.aimWorldX - p.x;
       const ady = p.aimWorldY - shoulderY;
-      // Clean hysteresis (30px deadzone + 0.11s cooldown) prevents jerky facing flickers when moving mouse near hero!
-      const wantFacing = adx >= 0 ? 1 : -1;
-      if (Math.abs(adx) > 30 && wantFacing !== p.facing && (p._flipCd || 0) <= 0) {
-        p.facing = wantFacing;
-        p._flipCd = 0.11;
+
+      // Facing follows mouse when aiming/weapon drawn/flashlight on, or follows walking direction smoothly when exploring!
+      const left = !!(inp.keys.KeyA || inp.keys.ArrowLeft);
+      const right = !!(inp.keys.KeyD || inp.keys.ArrowRight);
+      const up = !!(inp.keys.KeyW || inp.keys.ArrowUp);
+      const down = !!(inp.keys.KeyS || inp.keys.ArrowDown);
+
+      if (p.weaponReady || p.flashlightOn) {
+        const wantFacing = adx >= 0 ? 1 : -1;
+        if (Math.abs(adx) > 28 && wantFacing !== p.facing && (p._flipCd || 0) <= 0) {
+          p.facing = wantFacing;
+          p._flipCd = 0.08;
+        }
+      } else {
+        if (left && !right) p.facing = -1;
+        else if (right && !left) p.facing = 1;
+        else if (inp.hasMovedMouse && Math.abs(adx) > 48 && (p._flipCd || 0) <= 0) {
+          const wf = adx >= 0 ? 1 : -1;
+          if (wf !== p.facing) { p.facing = wf; p._flipCd = 0.14; }
+        }
       }
+
       const horiz = Math.max(18, Math.abs(adx));
       const rawPitchDeg = Math.atan2(-ady, horiz) * (180 / Math.PI);
       p.aimPitchDeg = Math.max(-44, Math.min(46, rawPitchDeg));
       const pRad = p.aimPitchDeg * (Math.PI / 180);
       p.aimRad = p.facing > 0 ? -pRad : (Math.PI + pRad);
 
-      // 2. Movement, Crouch, Timed Action Cost & Stamina Sprint
+      // 2. 2.5D Depth Movement (WASD / Arrows) + Crouch (C / Control) + Sprint (Shift)
       if (inp.consume('KeyC')) p.crouchToggled = !p.crouchToggled;
-      const left = !!(inp.keys.KeyA || inp.keys.ArrowLeft);
-      const right = !!(inp.keys.KeyD || inp.keys.ArrowRight);
-      const holdCrouch = !!(inp.keys.KeyS || inp.keys.ArrowDown);
+      const holdCrouch = !!(inp.keys.ControlLeft || inp.keys.ControlRight);
       p.crouching = holdCrouch || p.crouchToggled;
 
-      // Active timed action (searching trunk / inspecting bag / bandaging — 1.1-1.6s in REAL TIME!)
-      // Alex turns toward the object and physically kneels or works with his hands while zombies stalk closer!
+      // Active timed action (real-time tension!)
       if (p.actionTask) {
         const act = p.actionTask;
-        const bail = left || right || inp.mouseJustPressed || inp.keys.KeyV || inp.keys.KeyQ;
+        const bail = left || right || up || down || inp.mouseJustPressed || inp.keys.KeyV || inp.keys.KeyQ;
         if (bail) {
           p.actionTask = null;
           p.actionPose = null;
-          if (global.HudSys) global.HudSys.showWhisper('Действие прервано!', 1.5);
+          if (global.HudSys) global.HudSys.showWhisper('Действие прервано', 1.4);
         } else {
-          p.vx = 0;
+          p.vx = 0; p.vy = 0;
           if (act.targetX !== undefined && Math.abs(act.targetX - p.x) > 4) {
             p.facing = act.targetX >= p.x ? 1 : -1;
           }
@@ -181,7 +192,7 @@
               p.medkits = Math.max(0, p.medkits - 1);
               p.hp = Math.min(p.maxHp, p.hp + 55);
               if (global.AudioSys) global.AudioSys.playPickup();
-              if (global.HudSys) global.HudSys.showWhisper('Перевязка завершена — состояние стабилизировано.', 2.6);
+              if (global.HudSys) global.HudSys.showWhisper('Перевязка завершена.', 2.4);
             } else if (act.targetIt && game.completeInteract) {
               game.completeInteract(act.targetIt);
             }
@@ -193,37 +204,58 @@
       }
 
       let mx = 0;
-      if (left && !right) mx = -1;
-      else if (right && !left) mx = 1;
+      let my = 0;
+      if (inp.isTouch && (Math.abs(inp.touchMoveX || 0) > 0.1 || Math.abs(inp.touchMoveY || 0) > 0.1)) {
+        mx = inp.touchMoveX || 0;
+        my = inp.touchMoveY || 0;
+      } else {
+        if (left && !right) mx = -1;
+        else if (right && !left) mx = 1;
+        if (up && !down) my = -1;
+        else if (down && !up) my = 1;
+      }
+      const mag = Math.hypot(mx, my);
+      if (mag > 1) { mx /= mag; my /= mag; }
+      const movingInput = mag > 0.05;
 
-      const wantSprint = !!(inp.keys.ShiftLeft || inp.keys.ShiftRight) && mx !== 0 && !p.crouching && !p.reloading && !p.aiming && p.stamina > 8;
+      const wantSprint = !!(inp.keys.ShiftLeft || inp.keys.ShiftRight) && movingInput && !p.crouching && !p.reloading && !p.aiming && p.stamina > 8;
       if (wantSprint) {
         p.stamina = Math.max(0, p.stamina - dt * 28);
       } else {
-        p.stamina = Math.min(p.maxStamina, p.stamina + dt * (mx === 0 ? 24 : 13));
+        p.stamina = Math.min(p.maxStamina, p.stamina + dt * (!movingInput ? 24 : 13));
       }
 
       const injuryDrag = p.hp <= 35 ? 0.78 : 1.0;
-      const aimDrag = p.aiming ? 0.80 : 1.0;
-      const baseSpd = (p.crouching ? 84 : (p.reloading ? 116 : (wantSprint ? 242 : 162))) * injuryDrag * aimDrag;
+      const aimDrag = p.aiming ? 0.78 : 1.0;
+      // Scale screen movement speed proportionally to perspective scale so strides stay 1:1 natural at ALL depths & inside full-screen rooms!
+      const perspectiveSpd = Math.max(0.62, Math.min(1.52, sc));
+      const baseSpd = (p.crouching ? 88 : (p.reloading ? 114 : (wantSprint ? 236 : 158))) * injuryDrag * aimDrag * perspectiveSpd;
       const targetVx = mx * baseSpd;
-      p.vx += (targetVx - p.vx) * Math.min(1, dt * 15);
-      if (Math.abs(p.vx) < 3 && mx === 0) p.vx = 0;
+      const targetVy = my * baseSpd * 0.52;
+
+      // Frame-rate independent exponential velocity smoothing (silky at 60/144/240Hz!)
+      const alpha = 1 - Math.exp(-18.0 * dt);
+      p.vx += (targetVx - p.vx) * alpha;
+      p.vy += (targetVy - p.vy) * alpha;
+      if (Math.abs(p.vx) < 2 && Math.abs(mx) < 0.05) p.vx = 0;
+      if (Math.abs(p.vy) < 1.5 && Math.abs(my) < 0.05) p.vy = 0;
 
       const prevX = p.x;
+      const prevY = p.y;
       let nextX = wd.resolveEntityX(prevX, p.x + p.vx * dt, true);
+      let nextY = wd.resolveEntityY(prevY, p.y + p.vy * dt, nextX);
 
-      // Soft physical body blocking by standing living zombies (Brutes block walking through unless crippled or sprinting past!)
+      // Soft physical body blocking by living zombies on the same depth plane
       if (!p.crouching && global.ZombieSys) {
         const zs = global.ZombieSys.zombies;
         for (let i = 0; i < zs.length; i++) {
           const z = zs[i];
           if (z.dead || z.offscreenCue || z.aiState === 'dormant') continue;
+          if (Math.abs(z.y - nextY) > 26) continue;
           const isBrute = z.arch === 'brute';
-          // Can sprint past regular zombies or crippled/staggered Brutes; standing Brute holds the lane!
           const blocks = isBrute ? (z.crippleTimer <= 0 && z.flinch <= 0.18) : !wantSprint;
           if (!blocks) continue;
-          const minBody = isBrute ? 52 : 34;
+          const minBody = (isBrute ? 50 : 32) * sc;
           const dPrev = prevX - z.x;
           const dNext = nextX - z.x;
           if (Math.abs(dNext) < minBody && Math.abs(dNext) < Math.abs(dPrev)) {
@@ -233,9 +265,11 @@
       }
 
       p.x = wd.resolveEntityX(prevX, nextX, true);
-      if (Math.abs(p.x - prevX) < 0.02 && mx !== 0) p.vx = 0;
+      p.y = wd.resolveEntityY(prevY, nextY, p.x);
+      if (Math.abs(p.x - prevX) < 0.01 && Math.abs(mx) > 0.1) p.vx = 0;
+      if (Math.abs(p.y - prevY) < 0.01 && Math.abs(my) > 0.1) p.vy = 0;
 
-      // Dynamic Heartbeat Tension: pulses when HP <= 42 OR when crouched in cover as a zombie stalks nearby!
+      // Dynamic Heartbeat Tension
       let beatStress = p.hp <= 42 ? (1 - p.hp / 42) : 0;
       if (wd.isPlayerInCover(p) && global.ZombieSys) {
         for (let i = 0; i < global.ZombieSys.zombies.length; i++) {
@@ -252,21 +286,19 @@
           if (global.AudioSys && global.AudioSys.playHeartbeat) {
             global.AudioSys.playHeartbeat(beatStress);
           }
-          if (p.hp <= 35 && global.AudioSys && global.AudioSys.playInjuredBreath) {
-            global.AudioSys.playInjuredBreath();
-          }
         }
       } else {
         p._heartbeatTimer = 0.25;
       }
 
-      // Dynamic Reticle Bloom (RMB Aim / Crouch = razor-tight pinpoint headshot!)
-      const moveBloom = Math.abs(p.vx) > 20 ? (wantSprint ? 15 : 6.5) : 0;
-      const baseSpread = p.aiming ? (p.crouching ? 1.8 : 2.8) : (p.crouching ? 4.5 : 8.5);
+      // Dynamic Reticle Bloom
+      const moveSpd = Math.hypot(p.vx, p.vy);
+      const moveBloom = moveSpd > 20 ? (wantSprint ? 15 : 6.0) : 0;
+      const baseSpread = p.aiming ? (p.crouching ? 1.8 : 2.6) : (p.crouching ? 4.5 : 8.5);
       const tgtSpread = baseSpread + moveBloom + p.recoilVisual * 1.25;
-      p.reticleSpread += (tgtSpread - p.reticleSpread) * Math.min(1, dt * 15);
+      p.reticleSpread += (tgtSpread - p.reticleSpread) * (1 - Math.exp(-16.0 * dt));
 
-      // 3. Tactical Hotkeys & Weapon Switching ([1] 9mm / [2] Shotgun 12K / Wheel / [G] Flare)
+      // 3. Tactical Hotkeys
       if (inp.consume('Digit1')) this.switchWeapon(p, 'pistol');
       if (inp.consume('Digit2')) this.switchWeapon(p, 'doublebarrel');
       if (inp.consume('KeyX') || (inp.wheelDelta && Math.abs(inp.wheelDelta) > 0)) {
@@ -280,7 +312,7 @@
       if (inp.consume('KeyR')) this.startReload(p);
       if (inp.consume('KeyH')) this.useMedkit(p);
 
-      // 4. Emergency Knife / Shove ([V] or [Q] on PC, [НОЖ] on Phone — RMB is pure Aim!)
+      // 4. Emergency Knife / Shove ([V] or [Q])
       if ((inp.consume('KeyV') || inp.consume('KeyQ')) && p.meleeCd <= 0) {
         this.performMelee(p, game);
       }
@@ -305,7 +337,7 @@
       p.weaponReady = true;
       if (global.AudioSys && global.AudioSys.playUiClick) global.AudioSys.playUiClick();
       if (global.HudSys) {
-        global.HudSys.showWhisper(wid === 'doublebarrel' ? 'В руках: Помповый дробовик 12К' : 'В руках: Табельный 9мм', 1.8);
+        global.HudSys.showWhisper(wid === 'doublebarrel' ? 'Дробовик 12К' : 'Табельный 9мм', 1.6);
       }
       return true;
     },
@@ -322,17 +354,14 @@
       p.flares -= 1;
       p.doorReach = 0.72;
       const wd = global.WorldData;
-      const sc = wd ? wd.getEntityScaleMult() : 1;
+      const sc = wd ? wd.getScaleAtY(p.y) : 1;
       const dir = p.facing || 1;
       const sx = p.x + dir * 24 * sc;
       const sy = p.y - (p.crouching ? 52 : 84) * sc;
       if (global.VfxSys && global.VfxSys.spawnRoadFlare) {
-        global.VfxSys.spawnRoadFlare(sx, sy, dir * 290, -175, wd ? (wd.groundY + 5) : (p.y + 5));
+        global.VfxSys.spawnRoadFlare(sx, sy, dir * 290 * sc, -175 * sc, p.y + 4);
       }
       if (global.AudioSys && global.AudioSys.playFlareThrow) global.AudioSys.playFlareThrow();
-      if (global.HudSys) {
-        global.HudSys.showWhisper('Фаер брошен — свет открывает темноту и отвлекает ближайших заражённых.', 3.4);
-      }
       return true;
     },
 
@@ -358,13 +387,10 @@
           this.startReload(p);
         } else {
           p.fireCd = 0.30;
-          if (global.AudioSys) {
-            global.AudioSys.playDryClick();
-            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_empty', 8500, 0.85);
-          }
+          if (global.AudioSys) global.AudioSys.playDryClick();
           if (global.HudSys) {
-            const shoveHint = (global.InputSys && global.InputSys.isTouch) ? 'НОЖ' : '[V / Q]';
-            global.HudSys.showWhisper('Пусто! Оттолкни заражённого (' + shoveHint + '), смени оружие или обыщи локацию.', 2.8);
+            const shoveHint = (global.InputSys && global.InputSys.isTouch) ? 'НОЖ' : '[V]';
+            global.HudSys.showWhisper('Магазин пуст — оттолкни ' + shoveHint + ' или найди патроны.', 2.6);
           }
         }
         return;
@@ -382,10 +408,10 @@
         if (isShotgun && global.AudioSys.playShotgun) global.AudioSys.playShotgun();
         else global.AudioSys.playPistol(false);
       }
-      game.addShake(isShotgun ? 6.8 : 3.2, isShotgun ? 0.16 : 0.09);
+      game.addShake(isShotgun ? 6.4 : 3.0, isShotgun ? 0.16 : 0.09);
 
       const muz = global.StageWebGL && global.StageWebGL.lastHeroMuzzle;
-      const sc = wd.getEntityScaleMult();
+      const sc = wd.getScaleAtY(p.y);
       const muzMatchesFacing = !!(muz && ((muz.worldX - p.x) * p.facing >= -6));
       const ox = muzMatchesFacing ? muz.worldX : (p.x + p.facing * 44 * sc);
       const oy = muzMatchesFacing ? muz.worldY : (p.y - (p.crouching ? 62 : 98) * sc);
@@ -394,7 +420,7 @@
       if (global.VfxSys) {
         global.VfxSys.spawnShell(
           ox - p.facing * 16 * sc, oy - 4,
-          -p.facing * (72 + Math.random() * 54), -134 - Math.random() * 48,
+          -p.facing * (72 + Math.random() * 54) * sc, -134 * sc - Math.random() * 48,
           p.y + 1, isShotgun
         );
       }
@@ -412,7 +438,7 @@
         const dx = Math.cos(ang);
         const dy = Math.sin(ang);
 
-        const wallHit = wd.raycastSolidBlocker(ox, oy, dx, dy, maxRange);
+        const wallHit = wd.raycastSolidBlocker(ox, oy, dx, dy, maxRange, p.y);
         let endT = wallHit.t;
         let endX = wallHit.x;
         let endY = wallHit.y;
@@ -429,16 +455,17 @@
         }
 
         if (global.VfxSys) {
-          global.VfxSys.addTracer(ox, oy, endX, endY, isShotgun ? '#fdba74' : '#fef08a', isShotgun ? 2.2 : 2.0);
+          global.VfxSys.addTracer(ox, oy, endX, endY, isShotgun ? '#fdba74' : '#fef08a', isShotgun ? 2.1 : 1.8);
         }
       }
 
-      // Loud gunshot alerts zombies down the highway / yard!
       global.ZombieSys.alertBySound(p.x, isShotgun ? 720 : 560, true);
     },
 
     performMelee(p, game) {
       if (p.stamina < 12) return;
+      const wd = global.WorldData;
+      const sc = wd ? wd.getScaleAtY(p.y) : 1;
       p.stamina = Math.max(0, p.stamina - 16);
       p.weaponRaisedT = Math.max(p.weaponRaisedT || 0, 3.8);
       p.weaponReady = true;
@@ -454,24 +481,23 @@
         const z = zs[i];
         if (z.dead) continue;
         const dx = (z.x - p.x) * p.facing;
-        if (dx >= -20 && dx <= 98) {
+        const dy = Math.abs(z.y - p.y);
+        if (dx >= -22 * sc && dx <= 104 * sc && dy <= 44 * sc) {
           hitAny = true;
           z.pouncePhase = 'none';
-          // Tactical knife/shove finisher deals extra damage to already wounded or crippled enemies!
           const isFinish = (z.hp <= 52 || z.crippleTimer > 0);
           if (isFinish) hitFinisher = true;
           const dmg = isFinish ? 56 : 34;
-          global.ZombieSys.damageZombie(z, dmg, 'torso', p.facing, 54, game, { isMelee: true });
+          global.ZombieSys.damageZombie(z, dmg, 'torso', p.facing, 54 * sc, game, { isMelee: true });
         }
       }
       if (global.VfxSys && global.VfxSys.addSlashArc) {
-        const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
         global.VfxSys.addSlashArc(p.x + p.facing * 26 * sc, p.y - (p.crouching ? 56 : 86) * sc, p.facing, hitFinisher);
       }
       if (global.AudioSys) global.AudioSys.playKnifeSlash(hitAny);
       if (hitAny) {
         game.hitstop = Math.max(game.hitstop, hitFinisher ? 0.055 : 0.030);
-        game.addShake(hitFinisher ? 6.2 : 4.6, 0.13);
+        game.addShake(hitFinisher ? 5.8 : 4.2, 0.13);
       }
     },
 
@@ -490,8 +516,8 @@
       p.hp = Math.max(0, p.hp - amount);
       p.invuln = 0.72;
       p.hurtFlash = 1.0;
-      if (pushDir) p.x = global.WorldData.resolveEntityX(p.x, p.x + pushDir * 24);
-      game.addShake(7.5, 0.18);
+      if (pushDir) p.x = global.WorldData.resolveEntityX(p.x, p.x + pushDir * 24, true);
+      game.addShake(7.0, 0.18);
       if (global.AudioSys) global.AudioSys.playHurt();
       if (p.hp <= 0) game.finish(false);
     }

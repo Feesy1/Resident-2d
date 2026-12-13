@@ -41,7 +41,7 @@
         return;
       }
       const pitchRad = this._aimPitchDeg * (Math.PI / 180);
-      const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
+      const sc = global.WorldData ? global.WorldData.getScaleAtY(p.y) : 1;
       const shoulderY = p.y - (p.crouching ? 62 : 98) * sc;
       const aimDist = 300;
       const aimWX = p.x + this._aimFacing * Math.cos(pitchRad) * aimDist;
@@ -203,35 +203,53 @@
         const game = global.Game;
         if (!game || !game.player || this.touchAiming) return;
         const p = game.player;
-        const sc = global.WorldData ? global.WorldData.getEntityScaleMult() : 1;
+        const sc = global.WorldData ? global.WorldData.getScaleAtY(p.y) : 1;
         this.mouseScreenX = (p.x - game.cameraX) + dir * 240;
         this.mouseScreenY = (p.y - (p.crouching ? 62 : 98) * sc) - (game.cameraY || 0);
       };
 
-      // 1. Unified ◀ / ▶ Rocker Pad — roll thumb smoothly left <-> right without lifting!
+      // 1. Unified 2.5D Virtual Thumb Pad — glide in ALL directions (X + Depth Y!) without lifting!
       const movePad = document.getElementById('tc-move-pad');
-      const leftBtn = document.getElementById('tc-left');
-      const rightBtn = document.getElementById('tc-right');
+      const moveKnob = document.getElementById('tc-move-knob');
       let moveTouchId = null;
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
 
-      const applyMoveFromX = (clientX) => {
+      const applyMoveFromXY = (clientX, clientY) => {
         if (!movePad) return;
         const r = movePad.getBoundingClientRect();
-        const mid = r.left + r.width * 0.5;
-        const goLeft = clientX < mid;
-        this.keys.KeyA = goLeft;
-        this.keys.KeyD = !goLeft;
-        if (leftBtn) leftBtn.classList.toggle('is-pressed', goLeft);
-        if (rightBtn) rightBtn.classList.toggle('is-pressed', !goLeft);
-        pointAimForward(goLeft ? -1 : 1);
+        const cx = r.left + r.width * 0.5;
+        const cy = r.top + r.height * 0.5;
+        const maxR = Math.max(24, Math.min(r.width, r.height) * 0.38);
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const normX = dist > 7 ? Math.max(-1, Math.min(1, dx / maxR)) : 0;
+        const normY = dist > 7 ? Math.max(-1, Math.min(1, dy / maxR)) : 0;
+        this.touchMoveX = normX;
+        this.touchMoveY = normY;
+        this.keys.KeyA = normX < -0.22;
+        this.keys.KeyD = normX > 0.22;
+        this.keys.KeyW = normY < -0.28;
+        this.keys.KeyS = normY > 0.28;
+        const clampK = dist > maxR ? (maxR / dist) : 1;
+        if (moveKnob) {
+          moveKnob.style.transform = 'translate(' + (dx * clampK).toFixed(1) + 'px,' + (dy * clampK).toFixed(1) + 'px)';
+        }
+        movePad.classList.add('is-active');
+        if (Math.abs(normX) > 0.22) pointAimForward(normX < 0 ? -1 : 1);
       };
 
       const releaseMove = () => {
         moveTouchId = null;
+        this.touchMoveX = 0;
+        this.touchMoveY = 0;
         this.keys.KeyA = false;
         this.keys.KeyD = false;
-        if (leftBtn) leftBtn.classList.remove('is-pressed');
-        if (rightBtn) rightBtn.classList.remove('is-pressed');
+        this.keys.KeyW = false;
+        this.keys.KeyS = false;
+        if (moveKnob) moveKnob.style.transform = '';
+        if (movePad) movePad.classList.remove('is-active');
       };
 
       if (movePad) {
@@ -243,7 +261,7 @@
           const t = e.changedTouches && e.changedTouches[0];
           if (!t) return;
           moveTouchId = t.identifier;
-          applyMoveFromX(t.clientX);
+          applyMoveFromXY(t.clientX, t.clientY);
         }, { passive: false });
 
         movePad.addEventListener('touchmove', (e) => {
@@ -253,7 +271,7 @@
             if (t.identifier === moveTouchId) {
               e.preventDefault();
               e.stopPropagation();
-              applyMoveFromX(t.clientX);
+              applyMoveFromXY(t.clientX, t.clientY);
               break;
             }
           }

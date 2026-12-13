@@ -2,7 +2,12 @@
   'use strict';
 
   // ============================================================================
-  // GOLD-STANDARD VERTICAL SLICE ENGINE — «911: ПОСЛЕДНЯЯ СМЕНА • ШОССЕ 41»
+  // RESIDENT 2D — 2.5D SURVIVAL HORROR CORE ENGINE («911: ПОСЛЕДНЯЯ СМЕНА»)
+  // - Native-resolution WebGL2 & #fx-canvas (ZERO 720p upscale blur!)
+  // - Event-driven resize ONLY (ZERO 600ms DOM reflow stalls inside RAF loop!)
+  // - Subpixel frame-rate independent camera smoothing (liquid 60/144/240Hz!)
+  // - True 2D (x, y) interaction proximity (must walk UP to doors & cars!)
+  // - Re-directed First Encounter with police protocol & live ground grapple!
   // ============================================================================
 
   const Game = {
@@ -11,6 +16,7 @@
     viewH: 720,
     cameraX: 0,
     cameraY: 0,
+    smoothLookAhead: 0,
     time: 0,
     elapsed: 0,
     running: false,
@@ -29,7 +35,6 @@
     cutsceneHideHero: false,
 
     _bgCanvas: null,
-    _bgCtx: null,
     _fxCanvas: null,
     _fxCtx: null,
     _rootEl: null,
@@ -38,12 +43,15 @@
     _lastDpr: 0,
     _isPortrait: false,
     _lastTs: 0,
-    _lastResizeCheck: 0,
+    _fpsVisible: false,
+    _fpsFrames: 0,
+    _fpsAccum: 0,
+    _fpsCurrent: 0,
 
     init() {
       this._rootEl = document.getElementById('game-root');
       this._bgCanvas = document.getElementById('bg-canvas');
-      if (this._bgCanvas) this._bgCanvas.style.display = 'none'; // Sky & pines now rendered directly on GPU!
+      if (this._bgCanvas) this._bgCanvas.style.display = 'none';
       this._fxCanvas = document.getElementById('fx-canvas');
       this._fxCtx = this._fxCanvas.getContext('2d');
 
@@ -58,7 +66,6 @@
       const scheduleResize = () => {
         this._resize(false);
         setTimeout(() => this._resize(false), 120);
-        setTimeout(() => this._resize(false), 380);
       };
       window.addEventListener('resize', scheduleResize);
       window.addEventListener('orientationchange', scheduleResize);
@@ -76,6 +83,15 @@
         scheduleResize();
         if (global.HudSys && global.HudSys.syncFullscreenBtn) global.HudSys.syncFullscreenBtn();
       });
+      // Optional [F3] discreet FPS & GPU renderer diagnostic toggle
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'F3') {
+          e.preventDefault();
+          this._fpsVisible = !this._fpsVisible;
+          const badge = document.getElementById('fps-badge');
+          if (badge) badge.classList.toggle('hidden', !this._fpsVisible);
+        }
+      });
 
       const progEl = document.getElementById('load-progress');
       const startBtn = document.getElementById('btn-start-game');
@@ -86,7 +102,7 @@
       const syncProg = () => {
         if (!progEl) return;
         const pct = Math.min(99, Math.round((pRig * 0.45 + pWorld * 0.55) * 100));
-        progEl.textContent = 'Загрузка мира и персонажей: ' + pct + '%';
+        progEl.textContent = 'Загрузка: ' + pct + '%';
       };
 
       Promise.all([
@@ -95,7 +111,7 @@
       ]).then(() => {
         if (progEl) {
           progEl.textContent = (global.StageWebGL && global.StageWebGL.isSoftwareGPU)
-            ? 'Готово. (Встроенный просмотр работает без видеокарты — для 240 FPS открой ссылку в Chrome/Edge)'
+            ? 'Готово (встроенный просмотр без GPU — для 144/240 FPS открой в Chrome/Edge).'
             : 'Готово к выходу на смену.';
         }
         if (startBtn) startBtn.disabled = false;
@@ -110,7 +126,6 @@
           global.ZombieSys.reset();
         }
         if (global.SaveSystem) global.SaveSystem.syncTitleContinueBtn();
-        // Silently stream Zone 1 Highway & Safe Room textures in background after Play button is ALREADY unlocked!
         setTimeout(() => {
           if (global.WorldRender && global.WorldRender.preloadDeferred) {
             global.WorldRender.preloadDeferred();
@@ -184,10 +199,6 @@
       this._lastDpr = dpr;
       this._lastTouch = isTouch;
 
-      // Exact 1:1 aspect ratio match to rendered CSS box -> ZERO stretching!
-      // On phones & ultra-wide screens (e.g. iPhone Safari 844x270 with tab bar), zoom vertically
-      // into the highway action band so characters stay BIG & readable just like PC (~1040-1300px wide),
-      // instead of zooming out to show the entire 2560px highway at once!
       const aspect = vp.w / Math.max(1, vp.h);
       this.worldH = 720;
       if (isTouch && !isPortrait) {
@@ -207,8 +218,7 @@
         this.cameraY = 0;
       }
 
-      // TRUE 1:1 NATIVE MONITOR PIXELS (e.g. 2048x1152 on 2K, 1920x1080 on FHD -> ZERO 720p CSS upscale blur!)
-      // Capped cleanly at 2560x1440 on 4K displays; capped at 1280x720 only on CPU software GPU!
+      // True native monitor pixels (2048x1152 / 2560x1440) on BOTH WebGL2 and #fx-canvas -> ZERO 720p blur!
       const swGpu = !!(global.StageWebGL && global.StageWebGL.isSoftwareGPU);
       let physW = Math.max(320, Math.round(vp.w * dpr));
       let physH = Math.max(180, Math.round(vp.h * dpr));
@@ -220,8 +230,8 @@
         physH = Math.round(physH * s);
       }
 
-      // Cap #fx-canvas cleanly at 1280x720 max (rain streaks/prompts stay crisp while slashing 1440p GPU compositor load!)
-      const fxScale = swGpu ? 1.0 : Math.min(1.0, 1280 / Math.max(1, physW));
+      // Crisp native resolution on #fx-canvas (capped at 1920x1080 so rain/tracers stay razor-sharp & fast!)
+      const fxScale = swGpu ? 1.0 : Math.min(1.0, 1920 / Math.max(1, physW));
       const fxW = Math.max(320, Math.round(physW * fxScale));
       const fxH = Math.max(180, Math.round(physH * fxScale));
       this._fxCanvas.width = fxW;
@@ -233,7 +243,7 @@
       if (global.InputSys && global.InputSys.updateRect) global.InputSys.updateRect();
     },
 
-    startNew(playIntro) {
+    startNew() {
       global.AudioSys.unlock();
       global.AudioSys.startAmbience();
       global.AudioSys.setInteriorMuffle(false);
@@ -263,25 +273,25 @@
       this.elapsed = 0;
       this.kills = 0;
       this.cameraX = 0;
+      this.smoothLookAhead = 0;
       this.cutsceneCruiserOffsetX = 0;
       this.cutsceneHideHero = false;
 
       document.getElementById('hud').classList.remove('hidden');
       this.fadeAlpha = 0.85;
       global.HudSys._syncCursor();
-      // Atmospheric opening radio beat matching GAME_DESIGN_DOC.md (eerie silence, Alex does NOT know about zombies yet!)
+
       if (global.StoryDirector) {
         global.WorldData.introRadioPlayed = true;
         global.WorldData.knowsOrlov = true;
         global.StoryDirector.play([
           { type: 'wait', dur: 0.45 },
-          { type: 'say', speaker: 'АЛЕКС', vo: 'vo_intro_1', text: '02:17… Шоссе 41. Диспетчер сказал — на въезде пожары и с Орловым пропала связь.', dur: 7.7 },
-          { type: 'say', speaker: 'АЛЕКС', vo: 'vo_intro_2', text: 'На трассе ни души… Странная тишина. Проверю багажник патрульной и пройду вперёд к КПП.', dur: 6.7 }
+          { type: 'sfx', fn: 'playRadioStatic' },
+          { type: 'say', speaker: 'АЛЕКС', text: '02:17. Шоссе 41. Диспетчер потерял связь с напарником Орловым у въезда в город.', dur: 4.4 },
+          { type: 'say', speaker: 'АЛЕКС', text: 'На трассе ни души… Заберу снаряжение из багажника и пройду к КПП.', dur: 4.0 }
         ], { bars: true, lockInput: true }, () => {
-          global.HudSys.showWhisper('Осмотри багажник патрульной и продвигайся по пустому шоссе к разбитому седану.', 4.8);
+          global.HudSys.showWhisper('Осмотри багажник патрульной и пройди вперёд по шоссе. [W/A/S/D] — ходьба по дороге и вглубь.', 5.2);
         });
-      } else {
-        global.HudSys.showWhisper('02:17. Шоссе 41. Проверь багажник патрульной и пройди вперёд.', 3.8);
       }
     },
 
@@ -289,7 +299,7 @@
       if (!global.SaveSystem) return;
       const data = global.SaveSystem.readRaw();
       if (!data) {
-        this.startNew(false);
+        this.startNew();
         return;
       }
       global.AudioSys.unlock();
@@ -313,7 +323,7 @@
       this.fadeAlpha = 0.80;
       document.getElementById('hud').classList.remove('hidden');
       global.HudSys._syncCursor();
-      global.HudSys.showWhisper('Загружено сохранение: ' + ((data.meta && data.meta.sceneName) || 'Шоссе 41'), 3.2);
+      global.HudSys.showWhisper('Загружено: ' + ((data.meta && data.meta.sceneName) || 'Шоссе 41'), 3.0);
     },
 
     returnToTitle() {
@@ -333,10 +343,9 @@
     },
 
     isUiBlocked() {
-      const inCutscene = !!(global.CutsceneSys && global.CutsceneSys.active);
       const inDoor = !!(global.SceneManager && global.SceneManager.isTransitioning());
       const inStory = !!(global.StoryDirector && global.StoryDirector.isBlocking());
-      return !this.running || this.ended || inCutscene || inDoor || inStory || this.isPortraitBlocked() || global.HudSys.isModalOpen();
+      return !this.running || this.ended || inDoor || inStory || this.isPortraitBlocked() || global.HudSys.isModalOpen();
     },
 
     addShake(mag, dur) {
@@ -351,55 +360,54 @@
       if (!it || !p || p.actionTask) return false;
       const targetX = wd.getInteractableX(it);
 
-      // Fast Resident Evil Door Transition (hand reaches handle -> creak -> 0.5s smooth transition -> step inside!)
       if (it.kind === 'door' && global.SceneManager) {
         return global.SceneManager.startDoorTransition(this, it);
       }
 
-      // Safe Room Duty Journal Manual Save!
       if (it.kind === 'save_point') {
         p.reloading = false;
         p.actionTask = { kind: 'save_point', label: 'ЗАПИСЬ В ЖУРНАЛ', t: 0, dur: 0.72, targetIt: it, targetX: targetX, pose: 'stand_work' };
-        if (global.AudioSys && global.AudioSys.playUiClick) global.AudioSys.playUiClick();
+        if (global.AudioSys && global.AudioSys.playSaveChime) global.AudioSys.playSaveChime();
         return true;
       }
 
-      // Safe Room Base Radio -> Live StoryDirector mini-scene + moral choice test!
+      // Safe Room Base Radio — restrained noir dialogue (ZERO robotic TTS, ZERO cliché «брат»!)
       if (it.kind === 'story_radio') {
         if (global.StoryDirector) {
           const alreadyHeard = !!(wd.storyFlags && wd.storyFlags.kpp_radio_orlov);
           if (alreadyHeard) {
             global.StoryDirector.play([
               { type: 'sfx', fn: 'playRadioStatic' },
-              { type: 'say', speaker: 'РАЦИЯ КПП', radio: true, vo: 'vo_kpp_dead', text: 'Только белый шум… Орлов сказал, что пробивается к Полицейскому участку.', dur: 5.3 }
+              { type: 'say', speaker: 'РАЦИЯ КПП', radio: true, text: 'Только шипение. Орлов ушёл к участку.', dur: 3.6 }
             ], { bars: true, lockInput: true });
           } else {
             global.StoryDirector.play([
               { type: 'faceHero', dir: 1 },
-              { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_alex_1', text: '«Борт 4-12, приём… Орлов, ответь! Кто-нибудь на частоте?»', dur: 5.1 },
-              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, vo: 'vo_kpp_orlov_1', text: '«…А-Алекс?! Чёрт, слышишь меня?! Не лезь напрямую по шоссе… у заправки завал и… они не люди, Алекс!»', dur: 7.3 },
-              { type: 'say', speaker: 'ОРЛОВ (РАЦИЯ)', radio: true, vo: 'vo_kpp_orlov_2', text: '«Я пробиваюсь к участку… здесь на АЗС кто-то ещё прячется в магазине… помоги, если сможешь…»', dur: 6.0 },
+              { type: 'sfx', fn: 'playRadioStatic' },
+              { type: 'say', speaker: 'АЛЕКС', text: 'Борт 4-12, приём. Орлов, если слышишь — выйди на частоту.', dur: 3.8 },
+              { type: 'say', speaker: 'ОРЛОВ', radio: true, text: '…Алекс?! Чёрт… не суйся напрямую — у заправки завал. И эти люди на трассе… они не в себе.', dur: 5.2 },
+              { type: 'say', speaker: 'ОРЛОВ', radio: true, text: 'Я ухожу к участку. На «АЗС 24» внутри магазина кто-то заперся. Если сможешь — вытащи её.', dur: 5.0 },
               { type: 'setFlag', key: 'kpp_radio_orlov', value: true },
               {
                 type: 'choice',
-                prompt: 'КАНАЛ 4-12 • ОТВЕТ ПО РАЦИИ (ВЛИЯЕТ НА СЮЖЕТ)',
+                prompt: 'ОТВЕТ ПО РАЦИИ',
                 options: [
                   {
-                    label: '«Держись, Орлов! Я проверю АЗС и вытащу тебя из участка.»',
-                    sub: 'Обещать помощь напарнику и проверить выживших на АЗС',
+                    label: '«Проверю заправку и выйду к участку.»',
+                    sub: 'Пообещать Орлову помочь выжившим на «АЗС 24»',
                     flag: 'promise_orlov',
                     value: 'help',
                     next: [
-                      { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_choice_help', text: '«Держись, брат! Я пробьюсь через «АЗС 24» и найду тебя в участке!»', dur: 5.2 }
+                      { type: 'say', speaker: 'АЛЕКС', text: 'Слышу тебя, Орлов. Пробьюсь через «АЗС 24» и встретимся в участке.', dur: 4.0 }
                     ]
                   },
                   {
-                    label: '«Сначала мне нужно понять, что происходит, и выбраться живым.»',
-                    sub: 'Осторожный прагматичный настрой (выживание прежде всего)',
+                    label: '«Сначала разберусь, как выбраться живым.»',
+                    sub: 'Осторожный прагматичный ответ',
                     flag: 'promise_orlov',
                     value: 'cautious',
                     next: [
-                      { type: 'say', speaker: 'АЛЕКС', vo: 'vo_kpp_choice_cautious', text: '«Связь сдохла… Нужно думать головой. Сначала разберусь, как пройти «АЗС 24».»', dur: 6.8 }
+                      { type: 'say', speaker: 'АЛЕКС', text: 'Связь оборвалась… Без лишнего риска. Нужно осмотреть заправку и найти выход.', dur: 4.2 }
                     ]
                   }
                 ]
@@ -412,35 +420,27 @@
         return true;
       }
 
-      // Locked Quarantine Checkpoint Gate -> NOW TRANSITIONS DIRECTLY INTO LOCATION 2 («АЗС 24»)!
       if (it.kind === 'checkpoint_end') {
         if (!wd.gateUnlocked && !p.evidence.includes('sedan_pass')) {
-          if (global.AudioSys) {
-            if (global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(false);
-            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_locked', 6000, 0.86);
-          }
-          global.HudSys.showWhisper('Калитка кордона на электронном замке — нужен пропуск карантина из красного седана.', 4.6);
+          if (global.AudioSys && global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
+          global.HudSys.showWhisper('Калитка на электронном замке — нужен пропуск карантина из красного седана.', 4.4);
           return true;
         }
         if (wd.gateUnlocked && global.SceneManager) {
           return global.SceneManager.startDoorTransition(this, {
-            id: 'checkpoint_end', kind: 'door', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
+            id: 'checkpoint_end', kind: 'door', doorMat: 'metal', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
           });
         }
         p.reloading = false;
         p.actionTask = { kind: 'checkpoint_end', label: 'СЧИТЫВАНИЕ ПРОПУСКА', t: 0, dur: 1.25, targetIt: it, targetX: targetX, pose: 'stand_work' };
-        if (global.AudioSys) global.AudioSys.playTrunkWork();
+        if (global.AudioSys) global.AudioSys.playKeycardBeep(true);
         return true;
       }
 
-      // AZS 24 Blocked Highway Side-Gate Exit (requires Boltcutters from Backroom!)
       if (it.kind === 'azs_exit_gate') {
         if (!Array.isArray(p.tools) || !p.tools.includes('azs_boltcutters')) {
-          if (global.AudioSys) {
-            if (global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
-            if (global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_locked', 6000, 0.86);
-          }
-          global.HudSys.showWhisper('Выезд перекрыт фурой, а боковой проход замотан цепью — нужны кусачки. Проверь «Магазин 24» и подсобку!', 4.8);
+          if (global.AudioSys && global.AudioSys.playDoorLocked) global.AudioSys.playDoorLocked();
+          global.HudSys.showWhisper('Проход замотан цепью — нужны кусачки из подсобки «АЗС 24».', 4.4);
           return true;
         }
         p.reloading = false;
@@ -449,13 +449,12 @@
         return true;
       }
 
-      // Talk to Kira inside AZS Shop or KPP-41 Safe Room!
       if (it.kind === 'talk_kira_shop') {
         if (!(wd.storyFlags && wd.storyFlags.kira_met)) {
           this.triggerKiraEncounter();
         } else if (global.StoryDirector) {
           global.StoryDirector.play([
-            { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_left', text: '«Нет… не оставляй меня здесь одну… пожалуйста!»', dur: 3.8 }
+            { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'Не оставляй меня здесь одну… пожалуйста.', dur: 3.4 }
           ], { bars: true, lockInput: true });
         }
         return true;
@@ -463,22 +462,20 @@
       if (it.kind === 'talk_kira_safe') {
         if (global.StoryDirector) {
           global.StoryDirector.play([
-            { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_saved', text: '«Здесь за железной дверью тихо… Спасибо, что вытащил меня. Будь осторожен у завала!»', dur: 5.2 }
+            { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'За железной дверью тихо… Спасибо, что вытащил меня. Осторожнее у завала.', dur: 4.4 }
           ], { bars: true, lockInput: true });
         }
         return true;
       }
 
-      // Actions with physical animation + real-time survival tension (zombies keep closing in!)
       const TIMED = {
-        cruiser_trunk:       { dur: 1.35, label: 'ОТКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' },
-        partner_gear:        { dur: 1.15, label: 'ОСМОТР СУМКИ',        pose: 'kneel_inspect' },
-        sedan_trunk:         { dur: 1.45, label: 'ВСКРЫТИЕ БАГАЖНИКА',  pose: 'stand_work' },
-        orlov_cruiser:       { dur: 1.35, label: 'ОСМОТР БОРТА 4-12',   pose: 'stand_work' },
-        azs_shop_shelves:    { dur: 1.15, label: 'ОСМОТР ПРИЛАВКА',     pose: 'stand_work' },
-        azs_shotgun_rack:    { dur: 1.30, label: 'ВСКРЫТИЕ ШКАФА',      pose: 'stand_work' },
-        azs_boltcutters_box: { dur: 1.10, label: 'ПОИСК ИНСТРУМЕНТА',   pose: 'stand_work' },
-        azs_generator:       { dur: 1.45, label: 'ЗАПУСК ГЕНЕРАТОРА',   pose: 'stand_work' }
+        cruiser_trunk:       { dur: 1.30, label: 'ОСМОТР БАГАЖНИКА',   pose: 'stand_work' },
+        sedan_trunk:         { dur: 1.40, label: 'ОБЫСК СЕДАНА',       pose: 'stand_work' },
+        orlov_cruiser:       { dur: 1.30, label: 'ОСМОТР БОРТА 4-12',  pose: 'stand_work' },
+        azs_shop_shelves:    { dur: 1.15, label: 'ОСМОТР ПРИЛАВКА',    pose: 'stand_work' },
+        azs_shotgun_rack:    { dur: 1.25, label: 'ВСКРЫТИЕ ШКАФА',     pose: 'stand_work' },
+        azs_boltcutters_box: { dur: 1.10, label: 'ПОИСК ИНСТРУМЕНТА',  pose: 'stand_work' },
+        azs_generator:       { dur: 1.40, label: 'ЗАПУСК ГЕНЕРАТОРА',  pose: 'stand_work' }
       };
       const spec = TIMED[it.kind];
       if (spec && !it.used) {
@@ -503,8 +500,8 @@
         p.medkits += 1;
         p.flares = (p.flares || 0) + 1;
         if (!p.evidence.includes('dispatch_clipboard')) p.evidence.push('dispatch_clipboard');
-        if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В багажнике: полевая аптечка, дорожный фаер [G] и сводка вызова 911.', 4.8);
+        if (global.AudioSys) global.AudioSys.playDoor(false, false);
+        global.HudSys.showWhisper('Найдено: аптечка [H], дорожный фаер [G] и сводка вызова 911.', 4.6);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('dispatch_clipboard');
         return true;
       }
@@ -516,8 +513,8 @@
         p.reserve.pistol += 2;
         p.medkits += 1;
         if (!p.evidence.includes('sedan_pass')) p.evidence.push('sedan_pass');
-        if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В седане: пропуск карантина «АЗС 24», аптечка и +2 патр. 9мм.', 5.0);
+        if (global.AudioSys) global.AudioSys.playDoor(false, false);
+        global.HudSys.showWhisper('Найдено: пропуск карантина «АЗС 24», аптечка и +2 патр. 9мм.', 4.8);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('sedan_pass');
         return true;
       }
@@ -526,8 +523,8 @@
         it.used = true;
         p.reserve.pistol += 4;
         if (!p.evidence.includes('partner_radio')) p.evidence.push('partner_radio');
-        if (global.AudioSys) global.AudioSys.playDoor(false);
-        global.HudSys.showWhisper('В патрульной Орлова (4-12): диктофон с записью и +4 патр. 9мм.', 5.0);
+        if (global.AudioSys) global.AudioSys.playDoor(false, false);
+        global.HudSys.showWhisper('В патрульной Орлова: диктофон и +4 патр. 9мм.', 4.8);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('partner_radio');
         return true;
       }
@@ -537,7 +534,8 @@
         p.flares = (p.flares || 0) + 1;
         p.reserve.pistol += 2;
         if (!p.evidence.includes('azs_shift_log')) p.evidence.push('azs_shift_log');
-        global.HudSys.showWhisper('За прилавком найдены: журнал смены АЗС, дорожный фаер [G] и +2 патр. 9мм.', 4.8);
+        if (global.AudioSys) global.AudioSys.playPickup();
+        global.HudSys.showWhisper('Найдено: журнал смены АЗС, фаер [G] и +2 патр. 9мм.', 4.6);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('azs_shift_log');
         return true;
       }
@@ -551,8 +549,8 @@
         p.activeWeapon = 'doublebarrel';
         p.weaponRaisedT = 4.5;
         p.weaponReady = true;
-        if (global.AudioSys && global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_shotgun', 0, 0.92);
-        global.HudSys.showWhisper('Получен Помповый дробовик 12К (4 + 2 картечи)! Переключение: [1] / [2].', 5.2);
+        if (global.AudioSys) global.AudioSys.playPickup();
+        global.HudSys.showWhisper('Помповый дробовик 12К (4 + 2). Переключение: [1] / [2].', 4.8);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('doublebarrel');
         return true;
       }
@@ -560,8 +558,8 @@
       if (it.kind === 'azs_boltcutters_box' && !it.used) {
         it.used = true;
         if (!p.tools.includes('azs_boltcutters')) p.tools.push('azs_boltcutters');
-        if (global.AudioSys && global.AudioSys.playVoiceCue) global.AudioSys.playVoiceCue('vo_alex_cutters', 0, 0.92);
-        global.HudSys.showWhisper('Найдены кусачки! Можно срезать цепь на КПП-41 и открыть проход за завалом во дворе.', 5.4);
+        if (global.AudioSys) global.AudioSys.playPickup();
+        global.HudSys.showWhisper('Взяты кусачки — можно срезать цепь на КПП-41 и за завалом.', 4.8);
         if (global.HudSys && global.HudSys.showEvidenceCard) global.HudSys.showEvidenceCard('azs_boltcutters');
         return true;
       }
@@ -570,28 +568,26 @@
         it.used = true;
         wd.azsGeneratorOn = true;
         if (global.AudioSys && global.AudioSys.playGateMotor) global.AudioSys.playGateMotor();
-        this.addShake(4.2, 0.22);
-        // Noisy generator start wakes up any dormant infected inside the backroom!
+        this.addShake(4.0, 0.22);
         if (global.ZombieSys) global.ZombieSys.alertBySound(p.x, 900, true);
-        global.HudSys.showWhisper('Генератор запущен — свет включился, но шум разбудил тварь в углу!', 4.6);
+        global.HudSys.showWhisper('Генератор завёлся — шум привлёк кого-то в дальнем углу.', 4.4);
         return true;
       }
 
       if (it.kind === 'save_point') {
         if (global.SaveSystem) {
           global.SaveSystem.save(this, { type: 'manual' });
-          global.HudSys.showWhisper('Запись внесена в журнал КПП-41. Прогресс надёжно сохранён.', 3.4);
+          global.HudSys.showWhisper('Запись внесена в журнал КПП-41.', 3.2);
         }
         return true;
       }
 
       if (it.kind === 'checkpoint_end') {
         wd.gateUnlocked = true;
-        if (global.AudioSys && global.AudioSys.playKeycardBeep) global.AudioSys.playKeycardBeep(true);
         if (global.AudioSys && global.AudioSys.playGateMotor) global.AudioSys.playGateMotor();
         if (global.SceneManager) {
           global.SceneManager.startDoorTransition(this, {
-            id: 'checkpoint_end', kind: 'door', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
+            id: 'checkpoint_end', kind: 'door', doorMat: 'metal', targetScene: 'azs_yard', targetSpawn: 'from_highway', stepDir: 1, zone: 1, u: 0.905
           });
         }
         return true;
@@ -612,22 +608,22 @@
       if (!wd.storyFlags) wd.storyFlags = {};
       if (wd.storyFlags.kira_met) return;
       wd.storyFlags.kira_met = true;
-      p.vx = 0;
+      p.vx = 0; p.vy = 0;
 
       const hasMed = (p.medkits || 0) > 0;
       global.StoryDirector.play([
         { type: 'faceHero', dir: 1 },
-        { type: 'say', speaker: 'КИРА (ВЫЖИВШАЯ)', color: '#86efac', vo: 'vo_kira_1', text: '«Не подходите! Я… я не заражена! Не стреляйте, пожалуйста!»', dur: 4.3 },
-        { type: 'moveHero', x: wd.wx(0, 0.44), speed: 95 },
-        { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_1', text: '«Тихо, тихо! Я из полиции, опусти фонарь. Что здесь произошло? Орлов сказал, здесь кто-то есть.»', dur: 7.1 },
-        { type: 'say', speaker: 'КИРА (ВЫЖИВШАЯ)', color: '#86efac', vo: 'vo_kira_2', text: '«Они повалили из леса, когда перевернулся грузовик на трассе… Я повредила ногу. Ключ от подсобки у меня — там в шкафу дробовик охраны и кусачки. Пожалуйста… помоги мне добраться до будки КПП!»', dur: 14.4 },
+        { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'Не подходите! Я не заражена… не стреляйте!', dur: 3.4 },
+        { type: 'moveHero', x: wd.wx(0, 0.44), speed: 110 },
+        { type: 'say', speaker: 'АЛЕКС', text: 'Тихо. Полиция. Что здесь случилось?', dur: 3.2 },
+        { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'Они вышли из леса, когда перевернулась фура. Я подвернула ногу. Ключ от склада у меня — там дробовик охраны и кусачки. Помоги добраться до будки КПП.', dur: 5.8 },
         {
           type: 'choice',
-          prompt: 'ВЫЖИВШАЯ В МАГАЗИНЕ «АЗС 24» • МОРАЛЬНЫЙ ВЫБОР',
+          prompt: 'ВЫЖИВШАЯ В МАГАЗИНЕ',
           options: [
             {
-              label: hasMed ? '«Держи аптечку! Пробирайся в будку КПП-41 — я прикрою.»' : '«Отдам походную перевязку — беги в будку КПП-41, я прикрою!»',
-              sub: hasMed ? 'Потратить 1 аптечку → Кира спасётся в КПП-41 и отдаст +2 картечи 12К + ключ от склада' : 'Помочь добраться до КПП-41 → Кира спасётся и отдаст +2 картечи 12К + ключ от склада',
+              label: hasMed ? 'Отдать аптечку и прикрыть до будки КПП-41' : 'Отдать перевязку и прикрыть до будки КПП-41',
+              sub: hasMed ? 'Потратить 1 аптечку • Кира уйдёт в безопасный КПП и отдаст +2 картечи и ключ' : 'Кира уйдёт в безопасный КПП и отдаст +2 картечи и ключ',
               flag: 'saved_kira',
               value: 'saved',
               next: [
@@ -639,13 +635,13 @@
                     pl.reserve.doublebarrel = (pl.reserve.doublebarrel || 0) + 2;
                   }
                 }},
-                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_help', text: '«Держи перевязку. Пробирайся прямо в будку КПП-41, там крепкая дверь. Я прикрою.»', dur: 5.9 },
-                { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_saved', text: '«Спасибо… спасибо тебе! Вот ключ от подсобки и патроны из-под прилавка. Увидимся в будке!»', dur: 7.0 }
+                { type: 'say', speaker: 'АЛЕКС', text: 'Держи бинт. Уходи в будку КПП за воротами, там крепкая дверь.', dur: 3.8 },
+                { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'Спасибо… Вот ключ от склада и патроны из-под прилавка.', dur: 3.8 }
               ]
             },
             {
-              label: '«Прости, лишних припасов нет. Дай ключ от подсобки и сиди тихо.»',
-              sub: 'Сохранить все аптечки → получить ключ от склада, но оставить Киру одну в магазине',
+              label: 'Забрать ключ и оставить её за стойкой',
+              sub: 'Сохранить все аптечки • получить только ключ от склада',
               flag: 'saved_kira',
               value: 'abandoned',
               next: [
@@ -653,16 +649,112 @@
                   const pl = g && g.player;
                   if (pl && !pl.tools.includes('azs_backroom_key')) pl.tools.push('azs_backroom_key');
                 }},
-                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_alex_kira_leave', text: '«Прости… но лишних припасов у меня нет. Дай ключ от подсобки и сиди тихо за стойкой, пока я не расчищу трассу.»', dur: 8.2 },
-                { type: 'say', speaker: 'КИРА', color: '#86efac', vo: 'vo_kira_left', text: '«Нет… не оставляй меня здесь одну… пожалуйста!»', dur: 3.8 }
+                { type: 'say', speaker: 'АЛЕКС', text: 'Припасов в обрез. Дай ключ от склада и сиди тихо, пока не расчищу проезд.', dur: 4.0 },
+                { type: 'say', speaker: 'КИРА', color: '#86efac', text: 'Нет… пожалуйста, не оставляй меня одну.', dur: 3.2 }
               ]
             }
           ]
         }
       ], { bars: true, lockInput: true }, () => {
         if (global.SaveSystem) global.SaveSystem.save(this, { type: 'auto', label: 'Магазин «АЗС 24»' });
-        if (global.HudSys) global.HudSys.showWhisper('Ключ от подсобки получен! Открой дверь «СКЛАД» справа за дробовиком и кусачками.', 5.0);
+        if (global.HudSys) global.HudSys.showWhisper('Ключ от склада получен. Открой дверь «СКЛАД» справа.', 4.4);
       });
+    },
+
+    // RE-DIRECTED FIRST ENCOUNTER:
+    // Shadow behind steaming Red Sedan -> flashlight raised -> police commands ->
+    // eerie non-compliance -> sudden lunge & ground struggle -> earned self-defense!
+    _triggerFirstEncounter(firstZ) {
+      const wd = global.WorldData;
+      const p = this.player;
+      if (!wd || !p || !firstZ || !global.StoryDirector) return;
+      if (!wd.storyFlags) wd.storyFlags = {};
+      wd.storyFlags.first_encounter_done = true;
+      p.vx = 0; p.vy = 0;
+
+      const strugglePos = { startX: firstZ.x, startY: firstZ.y };
+
+      global.StoryDirector.play([
+        { type: 'faceHero', dir: 1 },
+        { type: 'cameraFocus', x: wd.wx(1, 0.40) },
+        { type: 'call', fn: () => {
+          p.flashlightOn = true;
+          p.aimPitchDeg = -4;
+          if (global.AudioSys) global.AudioSys.playFlashlight();
+        }},
+        { type: 'wait', dur: 0.45 },
+        { type: 'say', speaker: 'АЛЕКС', text: 'Погоди… У разбитой машины кто-то лежит. Эй! Вы целы?', dur: 3.8 },
+        { type: 'moveHero', x: wd.wx(1, 0.315), y: wd.wy(0.904), speed: 110 },
+        { type: 'call', fn: () => {
+          if (global.AudioSys) global.AudioSys.playZombieGroan();
+          // Figure slowly stands off the fallen motorist, still ignoring police presence
+          firstZ.aiState = 'calm';
+          firstZ.beh = 'idle';
+          firstZ.facing = 1;
+        }},
+        { type: 'wait', dur: 0.50 },
+        { type: 'call', fn: () => {
+          p.weaponRaisedT = 10.0;
+          p.weaponReady = true;
+        }},
+        { type: 'say', speaker: 'АЛЕКС', text: 'Полиция! Отойди от него! Повернись медленно, руки на виду!', dur: 3.8 },
+        { type: 'call', fn: () => {
+          if (global.AudioSys) global.AudioSys.setSilenceDip(1.4);
+        }},
+        { type: 'wait', dur: 0.55 },
+        // Eerie snap-turn + visceral lunge straight into Alex -> Ground Struggle!
+        { type: 'call', fn: (g) => {
+          firstZ.facing = -1;
+          firstZ.aiState = 'aggro';
+          firstZ.pouncePhase = 'leap';
+          firstZ.pounceT = 0.12;
+          strugglePos.startX = firstZ.x;
+          strugglePos.startY = firstZ.y;
+          if (global.AudioSys) {
+            global.AudioSys.playZombieRoar();
+            global.AudioSys.playRevealStinger();
+          }
+          if (g) g.addShake(6.5, 0.28);
+        }},
+        {
+          type: 'struggle',
+          maxDur: 2.2,
+          onStart: () => {
+            if (global.AudioSys) global.AudioSys.playBodyThud();
+          },
+          onTick: (dt, t, g) => {
+            // Slide infected rapidly into Alex during first 0.28s, then lock into desperate asphalt grapple in open foreground!
+            const lungeU = Math.min(1, t / 0.26);
+            const grappleX = p.x + 56;
+            firstZ.x = strugglePos.startX + (grappleX - strugglePos.startX) * lungeU;
+            firstZ.y = strugglePos.startY + ((p.y + 4) - strugglePos.startY) * lungeU;
+            if (lungeU >= 0.85) {
+              firstZ.pouncePhase = 'none';
+              firstZ.attackLunge = 0.55 + Math.sin(t * 14) * 0.35;
+              p.strugglePose = true;
+              if (g) g.addShake(2.2, 0.08);
+              if (global.AudioSys) global.AudioSys.playHeartbeat(0.92);
+            }
+          },
+          onEscape: (g) => {
+            p.strugglePose = false;
+            p.meleeSwing = 1.0;
+            p.weaponRaisedT = 8.0;
+            p.weaponReady = true;
+            firstZ.storyFrozen = false;
+            firstZ.pouncePhase = 'none';
+            firstZ.attackLunge = 0;
+            firstZ.x = wd.resolveEntityX(firstZ.x, p.x + 148);
+            firstZ.flinch = 0.95;
+            firstZ.attackCd = 0.85;
+            firstZ.pounceCd = 2.6;
+            if (global.AudioSys) global.AudioSys.playKnifeSlash(true);
+            if (g) g.addShake(7.5, 0.22);
+          }
+        },
+        { type: 'say', speaker: 'АЛЕКС', text: 'Чёрт… он не останавливается!', dur: 1.9 },
+        { type: 'cameraFocus', x: null }
+      ], { bars: true, lockInput: true });
     },
 
     finish(victory) {
@@ -673,13 +765,25 @@
     },
 
     _loop(ts) {
-      // Throttled self-healing viewport sync (avoids 60Hz getBoundingClientRect layout reflow!)
-      if (ts - this._lastResizeCheck >= 600) {
-        this._lastResizeCheck = ts;
-        this._resize(false);
-      }
       const rawDt = Math.min(0.05, Math.max(0.001, (ts - this._lastTs) / 1000));
       this._lastTs = ts;
+
+      // Live FPS diagnostic (zero DOM work unless F3 is enabled!)
+      this._fpsFrames++;
+      this._fpsAccum += rawDt;
+      if (this._fpsAccum >= 0.5) {
+        this._fpsCurrent = Math.round(this._fpsFrames / this._fpsAccum);
+        this._fpsFrames = 0;
+        this._fpsAccum = 0;
+        if (this._fpsVisible) {
+          const badge = document.getElementById('fps-badge');
+          if (badge) {
+            const gpuMode = (global.StageWebGL && global.StageWebGL.isSoftwareGPU) ? 'SW' : 'GPU';
+            badge.textContent = this._fpsCurrent + ' FPS • ' + gpuMode;
+          }
+        }
+      }
+
       this._update(rawDt);
       this._render();
       requestAnimationFrame((next) => this._loop(next));
@@ -688,16 +792,6 @@
     _update(dt) {
       const inp = global.InputSys;
       const wd = global.WorldData;
-
-      if (global.CutsceneSys && global.CutsceneSys.active) {
-        this.time += dt;
-        global.CutsceneSys.update(dt, this);
-        if (global.CutsceneSys.isLiveStagePhase()) {
-          global.WorldRender.updateWeather(dt, this);
-        }
-        inp.endFrame();
-        return;
-      }
 
       if (this.running && !this.ended) {
         if (global.HudSys.evidenceOpen) {
@@ -719,17 +813,16 @@
         }
       }
 
-      // FULL FREEZE WHILE PAUSED (zombies, timers, weather, stamina stop 100%!)
       if (global.HudSys && global.HudSys.pauseOpen) {
         inp.endFrame();
         return;
       }
 
-      // Active Fast RE Door Transition
       if (global.SceneManager && global.SceneManager.isTransitioning()) {
         this.time += dt;
         global.SceneManager.updateTransition(dt, this);
         global.WorldRender.updateWeather(dt, this);
+        if (global.HudSys && global.HudSys.updateWorldUi) global.HudSys.updateWorldUi(this);
         inp.endFrame();
         return;
       }
@@ -749,15 +842,6 @@
       this.time += dt;
       if (!this.isUiBlocked()) {
         this.elapsed += dt;
-        // Organic automatic intro radio crackle after 4.2s introducing partner Orlov naturally!
-        if (!wd.introRadioPlayed && this.elapsed >= 4.2) {
-          wd.introRadioPlayed = true;
-          wd.knowsOrlov = true;
-          if (!wd.cruiserRadioHeard) {
-            if (global.AudioSys) global.AudioSys.playRadioStatic();
-            global.HudSys.showWhisper('РАЦИЯ 911: «…Патруль 4-12, напарник Орлов ушёл вперёд к красному седану и пропал со связи…»', 5.6);
-          }
-        }
       }
 
       if (this.shakeTime > 0) {
@@ -780,37 +864,14 @@
         global.ZombieSys.update(dt, this);
         global.VfxSys.update(dt);
 
-        // KEY FIRST ENCOUNTER HORROR SCENE (GAME_DESIGN_DOC.md §2.3):
-        // After quiet silent stretch on Zone 0, approaching the crashed red sedan triggers
-        // Alex calling out like an ordinary cop ("Эй! Полиция! Вам нужна помощь?") -> shock reveal!
+        // Trigger re-directed First Encounter as Alex nears the dark Red Sedan!
         const pEnc = this.player;
         if (wd.sceneId === 'highway_41' && pEnc && global.StoryDirector && !global.StoryDirector.active && !(wd.storyFlags && wd.storyFlags.first_encounter_done)) {
-          if (pEnc.x >= wd.wx(1, 0.04)) {
+          if (pEnc.x >= wd.wx(1, 0.06)) {
             const zList = global.ZombieSys ? global.ZombieSys.zombies : [];
             const firstZ = zList.find((z) => z && !z.dead && z.spawnKey === 'h41_first_infected');
             if (firstZ) {
-              if (!wd.storyFlags) wd.storyFlags = {};
-              wd.storyFlags.first_encounter_done = true;
-              pEnc.vx = 0;
-              global.StoryDirector.play([
-                { type: 'faceHero', dir: 1 },
-                { type: 'cameraFocus', x: wd.wx(1, 0.34) },
-                { type: 'call', fn: () => { pEnc.flashlightOn = true; } },
-                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_1', text: 'Стоп… Впереди у разбитой машины кто-то есть. Он склонился над человеком.', dur: 5.6 },
-                { type: 'moveHero', x: wd.wx(1, 0.22), speed: 95 },
-                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_2', text: 'Эй! Полиция! Отойдите от него! Вам нужна помощь?!', dur: 4.2 },
-                { type: 'wait', dur: 0.42 },
-                { type: 'call', fn: (g) => {
-                  firstZ.storyFrozen = false;
-                  pEnc.weaponRaisedT = 6.5;
-                  pEnc.weaponReady = true;
-                  if (global.ZombieSys) global.ZombieSys._triggerRoar(firstZ, -1);
-                  if (global.AudioSys) global.AudioSys.playZombieRoar();
-                  if (g) g.addShake(6.5, 0.24);
-                }},
-                { type: 'say', speaker: 'АЛЕКС', vo: 'vo_enc_3', text: 'Чёрт… что с тобой?! Назад!!', dur: 2.6 },
-                { type: 'cameraFocus', x: null }
-              ], { bars: true, lockInput: true });
+              this._triggerFirstEncounter(firstZ);
             } else {
               if (!wd.storyFlags) wd.storyFlags = {};
               wd.storyFlags.first_encounter_done = true;
@@ -818,100 +879,91 @@
           }
         }
 
-        // Closest valid interactable
+        // TRUE 2D DISTANCE CHECK (dx AND dy!) — NEVER triggers "Enter Shop" while standing in the middle of the road!
         const p = this.player;
         let bestIt = null;
-        let bestD = 9999;
-        // Update Quarantine Gate & AZS Exit prompts dynamically + filter conditional NPC interactables!
+        let bestScore = 9999;
         for (let i = 0; i < wd.interactables.length; i++) {
           const it = wd.interactables[i];
           if (it.requireChoice && !(wd.choices && wd.choices[it.requireChoice.key] === it.requireChoice.val)) continue;
           if (it.hideWhenChoice && wd.choices && wd.choices[it.hideWhenChoice.key] === it.hideWhenChoice.val) continue;
           if (it.kind === 'checkpoint_end') {
-            it.label = (wd.gateUnlocked || p.evidence.includes('sedan_pass')) ? 'Пройти на «АЗС 24»' : 'Ворота «АЗС 24» (нужен пропуск)';
+            it.label = (wd.gateUnlocked || p.evidence.includes('sedan_pass')) ? 'Пройти на «АЗС 24»' : 'Калитка «АЗС 24» (нужен пропуск)';
           } else if (it.kind === 'azs_exit_gate') {
-            it.label = (Array.isArray(p.tools) && p.tools.includes('azs_boltcutters')) ? 'Перекусить цепь и выйти в город' : 'Завал и цепь (нужны кусачки)';
+            it.label = (Array.isArray(p.tools) && p.tools.includes('azs_boltcutters')) ? 'Перекусить цепь и выйти' : 'Завал и цепь (нужны кусачки)';
           }
           if (it.used && !it.reusable) continue;
-          const d = Math.abs(p.x - wd.getInteractableX(it));
-          if (d <= it.radius && d < bestD) {
-            bestD = d;
-            bestIt = it;
+          const ix = wd.getInteractableX(it);
+          const iy = wd.getInteractableY(it);
+          const dx = Math.abs(p.x - ix);
+          const dy = Math.abs(p.y - iy);
+          const radX = it.radius || 72;
+          const radY = it.radiusY || 46;
+          if (dx <= radX && dy <= radY) {
+            const score = Math.hypot(dx / radX, dy / radY);
+            if (score < bestScore) {
+              bestScore = score;
+              bestIt = it;
+            }
           }
         }
         this.activeInteract = bestIt;
       }
 
-      // Smooth forward-looking camera (centered rock-steady cutaway inside interior rooms!)
-      if (this.player) {
+      // Frame-rate independent liquid-smooth 144/240Hz camera with damped look-ahead!
+      if (this.player && !(global.StoryDirector && global.StoryDirector.active && global.StoryDirector._camFocusX !== null)) {
         const maxCam = Math.max(0, wd.worldWidth - this.viewW);
         let tgtCam;
         if (wd.isInterior) {
           tgtCam = Math.max(0, Math.min(maxCam, (wd.panelW - this.viewW) * 0.5));
         } else {
-          const lookAhead = this.player.facing * 95;
-          tgtCam = Math.max(0, Math.min(maxCam, this.player.x - this.viewW * 0.44 + lookAhead));
+          const wantLook = this.player.facing * 82;
+          this.smoothLookAhead += (wantLook - this.smoothLookAhead) * (1 - Math.exp(-3.8 * dt));
+          tgtCam = Math.max(0, Math.min(maxCam, this.player.x - this.viewW * 0.44 + this.smoothLookAhead));
         }
-        this.cameraX += (tgtCam - this.cameraX) * Math.min(1, dt * 6.5);
+        this.cameraX += (tgtCam - this.cameraX) * (1 - Math.exp(-8.5 * dt));
       }
 
       global.HudSys.update(dt, this);
+      if (global.HudSys.updateWorldUi) global.HudSys.updateWorldUi(this);
       inp.endFrame();
     },
 
     _render() {
       const wd = global.WorldData;
       const wr = global.WorldRender;
-      const p = gamePlayer(this);
+      const p = this.player;
 
-      const cs = global.CutsceneSys;
-      if (cs && cs.active && !cs.isLiveStagePhase()) {
-        // Pure 2D comic-noir cutscene shots 1-5 on #fx-canvas (saves WebGL draw work!)
-        this._fxCtx.clearRect(0, 0, this.viewW, this.viewH);
-        cs.renderOverlay(this._fxCtx, this);
-        return;
-      }
-
-      // 1. UNIFIED OPAQUE WEBGL2 STAGE: Sky + Pines + Road + Props + Blood + Characters (#puppet-canvas)
       if (global.StageWebGL.ready && global.DQSRig.ready) {
         global.StageWebGL.beginFrame(this.viewW, this.viewH, this.cameraX, this.shakeX, this.shakeY, this.time, wr.lightningAlpha, this.worldH, this.cameraY);
-        const sc = wd.getEntityScaleMult();
 
-        // Queue Hero FIRST so live muzzle world coords are exact for Flashlight/Muzzle GPU lights!
         if (p && !this.cutsceneHideHero) {
-          global.DQSRig.queueHero(p, { time: this.time, scaleMult: sc, isInterior: !!wd.isInterior });
+          const heroSc = wd.getScaleAtY(p.y);
+          global.DQSRig.queueHero(p, { time: this.time, scaleMult: heroSc, isInterior: !!wd.isInterior });
         }
 
-        // Queue dead corpses first, then living infected
         const zs = global.ZombieSys.zombies;
         for (let pass = 0; pass < 2; pass++) {
           for (let i = 0; i < zs.length; i++) {
             const z = zs[i];
             if ((pass === 0 && !z.dead) || (pass === 1 && z.dead)) continue;
-            if (z.x < this.cameraX - 240 || z.x > this.cameraX + this.viewW + 240) continue;
-            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: sc, heroX: p ? p.x : 0, isInterior: !!wd.isInterior });
+            if (z.x < this.cameraX - 280 || z.x > this.cameraX + this.viewW + 280) continue;
+            const zSc = wd.getScaleAtY(z.y);
+            global.DQSRig.queueZombie(z, { time: this.time, scaleMult: zSc, heroX: p ? p.x : 0, isInterior: !!wd.isInterior });
           }
         }
 
-        // Sync ALL 8 GPU lights + normal-mapped & emissive world meshes + wet blood pools!
         wr.syncWebGLWorldAndLights(this);
         global.StageWebGL.endFrame();
       }
 
-      // 3. Lightweight rain, smoke, tracers, compact [E] badge & crisp crosshair (#fx-canvas)
       wr.renderOverlayFx(this._fxCtx, this);
-      if (cs && cs.active) {
-        cs.renderOverlay(this._fxCtx, this);
-      } else {
-        if (global.StoryDirector) global.StoryDirector.renderOverlay(this._fxCtx, this);
-        if (!(global.StoryDirector && global.StoryDirector.isBlocking()) && !(global.SceneManager && global.SceneManager.isTransitioning())) {
-          global.HudSys.renderCrosshair(this._fxCtx, this);
-        }
+      if (global.StoryDirector) global.StoryDirector.renderOverlay(this._fxCtx, this);
+      if (!(global.StoryDirector && global.StoryDirector.isBlocking()) && !(global.SceneManager && global.SceneManager.isTransitioning())) {
+        global.HudSys.renderCrosshair(this._fxCtx, this);
       }
     }
   };
-
-  function gamePlayer(g) { return g.player; }
 
   global.Game = Game;
   window.addEventListener('DOMContentLoaded', () => Game.init());
